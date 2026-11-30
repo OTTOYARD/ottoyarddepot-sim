@@ -1,6 +1,7 @@
 # Enclosed charging halls: a first look
 
-**Status:** exploration, 2026-11-30. Nothing is built. **Asked by Chase, 2026-11-30:** *"we need to explore making the
+**Status:** Chase said go on 2026-11-30. Step 2 of section 6 is built in the twin (section 7): the walls and door
+openings are structure solids, drawn in 2D and 3D, with every door drawn up. The doors do not move yet. **Asked by Chase, 2026-11-30:** *"we need to explore making the
 charging canopies wider and incorporating some type of covering/walls so that the robotics and chargers and stalls are
 protected somewhat from weather (rain, ice, etc.) I'm envisioning some type of metal building, almost like large storage
 units, where garage doors can be lifted automatically when a vehicle arrives for its service. The door can open when
@@ -31,16 +32,24 @@ Computed for the yard's car (4.69 x 1.91 m), turning in on the 11 u radius the y
 | Room behind a parked car's tail to a wall on today's canopy edge | 1.32 m |
 | Tallest fleet vehicle against a 3.0 m door | 2.04 m (the Ojai's roof lidar) |
 
-**So the car does not ask for a wider or taller building.** A wall on today's roof edge, with a 4.0 m door for each
-stall, holds every stall as it stands. Reasons to grow it anyway, each modest:
+**CORRECTED 2026-11-30, when the walls were built: a wall on today's roof edge does NOT hold every stall.** The table
+above asked only about the car. Tested against everything under the roof (`src/lib/structurePlan.hall.test.ts`), a wall
+on the roof edge stood 0.60 m inside the west column's arm rail beds, which run 0.43 m past the roof edge, and 0.43 m
+inside the first charger cabinet at the north end. So Chase's "wider" was right, and for the robots, not the car:
 
-- 1 m more each side (30 u to about 34 u) gives the door its tracks and header, and 2.3 m behind the tail in place of 1.3.
-  The 4 gap lanes then move about 1 m each. Their directions do not change.
-- An awning of about 1.5 m over each door keeps rain and ice off the opening and off a car waiting for its door.
-- The largest fleet vehicle is 5.03 m long, 0.34 m more than the yard's car. That margin is in the 1 m above.
+- **The side walls stand 1.20 m outside the roof edge, and the end walls 0.96 m** (`HALL_SIDE_SETOUT`, `HALL_END_SETOUT`).
+  A hall is 16.7 x 42.1 m to its walls. The lanes did not move: a lane's centre is now 2.63 m from the wall.
+- **The door is 4.2 m, not 4.0.** With the wall nearer the lane, the car is earlier in its turn when it crosses the wall
+  line and sweeps 2.68 m of it (computed). The door's centre also leads the stall's axis by 0.19 m, toward the side the
+  turning car sweeps more. Walls between doors are 2.50 m.
+- **Measured in the twin's own motion** (30 cars docking at 30 posts, `TwinMotionDriver.dcfc30.test.ts`): the least a
+  moving car keeps from a hall wall is 0.54 m. The nearest wall to a parked car is 2.32 m, and to a charger, arm bed,
+  column or canopy plant 0.53 m. The 2 recorded runs replay with no car in a wall.
+- A metal roof strip carries the roof from the canopy's edge to the walls, and on for 1.5 m as an awning over the doors.
+- The largest fleet vehicle is 5.03 m long, 0.34 m more than the yard's car. Not yet tested against the doors.
 
-Not yet measured: the swept opening for each fleet vehicle and for the back-out, on the recorded runs. That is the first
-build step (section 6).
+Not yet measured: the swept opening for each fleet vehicle, and the back-out at the 30-post build (the back-out test
+runs at the as-built depot, where the standard stalls' doors join into one opening).
 
 ## 3. One hall a canopy, not a unit a stall
 
@@ -105,3 +114,17 @@ the hall itself becomes the first guard, and the scanners watch only people alre
 **Needed from outside before real construction, not before the twin:** a fire protection engineer's read of the adopted
 code for an enclosed fast-charging hall, and a door maker's data for a 4.0 x 3.0 m exterior high-speed door (wind rating,
 cycle life, ice).
+
+## 7. What is built (2026-11-30)
+
+| Part | Where | State |
+|---|---|---|
+| Hall footprint, walls, door openings | `src/lib/structurePlan.ts` (`hallRect`, `hallDoors`, `hallWallRuns`, `hallWallSolids`) | Built. In `allStructureSolids`, so every motion test drives against them. |
+| Walls, daylight panels, door hardware, roof strip, awning | `src/components/canvas/three/ChargeHall.tsx` | Built. Every door is drawn up. `shut` takes the doors that are down. |
+| Walls and door marks on the 2D plan | `src/components/canvas/DepotSVG.tsx` | Built. |
+| Doors that move, a door state from the twin, door time, door faults, the mild-weather setting | engine (otto-q-core) and renderer | Not built. |
+| Row-end scanners on the end walls, canopy safety controller | CAD | Not built. |
+| Each fleet vehicle's swept opening; back-out at the 30-post build | tests | Not measured. |
+
+The daylight panels over the doors are translucent, so the arms under the roof stay in view from the yard. With the
+doors down a viewer will not see into a stall from eye level: the cutaway of issue 6 is still to do.

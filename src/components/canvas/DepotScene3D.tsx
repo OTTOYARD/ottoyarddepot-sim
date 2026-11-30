@@ -10,6 +10,7 @@ import { useDepotStore } from '@/store/depotStore';
 import { DepotGround } from './three/DepotGround';
 import { DepotBuilding } from './three/DepotBuilding';
 import { SolarCanopy } from './three/SolarCanopy';
+import { ChargeHall } from './three/ChargeHall';
 import { armStallsKey } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import { ChargingField } from './three/ChargingField';
 import { WashBays } from './three/WashBays';
@@ -308,6 +309,8 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
           <TireBays cad={tireCad} detail={tireDetail} director={director} />
           <DetailMeshes fleets={tireDetail} />
           <StaticMerge name="solarCanopy" version={`${config.solarCanopy}/${armKey}`}><SolarCanopy solarKWdc={config.solarCanopy} armStalls={armStalls} /></StaticMerge>
+          {/* each canopy's walls and stall doors (the charging halls): every door up until the twin publishes door states */}
+          <StaticMerge name="chargeHalls"><ChargeHall /></StaticMerge>
           <group name="chargersDcfc"><ChargingField type="dcfc" count={config.dcfcCount} /></group>
           <group name="chargersL2"><ChargingField type="l2" count={config.l2Count} /></group>
           <StaticMerge name="washBays" version={`${config.washBayCount}/${washCad ? 'cad' : 'simple'}`}>

@@ -576,6 +576,13 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   down more than 40 degrees (`RoofXray.tsx`, back below 32), because from the Bird Eye view they hid every robot
   the depot has. Presets **Robots** (under canopy A) and **Wash** (inside wash bay 2) frame them close. A view
   choice only; do not make it a world fact.
+- **The charging halls (2026-11-30, `docs/CHARGE-HALL.md`):** each canopy has 4 walls and a door for each charger
+  stall (`structurePlan.hallRect`, `hallDoors`, `hallWallSolids`; drawn by `ChargeHall.tsx` and the 2D plan). The
+  walls stand OUTSIDE the roof edge (1.20 m at the sides, 0.96 m at the ends): an arm's rail bed and a charger cabinet
+  reach past the roof edge, and a wall on the edge stood in them. `structurePlan.hall.test.ts` holds the walls off
+  every car, charger, bed, column and plant; `TwinMotionDriver.dcfc30.test.ts` measures the least a moving car keeps
+  from a wall (0.54 m). Move a stall, a bed or a lane and both must still pass. Every door is drawn up: the twin
+  owns a door's state, and none is published yet.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a

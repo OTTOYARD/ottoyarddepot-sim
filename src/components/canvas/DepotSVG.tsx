@@ -18,6 +18,7 @@ import {
   TEMP_AISLE, EAST_AVENUE, N1_LANE_Y, NORTH_LANE_Y, SOUTH_LANE_Y, BAY_PADS,
 } from '@/lib/sitePlan';
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
+import { hallDoors, hallWallSolids } from '@/lib/structurePlan';
 
 /**
  * The asphalt tint of a divided road, from the lanes the cars drive on it: each
@@ -234,6 +235,17 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
           <line x1={c.cx} y1={c.y + 2} x2={c.cx} y2={c.y + c.h - 2} stroke="#ffffff" strokeWidth={0.3} opacity={0.15} />
         </g>
       ))}
+      {/* each charging hall's walls, and a mark at each stall door (structurePlan.hallWallSolids, hallDoors) */}
+      <g data-testid="plan-halls">
+        {hallWallSolids().map((w, i) => (
+          <rect key={`hw${i}`} x={w.r.x0} y={w.r.y0} width={w.r.x1 - w.r.x0} height={w.r.y1 - w.r.y0} fill="#aab2bc" opacity={0.95} />
+        ))}
+        {hallDoors().map((d) => (
+          <line key={`hd-${d.stallId}`} x1={d.x} y1={d.y0} x2={d.x} y2={d.y1} stroke="#e8b10f" strokeWidth={0.25} strokeDasharray="0.8,0.6" opacity={0.8}>
+            <title>{`Hall ${d.canopy}: the door of stall ${d.stallId}.`}</title>
+          </line>
+        ))}
+      </g>
       {/* each fast-charger canopy's plant, under its south end (sitePlan.CANOPY_PLANT): its board and its vacuum producer */}
       {canopyPlants().map((p) => (
         <g key={`plant-${p.canopy}`} data-testid={`plan-plant-${p.canopy}`}>

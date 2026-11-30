@@ -16,7 +16,8 @@ import { twinMotionDriver } from "../TwinMotionDriver";
 import { poseStore } from "../motion/poseStore";
 import { useDepotStore } from "@/store/depotStore";
 import { CANOPIES, LOT, UNIT_FT, generateStallsV2 } from "@/lib/sitePlan";
-import { allStructureSolids, bodyHitsBox } from "@/lib/structurePlan";
+import { allStructureSolids, bodyHitsBox, boxGap } from "@/lib/structurePlan";
+import { CAR_LENGTH, CAR_WIDTH } from "@/engine/motion/traffic";
 import { bodiesOverlap } from "./replay";
 import type { TwinSnapshot } from "@/lib/ottoTwin";
 
@@ -65,6 +66,8 @@ export interface DockResult {
   touches: string[];
   /** a moving car's body inside a built structure */
   hits: string[];
+  /** the least distance from a moving car's body to a charging hall's wall (plan units), and where */
+  hallGap: number; hallGapAt: string;
   /** second-wave cars, each with whether it was seen moving and the farthest it was seen from its stall */
   secondWave: { id: string; moved: boolean; farthest: number }[];
 }
@@ -91,6 +94,7 @@ export function dockCanopyInWaves(canopyIndex: number | readonly number[], runId
   const entries = (twinMotionDriver as unknown as Internals).entries;
   const touches: string[] = [];
   const hits: string[] = [];
+  let hallGap = Infinity, hallGapAt = "";
   const moved = new Set<string>();
   const farthest = new Map<string, number>();
   const run = (seconds: number, t: string) => {
@@ -116,6 +120,10 @@ export function dockCanopyInWaves(canopyIndex: number | readonly number[], runId
           for (const k of solids) {
             if (Math.abs(k.box.cx - m.x) > 14 || Math.abs(k.box.cy - m.y) > 14) continue;
             if (bodyHitsBox({ x: m.x, y: m.y, heading: m.h }, k.box, 0)) hits.push(`${m.id} x ${k.kind}`);
+            if (k.kind.startsWith("hall-")) {
+              const g = boxGap({ cx: m.x, cy: m.y, hl: CAR_LENGTH / 2, hw: CAR_WIDTH / 2, th: m.h }, k.box);
+              if (g < hallGap) { hallGap = g; hallGapAt = `${m.id} x ${k.kind}`; }
+            }
           }
         }
       }
@@ -139,6 +147,7 @@ export function dockCanopyInWaves(canopyIndex: number | readonly number[], runId
     notDocked,
     touches: [...new Set(touches)],
     hits: [...new Set(hits)],
+    hallGap, hallGapAt,
     secondWave: vehicles.filter((x) => x.id.startsWith("w2-")).map((v) => ({ id: v.id, moved: moved.has(v.id), farthest: farthest.get(v.id) ?? 0 })),
   };
 }

@@ -432,6 +432,101 @@ export function canopyColumnSolids(): { kind: string; r: Rect }[] {
     })));
 }
 
+// ══════════════════════════════════════════════════════════ CHARGING HALLS ═══
+//
+// Chase, 2026-11-30: "making the charging canopies wider and incorporating some type of covering/walls so that the
+// robotics and chargers and stalls are protected somewhat from weather ... some type of metal building, almost like
+// large storage units, where garage doors can be lifted automatically when a vehicle arrives for its service."
+// Each canopy is a hall: 4 walls set out past its roof edges (hallRect), and in each side wall one door for each stall, where the
+// stall's own axis crosses the wall (the car turns in along that axis and backs out along it). No wall stands between
+// stalls (docs/CHARGE-HALL.md: the 3.89 m between 2 cars already hold the charger, its arm and the clean arm's mast).
+// Only the WALLS are solids here: a door is an opening a car drives through. The twin owns each door's state.
+
+/** A hall wall's thickness: an insulated metal panel on girts, 0.4u = 0.19 m. */
+export const HALL_WALL_T = 0.4;
+/** How far a hall's side walls stand outside its canopy's roof edge: 2.5u = 1.20 m. A west-column stall's arm rail
+ *  bed runs 0.9u past the roof edge, so a wall ON the edge would stand in it (structurePlan.hall.test). */
+export const HALL_SIDE_SETOUT = 2.5;
+/** How far a hall's end walls stand outside its canopy's roof edge: 2.0u = 0.96 m. The first stall's charger
+ *  cabinet reaches 0.5u past the north edge. */
+export const HALL_END_SETOUT = 2.0;
+/** A stall door's clear width: 4.2 m. A car that turns in from the lane sweeps 2.68 m of the wall line
+ *  (docs/CHARGE-HALL.md), and MIN_JAMB_CLEARANCE each side of that is 4.12 m. */
+export const HALL_DOOR_WIDTH = 4.2 / METRES_PER_PLAN_UNIT;
+/** The door's centre leads the stall's axis by this much along the wall, the way the lane's traffic moves: a car
+ *  still turning as it crosses the wall line sweeps more of the wall on that side (0.4u = 0.19 m). */
+export const HALL_DOOR_LEAD = 0.4;
+/** A stall door's clear height: 3.0 m. The tallest fleet vehicle carries its roof lidar at 2.04 m. */
+export const HALL_DOOR_HEIGHT = 3.0 / METRES_PER_PLAN_UNIT;
+
+/** A hall's footprint, to its walls' outer faces: its canopy's roof edge and the set-out on each side. */
+export function hallRect(c: CanopyDef): Rect {
+  return { x0: c.x - HALL_SIDE_SETOUT, x1: c.x + c.w + HALL_SIDE_SETOUT, y0: c.y - HALL_END_SETOUT, y1: c.y + c.h + HALL_END_SETOUT };
+}
+
+export interface HallDoor {
+  canopy: CanopyDef['id'];
+  stallId: string;
+  /** the wall it is in: the hall's west or east side */
+  side: 'W' | 'E';
+  /** the wall's outer face (plan x), and the opening's span along it (plan y) */
+  x: number; y0: number; y1: number;
+}
+
+/** Each charger stall's door: in its hall's side wall, where the stall's axis crosses the wall. */
+export function hallDoors(stalls = generateStallsV2()): HallDoor[] {
+  const out: HallDoor[] = [];
+  for (const c of CANOPIES) {
+    const h = hallRect(c);
+    for (const s of stalls) {
+      if (s.type !== 'dcfc' && s.type !== 'l2') continue;
+      const p = s.position;
+      if (p.x < c.x || p.x > c.x + c.w || p.y < c.y || p.y > c.y + c.h) continue;
+      const side: 'W' | 'E' = p.x < c.cx ? 'W' : 'E';
+      const xw = side === 'W' ? h.x0 : h.x1;
+      // the stall's axis: its bearing (0 = N, 90 = E; plan y is south-positive)
+      const b = (p.angle * Math.PI) / 180;
+      const sx = Math.sin(b), sy = -Math.cos(b);
+      if (Math.abs(sx) < 0.2) continue;                  // an axis along the wall crosses no door (the legacy row)
+      // the axis as a car drives it INTO the hall: its part along the wall is the way the lane's traffic moves
+      const into = (side === 'W' ? 1 : -1) * Math.sign(sx);
+      const yc = p.y + ((xw - p.x) / sx) * sy + Math.sign(into * sy) * HALL_DOOR_LEAD;
+      out.push({ canopy: c.id, stallId: s.id, side, x: xw, y0: yc - HALL_DOOR_WIDTH / 2, y1: yc + HALL_DOOR_WIDTH / 2 });
+    }
+  }
+  return out;
+}
+
+/** The solid runs of one hall side wall (plan y spans): the wall's length with every door opening removed. */
+export function hallWallRuns(c: CanopyDef, side: 'W' | 'E', doors = hallDoors()): [number, number][] {
+  const h = hallRect(c);
+  const spans = doors.filter((d) => d.canopy === c.id && d.side === side).map((d) => [d.y0, d.y1] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  const runs: [number, number][] = [];
+  let y = h.y0;
+  for (const [a, b] of spans) {
+    if (a > y) runs.push([y, Math.min(a, h.y1)]);
+    y = Math.max(y, b);
+  }
+  if (y < h.y1) runs.push([y, h.y1]);
+  return runs.filter(([a, b]) => b - a >= 1.0);            // a pier under 1u (0.48 m) is not built: the doors are one opening
+}
+
+/** Every hall's walls: the 2 end walls whole, the 2 side walls between their doors. */
+export function hallWallSolids(): { kind: string; r: Rect }[] {
+  const doors = hallDoors();
+  const T = HALL_WALL_T;
+  return CANOPIES.flatMap((c) => {
+    const h = hallRect(c);
+    return [
+      { kind: `hall-${c.id}-north-wall`, r: { x0: h.x0, x1: h.x1, y0: h.y0, y1: h.y0 + T } },
+      { kind: `hall-${c.id}-south-wall`, r: { x0: h.x0, x1: h.x1, y0: h.y1 - T, y1: h.y1 } },
+      ...hallWallRuns(c, 'W', doors).map(([a, b]) => ({ kind: `hall-${c.id}-west-wall`, r: { x0: h.x0, x1: h.x0 + T, y0: a, y1: b } })),
+      ...hallWallRuns(c, 'E', doors).map(([a, b]) => ({ kind: `hall-${c.id}-east-wall`, r: { x0: h.x1 - T, x1: h.x1, y0: a, y1: b } })),
+    ];
+  });
+}
+
 // ═══════════════════════════════════════════════════════ PERIMETER CARPORTS ═══
 
 /** Carport column size (square HSS): 0.8u = 0.38 m. */
@@ -593,6 +688,8 @@ export function allStructureSolids(): Solid[] {
     ...electricalYardSolids().map((k) => solid(k.kind, k.r)),
     // Each fast-charger canopy's board and vacuum producer, under its south end (2026-11-16).
     ...canopyPlantSolids().map((k) => solid(k.kind, k.r)),
+    // Each charging hall's walls (2026-11-30). Their doors are openings: a car drives through one.
+    ...hallWallSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

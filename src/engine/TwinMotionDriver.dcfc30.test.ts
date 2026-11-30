@@ -108,6 +108,9 @@ describe("the 30-post build, drawn because the twin's layout has it", () => {
     expect(r.notDocked).toEqual([]);
     expect(r.secondWave.length).toBe(18);
     for (const v of r.secondWave) expect(v.moved, v.id).toBe(true);
+    // the charging halls: the least a moving car's body kept from a wall, through its own door or along the lane
+    console.log(`HALL least moving car to wall ${(r.hallGap * 0.4785).toFixed(2)} m (${r.hallGapAt})`);
+    expect(r.hallGap * 0.4785).toBeGreaterThanOrEqual(0.3);
     expect(r.touches).toEqual([]);
     expect(r.hits).toEqual([]);
   }, DOCKING_TIMEOUT_MS);
