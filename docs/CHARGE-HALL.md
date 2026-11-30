@@ -1,7 +1,8 @@
 # Enclosed charging halls: a first look
 
-**Status:** Chase said go on 2026-11-30. Step 2 of section 6 is built in the twin (section 7): the walls and door
-openings are structure solids, drawn in 2D and 3D, with every door drawn up. The doors do not move yet. **Asked by Chase, 2026-11-30:** *"we need to explore making the
+**Status:** Chase said go on 2026-11-30. Built in the twin (section 7): the walls and door openings, drawn in 2D and
+3D; the twin's word on whether the doors work or stand open (otto-q-core 0850); and curtains that move for each car.
+Door time in a visit, door faults and the guards are not built. **Asked by Chase, 2026-11-30:** *"we need to explore making the
 charging canopies wider and incorporating some type of covering/walls so that the robotics and chargers and stalls are
 protected somewhat from weather (rain, ice, etc.) I'm envisioning some type of metal building, almost like large storage
 units, where garage doors can be lifted automatically when a vehicle arrives for its service. The door can open when
@@ -122,9 +123,18 @@ cycle life, ice).
 | Hall footprint, walls, door openings | `src/lib/structurePlan.ts` (`hallRect`, `hallDoors`, `hallWallRuns`, `hallWallSolids`) | Built. In `allStructureSolids`, so every motion test drives against them. |
 | Walls, daylight panels, door hardware, roof strip, awning | `src/components/canvas/three/ChargeHall.tsx` | Built. Every door is drawn up. `shut` takes the doors that are down. |
 | Walls and door marks on the 2D plan | `src/components/canvas/DepotSVG.tsx` | Built. |
-| Doors that move, a door state from the twin, door time, door faults, the mild-weather setting | engine (otto-q-core) and renderer | Not built. |
+| Whether the doors work or stand open | otto-q-core `0850`: dials `hall_doors` (1 at the twin depot) and `hall_doors_work_below_c` (10 C, an assumption); `public.ottoq_hall_doors`; the snapshot's `hall_doors` | Built and applied 2026-11-30. The doors work when the air is colder than the dial or it rains, and stand open otherwise. No decision reads it. |
+| Which door is open, and curtains that move | `src/engine/motion/hallDoorGate.ts`, `HallDoorCurtains` in `ChargeHall.tsx` | Built. A door opens for the car bound for its stall from 21.5 m, stays open while a car moves inside by it or stands across its line, and is down otherwise. Up in 4 s, down in 5 s, at the playback speed. |
+| Door time in a visit, door faults, what OTTO-Q does about a stuck door | engine (otto-q-core) | Not built. Today no door costs a car any time. |
 | Row-end scanners on the end walls, canopy safety controller | CAD | Not built. |
 | Each fleet vehicle's swept opening; back-out at the 30-post build | tests | Not measured. |
+
+Measured (`TwinMotionDriver.dcfc30.test.ts`, 30 cars driving to 30 posts with the doors working): 144 samples of a body
+across a door's line, none with that door down. The test drives cars in. It does not back one out.
+
+Seen on screen: a recorded run played with the doors working (`scripts/hallDoorShots.mjs`,
+`docs/pr-shots/charge-hall/doors-working-*.jpg`). Not yet seen on a live demo run: the twin's weather on its newest run
+was 11.5 C and dry, so its doors stand open.
 
 The daylight panels over the doors are translucent, so the arms under the roof stay in view from the yard. With the
 doors down a viewer will not see into a stall from eye level: the cutaway of issue 6 is still to do.

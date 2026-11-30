@@ -33,6 +33,7 @@ import { buildDepotLanes, U_TURN_COST, LaneGraph } from "./motion/LaneGraph";
 import { ArmGate, type ArmStallInput } from "./motion/armGate";
 import { CleanGate, cabinCleanOf, cabinStopOf, chargeArmFacts, type CabinClean, type CleanStallInput } from "./motion/cleanGate";
 import { WashGate, type WashBayInput } from "./motion/washGate";
+import { readHallDoorMode, type DoorCar, type HallDoorMode } from "./motion/hallDoorGate";
 import { TireGate, type TireBayInput } from "./motion/tireGate";
 import { liftStore } from "./motion/liftStore";
 import { tireJobFor, type TireJob } from "@/lib/ottoTire/tireProgram";
@@ -1156,6 +1157,19 @@ class TwinMotionDriver {
     return this.cleanGate.session(rendererStallId);
   }
 
+  /** The twin's word on the charging halls' stall doors (otto-q-core 0850). Held open until a snapshot says otherwise. */
+  private hallDoors: HallDoorMode = "held_open";
+  hallDoorMode(): HallDoorMode { return this.hallDoors; }
+  /** Every car as the yard draws it now, for the hall doors (hallDoorGate.doorOpenFor). */
+  hallDoorCars(): DoorCar[] {
+    const out: DoorCar[] = [];
+    for (const [id, e] of this.entries) {
+      const p = poseStore.get(id) ?? e.car;
+      out.push({ x: p.x, y: p.y, moving: !!e.tracker || !!e.reverse, stallId: e.stallId });
+    }
+    return out;
+  }
+
   /** The twin reports this stall's charger Faulted (ChargingArm lets go at once and starts no mate). */
   stallChargerFaulted(rendererStallId: string): boolean {
     return this.twinChargerFaulted.has(rendererStallId);
@@ -1729,6 +1743,7 @@ class TwinMotionDriver {
   clear() {
     this.stop();
     this.entries.clear();
+    this.hallDoors = "held_open";
     this.ledger.clear();
     this.clearCommands();
     poseStore.clear();
@@ -2817,6 +2832,7 @@ class TwinMotionDriver {
 
   /** Reconcile render state + routes against a fresh backend snapshot. */
   reconcile(snap: TwinSnapshot) {
+    this.hallDoors = readHallDoorMode(snap);
     // THE ARM SEAM. Adopt the backend's arm timings before anything reads them.
     // `public.ottoq_arm_timings` in otto-q-core is the one home for the robot's
     // motion budget; armStateMachine.ts used to define a second copy of it, which

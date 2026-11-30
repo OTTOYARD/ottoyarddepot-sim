@@ -18,6 +18,8 @@ import { useDepotStore } from "@/store/depotStore";
 import { CHARGER_BUILDS, chargerBuild, setChargerBuild } from "@/lib/chargerBuild";
 import { CANOPIES, planFromDbFeet } from "@/lib/sitePlan";
 import { dockCanopyInWaves, twinLayout } from "./__fixtures__/buildout";
+import { HALL_WALL_T, bodyHitsBox, boxOf, hallDoors } from "@/lib/structurePlan";
+import { doorShut, type DoorLine } from "./motion/hallDoorGate";
 import served from "./__fixtures__/twinLayout.served1102.json";
 
 // A docking run drives every car to its stall against every structure in the depot, so it is a heavy test.
@@ -99,6 +101,33 @@ describe("the 30-post build, drawn because the twin's layout has it", () => {
       expect(r.hits).toEqual([]);
     }, DOCKING_TIMEOUT_MS);
   }
+
+  it("opens each hall door for its car: with the doors working, no car's body is ever across a door that is down", () => {
+    twinMotionDriver.clear();
+    twinMotionDriver.setTwinStallMap(twinLayout(30, 0));
+    const doors: DoorLine[] = hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === "W" ? 1 : -1 }));
+    // each door's opening as a solid, the wall's thickness deep
+    const boxes = doors.map((d) => boxOf({ x0: Math.min(d.x, d.x + d.inward * HALL_WALL_T), x1: Math.max(d.x, d.x + d.inward * HALL_WALL_T), y0: d.y0, y1: d.y1 }));
+    let crossings = 0, shutOnACar = 0, everShut = 0, everOpen = 0;
+    const r = dockCanopyInWaves([0, 1, 2], "dcfc30-doors", (bodies) => {
+      const cars = twinMotionDriver.hallDoorCars();
+      doors.forEach((d, i) => {
+        const shut = doorShut("working", d, cars);
+        if (shut) everShut++; else everOpen++;
+        for (const b of bodies) {
+          if (Math.abs(b.x - d.x) > 8 || Math.abs(b.y - (d.y0 + d.y1) / 2) > 12) continue;
+          if (!bodyHitsBox({ x: b.x, y: b.y, heading: b.h }, boxes[i], 0)) continue;
+          crossings++;
+          if (shut) shutOnACar++;
+        }
+      });
+    });
+    expect(r.notDocked).toEqual([]);
+    console.log(`HALL doors: ${crossings} samples of a body across a door line, ${shutOnACar} with that door down; door-samples down ${everShut}, open ${everOpen}`);
+    expect(crossings).toBeGreaterThan(100);
+    expect(shutOnACar).toBe(0);
+    expect(everShut).toBeGreaterThan(everOpen);            // a door is down most of the time: it opens for its car only
+  }, DOCKING_TIMEOUT_MS);
 
   it("docks a full depot: thirty cars on thirty posts, every canopy's second wave driving in at once", () => {
     twinMotionDriver.clear();

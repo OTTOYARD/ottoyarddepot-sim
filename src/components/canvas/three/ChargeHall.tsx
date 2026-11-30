@@ -1,10 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CANOPIES } from '@/lib/sitePlan';
 import {
   hallDoors, hallRect, hallWallRuns, HALL_DOOR_HEIGHT, HALL_SIDE_SETOUT, HALL_WALL_T, type HallDoor,
 } from '@/lib/structurePlan';
 import { StaticBatch } from './staticBatch';
+import { twinMotionDriver } from '@/engine/TwinMotionDriver';
+import { doorShut, type DoorLine } from '@/engine/motion/hallDoorGate';
 import { wallSilver, doorSlats, galvanizedSteel, hazardBand, hallDaylightPanel } from './buildingSkin';
 
 /**
@@ -20,8 +23,8 @@ import { wallSilver, doorSlats, galvanizedSteel, hazardBand, hallDaylightPanel }
  *   - Over the doors' head, up to the roof: translucent daylight panels. A real metal building has them for daylight.
  *     Here they also keep the cleaning arms under the roof in view from the yard.
  *   - Each door: a coil hood over its opening, a guide down each jamb with a hazard-banded guard, and its curtain.
- * This draws what the structure plan holds and decides nothing. `shut` names the doors that are down: the twin owns
- * each door's state, and until it publishes one every door is drawn up, as the doors stand in mild weather.
+ * This draws what the structure plan holds and decides nothing. The curtains move, so they are their own component
+ * (HallDoorCurtains, below).
  */
 
 const E = 10.5;    // eave height (SolarCanopy)
@@ -29,10 +32,9 @@ const R = 13;      // ridge height
 const HEAD = HALL_DOOR_HEIGHT;
 const T = HALL_WALL_T;
 
-export function ChargeHall({ shut = [] }: { shut?: readonly string[] }) {
-  const key = [...shut].sort().join(',');
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is shut's content
-  const geos = useMemo(() => buildHalls(new Set(shut)), [key]);
+export function ChargeHall({ build }: { build: string }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `build` names the charger build the doors are read from
+  const geos = useMemo(() => buildHalls(), [build]);
   const mats = useMemo<Record<string, THREE.Material>>(() => ({
     panel: wallSilver(), slats: doorSlats(), steel: galvanizedSteel(), hazard: hazardBand(), daylight: hallDaylightPanel(),
   }), []);
@@ -71,7 +73,7 @@ function roofSheet(wx: number, pts: [number, number][], z0: number, z1: number):
   return g;
 }
 
-export function buildHalls(shut: ReadonlySet<string>): Map<string, THREE.BufferGeometry> {
+export function buildHalls(): Map<string, THREE.BufferGeometry> {
   const b = new StaticBatch();
   const doors = hallDoors();
   for (const c of CANOPIES) {
@@ -99,14 +101,14 @@ export function buildHalls(shut: ReadonlySet<string>): Map<string, THREE.BufferG
       // the head beam over every door, and the daylight band from it to the roof strip
       b.planBox('steel', { x0: x0 - 0.05, x1: x0 + T + 0.05, y0: h.y0, y1: h.y1 }, HEAD, HEAD + 0.5);
       b.planBox('daylight', { x0, x1: x0 + T, y0: h.y0 + T, y1: h.y1 - T }, HEAD + 0.5, LOW);
-      for (const d of doors.filter((q) => q.canopy === c.id && q.side === side)) doorHardware(b, d, x0, out, shut.has(d.stallId));
+      for (const d of doors.filter((q) => q.canopy === c.id && q.side === side)) doorHardware(b, d, x0, out);
     }
   }
   return b.build();
 }
 
-/** One stall door on the wall's outer face: hood, guides, jamb guards and the curtain (down, or rolled up). */
-function doorHardware(b: StaticBatch, d: HallDoor, x0: number, out: number, shut: boolean) {
+/** One stall door's fixed parts on the wall's outer face: the coil hood, the guides and the jamb guards. */
+function doorHardware(b: StaticBatch, d: HallDoor, x0: number, out: number) {
   const face = out < 0 ? x0 : x0 + T;                // the wall's outer face
   const band = (n: number, f: number) => ({ x0: Math.min(face + out * n, face + out * f), x1: Math.max(face + out * n, face + out * f) });
   b.planBox('steel', { ...band(0, 0.9), y0: d.y0 - 0.45, y1: d.y1 + 0.45 }, HEAD + 0.05, HEAD + 1.1);     // coil hood
@@ -114,7 +116,53 @@ function doorHardware(b: StaticBatch, d: HallDoor, x0: number, out: number, shut
     b.planBox('steel', { ...band(0, 0.35), y0: jy - 0.2, y1: jy + 0.2 }, 0, HEAD + 0.1);                  // guide
     b.planBox('hazard', { ...band(0.35, 0.62), y0: jy - 0.22, y1: jy + 0.22 }, 0, 1.9);                    // jamb guard
   }
-  const cur = band(0.05, 0.2);
-  b.planBox('slats', { ...cur, y0: d.y0, y1: d.y1 }, shut ? 0.05 : HEAD - 0.9, HEAD);
-  if (!shut) b.planBox('steel', { ...band(0.02, 0.24), y0: d.y0, y1: d.y1 }, HEAD - 1.0, HEAD - 0.9);      // bottom bar
+}
+
+// ─────────────────────────────────────────────────────────── the curtains ───
+/** A door's curtain rolled up: this much of it shows under the hood (plan units). */
+const ROLLED = 0.9;
+/** Seconds a curtain takes up and down, on the wall clock: the door trade's high-speed class moves a 3.0 m door in
+ *  about 4 s up and 5 s down (docs/CHARGE-HALL.md, issue 4). */
+const UP_S = 4, DOWN_S = 5;
+
+/**
+ * THE STALL DOORS' CURTAINS, which move. The twin says whether the doors work or stand open (otto-q-core 0850); when
+ * they work, a door is down unless a car needs it (hallDoorGate). This draws each curtain on its way to that state.
+ * Mount it OUTSIDE StaticMerge: it changes each frame.
+ */
+export function HallDoorCurtains() {
+  const lines = useMemo<DoorLine[]>(() => hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === 'W' ? 1 : -1 })), []);
+  const mats = useMemo(() => ({ slats: doorSlats(), steel: galvanizedSteel() }), []);
+  const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const curtains = useRef<(THREE.Mesh | null)[]>([]);
+  const bars = useRef<(THREE.Mesh | null)[]>([]);
+  const down = useRef<number[]>(lines.map(() => 0));       // 0 = rolled up, 1 = on the floor
+  useFrame((_, frameDt) => {
+    // a door's travel is a rate of the world: it runs at the playback speed (TwinMotionDriver.playbackSpeed)
+    const dt = Math.min(frameDt, 0.25) * Math.max(1, twinMotionDriver.playbackSpeed());
+    const mode = twinMotionDriver.hallDoorMode();
+    const cars = mode === 'working' ? twinMotionDriver.hallDoorCars() : [];
+    lines.forEach((d, i) => {
+      const want = doorShut(mode, d, cars) ? 1 : 0;
+      const f = down.current[i] + Math.sign(want - down.current[i]) * Math.min(Math.abs(want - down.current[i]), dt / (want ? DOWN_S : UP_S));
+      down.current[i] = f;
+      const h = ROLLED + (HEAD - 0.05 - ROLLED) * f;       // the curtain's drawn height
+      const c = curtains.current[i], b = bars.current[i];
+      if (c) { c.scale.y = h; c.position.y = HEAD - h / 2; }
+      if (b) b.position.y = HEAD - h - 0.05;
+    });
+  });
+  return (
+    <group name="hallDoorCurtains">
+      {lines.map((d, i) => {
+        const wx = 150 - (d.x - d.inward * 0.125), wz = 110 - (d.y0 + d.y1) / 2, w = d.y1 - d.y0;
+        return (
+          <group key={d.stallId}>
+            <mesh ref={(m) => { curtains.current[i] = m; }} geometry={box} material={mats.slats} position={[wx, HEAD - ROLLED / 2, wz]} scale={[0.15, ROLLED, w]} castShadow />
+            <mesh ref={(m) => { bars.current[i] = m; }} geometry={box} material={mats.steel} position={[wx, HEAD - ROLLED - 0.05, wz]} scale={[0.22, 0.1, w]} />
+          </group>
+        );
+      })}
+    </group>
+  );
 }

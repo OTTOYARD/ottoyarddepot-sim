@@ -78,7 +78,11 @@ export interface DockResult {
  * snapshot), then the even rows between them, which drive in from the gate past the parked bodies.
  * Given several canopies, every canopy's second wave drives in at once.
  */
-export function dockCanopyInWaves(canopyIndex: number | readonly number[], runId = "buildout"): DockResult {
+export function dockCanopyInWaves(
+  canopyIndex: number | readonly number[], runId = "buildout",
+  /** called with every body at each sample, while the cars drive */
+  onBodies?: (bodies: readonly { id: string; x: number; y: number; h: number; moving: boolean }[]) => void,
+): DockResult {
   const dt = 0.05;
   useDepotStore.setState({ stalls: useDepotStore.getState().stalls.map((s) => ({ ...s, status: "available" as const })) });
   const canopies = (typeof canopyIndex === "number" ? [canopyIndex] : canopyIndex).map((i) => CANOPIES[i]);
@@ -107,6 +111,7 @@ export function dockCanopyInWaves(canopyIndex: number | readonly number[], runId
           const p = poseStore.get(id) ?? { x: e.car.x, y: e.car.y, heading: e.car.heading };
           return { id, x: p.x, y: p.y, h: p.heading, moving: !!e.tracker };
         });
+        onBodies?.(bodies);
         for (const m of bodies) {
           const st = vehicles.find((v) => v.id === m.id);
           const stall = st ? useDepotStore.getState().stalls.find((s) => s.id === st.stall_id.slice(5)) : undefined;

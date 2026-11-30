@@ -581,8 +581,10 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   walls stand OUTSIDE the roof edge (1.20 m at the sides, 0.96 m at the ends): an arm's rail bed and a charger cabinet
   reach past the roof edge, and a wall on the edge stood in them. `structurePlan.hall.test.ts` holds the walls off
   every car, charger, bed, column and plant; `TwinMotionDriver.dcfc30.test.ts` measures the least a moving car keeps
-  from a wall (0.54 m). Move a stall, a bed or a lane and both must still pass. Every door is drawn up: the twin
-  owns a door's state, and none is published yet.
+  from a wall (0.54 m). Move a stall, a bed or a lane and both must still pass. The twin says whether the doors work
+  or stand open (otto-q-core 0850, the snapshot's `hall_doors`; absent reads as open). `hallDoorGate.ts` says which
+  door a car needs open and `HallDoorCurtains` draws it. No door holds a car. `scripts/hallDoorShots.mjs` plays a
+  recorded run with the doors working.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a
