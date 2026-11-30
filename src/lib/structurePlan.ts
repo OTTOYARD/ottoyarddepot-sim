@@ -527,6 +527,87 @@ export function hallWallSolids(): { kind: string; r: Rect }[] {
   });
 }
 
+// ── the row-end scanners ──
+//
+// docs/ROBOT-VISION.md section 2: a stall's guard is its own charger's floor scanner (its car's charger side) and the
+// NEXT stall's scanner (its car's far side). The stall at the end of each column has no next stall on its far side, so
+// it gets a scanner of its own there: 6 at the 30-post build. Approved by Chase 2026-11-22; mounting left to me
+// 2026-11-30. It stands INSIDE the hall on a short post, where the next stall's charger would stand. A west column's
+// end car is 8.33 m from its end wall, past the scanner's 4.0 m protective field, so that wall cannot carry it. An
+// east column's is 2.59 m from its wall, which could; all 6 stand on posts so they are one design, 1.62 m from their car.
+
+/** The post's half side: a 0.29 m square post, 0.9 m tall (drawn by ChargeHall). */
+export const ROW_END_POST_HALF = 0.3;
+
+export interface RowEndScanner {
+  canopy: CanopyDef['id'];
+  /** the stall whose far side it watches */
+  stallId: string;
+  /** the post's centre (plan) */
+  x: number; y: number;
+}
+
+/** One scanner for each fast-charger column's end stall, on that stall's far side from its own charger. */
+export function rowEndScanners(stalls = generateStallsV2()): RowEndScanner[] {
+  const out: RowEndScanner[] = [];
+  for (const c of CANOPIES) {
+    for (const west of [true, false]) {
+      const col = stalls
+        .filter((q) => q.type === 'dcfc' && q.position.x > c.x && q.position.x < c.x + c.w && q.position.y > c.y && q.position.y < c.y + c.h
+          && (q.position.x < c.cx) === west)
+        .sort((a, b) => a.position.y - b.position.y);
+      if (col.length < 2) continue;
+      const pitch = col[1].position.y - col[0].position.y;
+      // which way a stall's own charger stands from its car, along the column
+      const p0 = col[0].position;
+      const chargerNorth = chargerPad('dcfc', p0.x, p0.y, p0.angle).cy < p0.y;
+      const end = chargerNorth ? col[col.length - 1] : col[0];
+      const e = end.position;
+      // where the next stall's charger would stand, one pitch past the end stall
+      const pad = chargerPad('dcfc', e.x, e.y + (chargerNorth ? pitch : -pitch), e.angle);
+      out.push({ canopy: c.id, stallId: end.id, x: pad.cx, y: pad.cy });
+    }
+  }
+  return out;
+}
+
+/** One scanner on the back of each charger cabinet whose back faces the next car in its column: that car's far side.
+ *  docs/ROBOT-VISION.md section 2, CORRECTED 2026-11-30: the next stall's riser scanner cannot see a car's far side.
+ *  It faces its own car, and its own cabinet stands between it and the far side (canopyGuard.ts measures it). 24 at the
+ *  30-post build: each column's 5 cabinets less the one whose back faces the end wall. */
+export function cabinetBackScanners(stalls = generateStallsV2()): RowEndScanner[] {
+  const out: RowEndScanner[] = [];
+  const dc = stalls.filter((q) => q.type === 'dcfc');
+  for (const c of CANOPIES) {
+    for (const west of [true, false]) {
+      const col = dc
+        .filter((q) => q.position.x > c.x && q.position.x < c.x + c.w && q.position.y > c.y && q.position.y < c.y + c.h
+          && (q.position.x < c.cx) === west)
+        .sort((a, b) => a.position.y - b.position.y);
+      if (col.length < 2) continue;
+      const p0 = col[0].position;
+      const chargerNorth = chargerPad('dcfc', p0.x, p0.y, p0.angle).cy < p0.y;
+      // a cabinet's back faces the car one pitch beyond it, on its charger's side
+      const backed = chargerNorth ? col.slice(1) : col.slice(0, -1);
+      for (const s of backed) {
+        const e = s.position;
+        const pad = chargerPad('dcfc', e.x, e.y, e.angle);
+        const f = { x: pad.cx - e.x, y: pad.cy - e.y };
+        const n = Math.hypot(f.x, f.y);
+        const reach = (pad.cx - e.x) * (f.x / n) + (pad.cy - e.y) * (f.y / n) + pad.hw + 0.1;   // just off the back face
+        out.push({ canopy: c.id, stallId: s.id, x: e.x + (f.x / n) * reach, y: e.y + (f.y / n) * reach });
+      }
+    }
+  }
+  return out;
+}
+
+/** Each row-end scanner's post, as a solid no car may touch. */
+export function rowEndScannerSolids(): { kind: string; r: Rect }[] {
+  const h = ROW_END_POST_HALF;
+  return rowEndScanners().map((q) => ({ kind: `hall-${q.canopy}-row-end-scanner`, r: { x0: q.x - h, x1: q.x + h, y0: q.y - h, y1: q.y + h } }));
+}
+
 // ═══════════════════════════════════════════════════════ PERIMETER CARPORTS ═══
 
 /** Carport column size (square HSS): 0.8u = 0.38 m. */
@@ -690,6 +771,8 @@ export function allStructureSolids(): Solid[] {
     ...canopyPlantSolids().map((k) => solid(k.kind, k.r)),
     // Each charging hall's walls (2026-11-30). Their doors are openings: a car drives through one.
     ...hallWallSolids().map((k) => solid(k.kind, k.r)),
+    // Each fast-charger column's row-end scanner post, inside its hall (2026-11-30).
+    ...rowEndScannerSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

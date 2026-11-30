@@ -84,17 +84,33 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
 - **Add: the stall's guard must cover both sides of the car, and one scanner cannot.** The first version of this note
   wired the riser's scanner to the clean arm too: "one scanner, two machines stopped". That is wrong for half the car.
   The scanner stands on the charger's side, 1.87 m off the car (the arm's standoff, `FLANK_STANDOFF_PU`), and the car's
-  body hides its far side from it. The clean arm works the far side first, with its mast 0.20 m off the car. What can
-  see the far side is the next stall's scanner: charger stalls stand 5.80 m apart car centre to car centre (14 plan units
-  along the column at 60 degrees: 14 x 0.4785 m x sin 60), so between 2 cars there are 3.89 m, and the neighbour's riser
-  stands in that gap, 2.02 m from this car's far side. So the guard is per canopy, not per stall:
-  - **A safety controller in each canopy's board** reads every riser scanner on that canopy and stops each stall's arms
-    from the fields that touch that stall. Each scanner's fields cover the gap it stands in: its own car's charger side
-    and the next car's far side. The OSSD pairs run to the board, not stall to stall.
+  body hides its far side from it.
+  - **CORRECTED 2026-11-30, measured when the guard was built: the next stall's riser scanner cannot see this car's far
+    side either.** The second version said it could ("the neighbour's riser stands in that gap, 2.02 m from this car's
+    far side"). It faces its own car, and its own charger cabinet stands between it and the far side: 0 of 9 sight lines
+    clear, at 121 to 148 degrees off its facing, some inside its 85-degree blind wedge (`src/lib/canopyGuard.ts`, 9
+    points 0.3 m out from the flank, nose to tail). Without a fix, 24 of 30 far sides are seen at fewer than half their
+    points. Only the 6 row-end stalls were covered.
+  - **The fix: a second scanner of the same kind on the back of each charger cabinet, at knee height, facing the next
+    car's far side.** 24 at the 30-post build: each column's 5 cabinets less the one whose back faces the end wall
+    (`structurePlan.cabinetBackScanners`). With them every car's charger side is seen at 9 of 9 points and every far
+    side at 8 or 9 (`canopyGuard.test.ts`). It is the same certified device as the riser's, on the cabinet it is wired
+    to, so no new kind of sensor. Chase allowed a sensor that is not a camera where it is needed (2026-11-22). A robot
+    arm working where no sensor can see a person is that case. **The count is his to reverse:** 30 riser + 24
+    cabinet-back + 6 row-end = 60 laser scanners, against the 36 approved on 2026-11-22.
+  - **A safety controller in each canopy's board** holds one field for each side of each car, 60 at the 30-post build
+    (`canopyGuard.canopySafetyFields`). A person in a charger-side field stops that car's charge arm and clean arm. A
+    person in a far-side field stops that car's clean arm (the charge arm does not work there). 24 of the fields cross
+    cabinets: a cabinet-back scanner hangs on the next stall's cabinet and stops this stall's clean arm. That is why
+    the stops meet in the canopy's board and not in each cabinet's own safety controller (`CHG-CSF`).
   - **The last stall of each column has no neighbour on its far side.** It gets a scanner of its own there: 6 at the
-    30-post build (3 canopies, each with 2 columns of 5 at that pitch, `sitePlan.chargingStalls`).
-  - **Approved by Chase, 2026-11-22** ("Everything else is fine"). These 6 scanners are the only laser scanners this
-    design adds. The CAD has not drawn them yet.
+    30-post build, each on a 0.9 m post inside its hall where the next charger would stand, 1.62 m from its car, in
+    plain sight of it (`structurePlan.rowEndScanners`). A west column's end car is 8.33 m from its hall's end wall, past
+    the scanner's 4.0 m field, so that wall cannot carry it. An east column's is 2.59 m from its wall, which could; all
+    6 stand on posts so they are one design (Chase left the mounting to me on 2026-11-30).
+  - **Approved by Chase, 2026-11-22** ("Everything else is fine"): the riser scanners and the 6 row-end scanners. The
+    24 cabinet-back scanners were added 2026-11-30, above. Built in the twin (site plan, 3D, 2D, the field map). Not yet
+    in the CAD: the cabinet-back part and its cable to `CHG-CSF`, and the canopy board's controller.
 - **Add: the proof record.** At every latch: the pod's picture of the seated connector, the force trace of the mate and
   the latch confirmation, hashed into the charge's service record. No new hardware.
 
@@ -281,11 +297,12 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
 1. **OTTO-CLEAN ARM: the cabin vision pod and the presence radar. Built 2026-11-19** on the wand, not the wrist fork
    (section 2), with its 2 cables in the cable schedule and the whole CAD chain: build, clash (0), line ends (0 open),
    the twin's CAD tests, the yard and fleet clearance tests, and the robot facts and their copies to the two cockpits.
-   The stall's guard for the clean arm is not built: it waits on the canopy safety controller (section 2).
+   The stall's guard for the clean arm is built in the twin since 2026-11-30 (section 2): the canopy safety controller's
+   field map, the cabinet-back scanners and the row-end scanners. Not yet in the CAD.
 2. **The guards, as Chase decided on 2026-11-22.** Built 2026-11-23: in each wash bay a safety radar at each mouth, 4
-   emergency stops and the overview camera; no door closes. Not built yet: the canopy safety controller with a scanner
-   at each row's open end (6). Those stand in the yard, beside lanes cars drive, so they need a place on the site plan
-   and the motion checks first.
+   emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
+   (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
+   safety controller's field map (section 2). Not yet in the CAD.
 3. **The arrival inspection arch:** its place on the site plan (the inbound lane, before the gate queue), its model in
    the yard and the twin's needs from its readings.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.

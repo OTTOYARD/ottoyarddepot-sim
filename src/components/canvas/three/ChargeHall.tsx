@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CANOPIES } from '@/lib/sitePlan';
 import {
-  hallDoors, hallRect, hallWallRuns, HALL_DOOR_HEIGHT, HALL_SIDE_SETOUT, HALL_WALL_T, type HallDoor,
+  cabinetBackScanners, hallDoors, hallRect, hallWallRuns, rowEndScanners, HALL_DOOR_HEIGHT, HALL_SIDE_SETOUT, HALL_WALL_T, ROW_END_POST_HALF, type HallDoor,
 } from '@/lib/structurePlan';
 import { StaticBatch } from './staticBatch';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
@@ -23,6 +23,8 @@ import { hallPanel, hallCurtain, galvanizedSteel, hazardBand, hallDaylightPanel 
  *   - Over the doors' head, up to the roof: translucent daylight panels. A real metal building has them for daylight.
  *     Here they also keep the cleaning arms under the roof in view from the yard.
  *   - Each door: a coil hood over its opening, a guide down each jamb with a hazard-banded guard, and its curtain.
+ *   - Each row-end scanner on its post (structurePlan.rowEndScanners), and each cabinet-back scanner's head
+ *     (structurePlan.cabinetBackScanners).
  * This draws what the structure plan holds and decides nothing. The curtains move, so they are their own component
  * (HallDoorCurtains, below).
  */
@@ -103,6 +105,18 @@ export function buildHalls(): Map<string, THREE.BufferGeometry> {
       b.planBox('daylight', { x0, x1: x0 + T, y0: h.y0 + T, y1: h.y1 - T }, HEAD + 0.5, LOW);
       for (const d of doors.filter((q) => q.canopy === c.id && q.side === side)) doorHardware(b, d, x0, out);
     }
+  }
+  // ── the row-end scanners: a 0.9 m post inside the hall, the scanner's head on it at knee height ──
+  for (const q of rowEndScanners()) {
+    const p = ROW_END_POST_HALF;
+    b.planBox('steel', { x0: q.x - p, x1: q.x + p, y0: q.y - p, y1: q.y + p }, 0, 0.55);
+    b.planBox('hazard', { x0: q.x - p * 1.15, x1: q.x + p * 1.15, y0: q.y - p * 1.15, y1: q.y + p * 1.15 }, 0.55, 0.9);   // the scanner's head, 0.26 to 0.43 m
+    b.planBox('steel', { x0: q.x - p * 0.5, x1: q.x + p * 0.5, y0: q.y - p * 0.5, y1: q.y + p * 0.5 }, 0.9, 1.9);        // the post above it, to 0.9 m
+  }
+  // ── the cabinet-back scanners: a scanner head on the back of a charger cabinet, at knee height ──
+  for (const q of cabinetBackScanners()) {
+    const p = ROW_END_POST_HALF;
+    b.planBox('hazard', { x0: q.x - p, x1: q.x + p, y0: q.y - p, y1: q.y + p }, 0.55, 0.9);
   }
   return b.build();
 }

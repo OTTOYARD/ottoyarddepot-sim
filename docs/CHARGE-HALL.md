@@ -63,11 +63,13 @@ Chase's picture is storage units: a door a stall. I recommend the doors, and no 
 - **One hall is one roof, one set of sprinklers and one ventilation system**, and a technician can walk the row.
 - A door a stall still gives the picture Chase describes from outside: a row of doors, each opening for its car.
 
-## 4. What this changes for the guards (and why the 6 row-end scanners wait)
+## 4. What this changes for the guards
 
 Chase approved a scanner at the open end of each charger row, 6 in all, and left their mounting to me. With walls, a
 row's open end becomes the hall's end wall. The scanner goes on that wall: no post in the yard, no new obstacle beside a
-lane. So I have not built the posts. They are part of the hall. And with the doors down, no one walks in from the yard:
+lane. **CORRECTED 2026-11-30 when they were built:** a west column's end car is 8.33 m from its end wall, past the
+scanner's 4.0 m field. (An east column's is 2.59 m, within it.) So all 6 stand on 0.9 m posts inside the hall, where
+the next charger would stand, as one design. And with the doors down, no one walks in from the yard:
 the hall itself becomes the first guard, and the scanners watch only people already inside.
 
 ## 5. Issues, and which I cannot settle alone
@@ -126,7 +128,7 @@ cycle life, ice).
 | Whether the doors work or stand open | otto-q-core `0850`: dials `hall_doors` (1 at the twin depot) and `hall_doors_work_below_c` (10 C, an assumption); `public.ottoq_hall_doors`; the snapshot's `hall_doors` | Built and applied 2026-11-30. The doors work when the air is colder than the dial or it rains, and stand open otherwise. No decision reads it. |
 | Which door is open, and curtains that move | `src/engine/motion/hallDoorGate.ts`, `HallDoorCurtains` in `ChargeHall.tsx` | Built. A door opens for the car bound for its stall from 21.5 m, stays open while a car moves inside by it or stands across its line, and is down otherwise. Up in 4 s, down in 5 s, at the playback speed. |
 | Door time in a visit, door faults, what OTTO-Q does about a stuck door | engine (otto-q-core) | Not built. Today no door costs a car any time. |
-| Row-end scanners on the end walls, canopy safety controller | CAD | Not built. |
+| Row-end scanners, cabinet-back scanners, canopy safety controller | `structurePlan.rowEndScanners`, `cabinetBackScanners`; `src/lib/canopyGuard.ts`; drawn by `ChargeHall.tsx` and the 2D plan | Built in the twin. The row-end scanners stand on posts inside the hall, not on the end walls: a west column's end car is 8.33 m from its end wall, past the scanner's 4.0 m field. Building the guard found that no riser scanner can see a car's far side, so 24 cabinet-back scanners were added (`docs/ROBOT-VISION.md` section 2). Not yet in the CAD. |
 | See into the stalls (the cutaway) | `HallXray` in `ChargeHall.tsx` | Built. The walls, roof strips and door curtains fade to 14% for every camera but a far, level one (over 62 m from every hall and under 12 degrees down). A door that is down still reads as down: its frame, hood and jamb guards stay solid. |
 | Back-out at the 30-post build; the largest fleet vehicle | `TwinMotionDriver.dcfc30.test.ts` | Measured, below. |
 

@@ -18,7 +18,7 @@ import {
   TEMP_AISLE, EAST_AVENUE, N1_LANE_Y, NORTH_LANE_Y, SOUTH_LANE_Y, BAY_PADS,
 } from '@/lib/sitePlan';
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
-import { hallDoors, hallWallSolids } from '@/lib/structurePlan';
+import { cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
 
 /**
  * The asphalt tint of a divided road, from the lanes the cars drive on it: each
@@ -244,6 +244,16 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
           <line key={`hd-${d.stallId}`} x1={d.x} y1={d.y0} x2={d.x} y2={d.y1} stroke="#e8b10f" strokeWidth={0.25} strokeDasharray="0.8,0.6" opacity={0.8}>
             <title>{`Hall ${d.canopy}: the door of stall ${d.stallId}.`}</title>
           </line>
+        ))}
+        {cabinetBackScanners().map((q) => (
+          <circle key={`cbs-${q.stallId}`} cx={q.x} cy={q.y} r={0.45} fill="#e8b10f" stroke="#1b1f24" strokeWidth={0.1}>
+            <title>{`Safety scanner on the back of the stall ${q.stallId} cabinet. It guards the far side of the next car.`}</title>
+          </circle>
+        ))}
+        {rowEndScanners().map((q) => (
+          <circle key={`res-${q.stallId}`} cx={q.x} cy={q.y} r={0.55} fill="#e8b10f" stroke="#1b1f24" strokeWidth={0.12}>
+            <title>{`Row-end safety scanner. It guards the far side of stall ${q.stallId}.`}</title>
+          </circle>
         ))}
       </g>
       {/* each fast-charger canopy's plant, under its south end (sitePlan.CANOPY_PLANT): its board and its vacuum producer */}
