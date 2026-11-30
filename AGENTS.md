@@ -576,6 +576,20 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   down more than 40 degrees (`RoofXray.tsx`, back below 32), because from the Bird Eye view they hid every robot
   the depot has. Presets **Robots** (under canopy A) and **Wash** (inside wash bay 2) frame them close. A view
   choice only; do not make it a world fact.
+- **The charging halls (2026-11-30, `docs/CHARGE-HALL.md`):** each canopy has 4 walls and a door for each charger
+  stall (`structurePlan.hallRect`, `hallDoors`, `hallWallSolids`; drawn by `ChargeHall.tsx` and the 2D plan). The
+  walls stand OUTSIDE the roof edge (1.20 m at the sides, 0.96 m at the ends): an arm's rail bed and a charger cabinet
+  reach past the roof edge, and a wall on the edge stood in them. `structurePlan.hall.test.ts` holds the walls off
+  every car, charger, bed, column and plant; `TwinMotionDriver.dcfc30.test.ts` measures the least a moving car keeps
+  from a wall (0.54 m). Move a stall, a bed or a lane and both must still pass. The twin says whether the doors work
+  or stand open (otto-q-core 0850, the snapshot's `hall_doors`; absent reads as open). `hallDoorGate.ts` says which
+  door a car needs open and `HallDoorCurtains` draws it. No door holds a car. `HallXray` fades the halls' walls, roof strips
+  and curtains for every camera but a far, level one (they use their own materials, `hallPanel` and `hallCurtain`,
+  so no other building fades). `scripts/hallDoorShots.mjs` plays a recorded run with the doors working, or a live run
+  with `--run`. **The guard is measured, not drawn (`src/lib/canopyGuard.ts`):** every car's charger side and far side
+  must be seen by a safety scanner, through every cabinet, column, wall and parked car (`canopyGuard.test.ts`). Its
+  first run found that no riser scanner sees a car's far side, so the 24 cabinet-back scanners exist. Move a stall, a
+  cabinet or a scanner and that test must still pass.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a

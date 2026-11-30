@@ -319,6 +319,8 @@ export interface TwinSnapshot {
   energy: Record<string, number | string | null> | null;
   bess: Record<string, number | string | null> | null;
   weather: Record<string, number | string | null> | null;
+  /** otto-q-core 0850: whether the charging halls' stall doors work or stand open, from the twin's weather */
+  hall_doors?: { mode: string; reason: string; temp_c: number | null; precip: string | null; work_below_c: number } | null;
   grid: Record<string, number | string | boolean | null> | null;
   counters: Record<string, number>;
   recent_events: { type: string; severity: string; at: string; entity: string; payload: unknown }[];

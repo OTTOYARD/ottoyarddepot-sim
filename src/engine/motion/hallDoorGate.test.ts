@@ -1,0 +1,43 @@
+// The charging halls' door gate (hallDoorGate.ts): the twin's answer read fail-open, and a door open for its car.
+import { describe, expect, it } from "vitest";
+import { doorOpenFor, doorShut, readHallDoorMode, type DoorLine } from "./hallDoorGate";
+
+const west: DoorLine = { stallId: "DCFC-03", x: 85.5, y0: 100, y1: 108.8, inward: 1 };
+
+describe("the twin's hall-door answer", () => {
+  it("reads working and none as sent, and anything else as held open", () => {
+    expect(readHallDoorMode({ hall_doors: { mode: "working" } })).toBe("working");
+    expect(readHallDoorMode({ hall_doors: { mode: "none" } })).toBe("none");
+    expect(readHallDoorMode({ hall_doors: { mode: "held_open" } })).toBe("held_open");
+    expect(readHallDoorMode({})).toBe("held_open");
+    expect(readHallDoorMode(null)).toBe("held_open");
+    expect(readHallDoorMode({ hall_doors: { mode: "closed_for_good" } })).toBe("held_open");
+  });
+});
+
+describe("one stall door", () => {
+  it("is down when the doors work and no car is near", () => {
+    expect(doorShut("working", west, [])).toBe(true);
+    expect(doorShut("working", west, [{ x: 95, y: 104, moving: false, stallId: "DCFC-03" }])).toBe(true);   // parked inside
+  });
+  it("is never down when the doors are held open or not built", () => {
+    expect(doorShut("held_open", west, [])).toBe(false);
+    expect(doorShut("none", west, [])).toBe(false);
+  });
+  it("opens for the car that drives to its stall, and not for a car that passes in the lane", () => {
+    expect(doorOpenFor(west, [{ x: 80, y: 125, moving: true, stallId: "DCFC-03" }])).toBe(true);
+    expect(doorOpenFor(west, [{ x: 80, y: 104, moving: true, stallId: "DCFC-05" }])).toBe(false);          // lane centre, 5.5u out
+    expect(doorOpenFor(west, [{ x: 80, y: 160, moving: true, stallId: "DCFC-03" }])).toBe(false);          // still far off
+  });
+  it("stays open for a car that backs out, until its body is clear of the wall line", () => {
+    expect(doorOpenFor(west, [{ x: 93, y: 105, moving: true, stallId: null }])).toBe(true);                // inside, moving
+    expect(doorOpenFor(west, [{ x: 83, y: 104, moving: true, stallId: null }])).toBe(true);                // across the line
+    expect(doorOpenFor(west, [{ x: 79, y: 104, moving: true, stallId: null }])).toBe(false);               // clear, in the lane
+  });
+  it("is open with any body across its line, even one that has stopped", () => {
+    expect(doorOpenFor(west, [{ x: 86, y: 104, moving: false, stallId: null }])).toBe(true);
+  });
+  it("does not open for a car that moves inside the next stall", () => {
+    expect(doorOpenFor(west, [{ x: 93, y: 118, moving: true, stallId: "DCFC-04" }])).toBe(false);
+  });
+});

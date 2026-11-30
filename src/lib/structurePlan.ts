@@ -432,6 +432,182 @@ export function canopyColumnSolids(): { kind: string; r: Rect }[] {
     })));
 }
 
+// ══════════════════════════════════════════════════════════ CHARGING HALLS ═══
+//
+// Chase, 2026-11-30: "making the charging canopies wider and incorporating some type of covering/walls so that the
+// robotics and chargers and stalls are protected somewhat from weather ... some type of metal building, almost like
+// large storage units, where garage doors can be lifted automatically when a vehicle arrives for its service."
+// Each canopy is a hall: 4 walls set out past its roof edges (hallRect), and in each side wall one door for each stall, where the
+// stall's own axis crosses the wall (the car turns in along that axis and backs out along it). No wall stands between
+// stalls (docs/CHARGE-HALL.md: the 3.89 m between 2 cars already hold the charger, its arm and the clean arm's mast).
+// Only the WALLS are solids here: a door is an opening a car drives through. The twin owns each door's state.
+
+/** A hall wall's thickness: an insulated metal panel on girts, 0.4u = 0.19 m. */
+export const HALL_WALL_T = 0.4;
+/** How far a hall's side walls stand outside its canopy's roof edge: 2.5u = 1.20 m. A west-column stall's arm rail
+ *  bed runs 0.9u past the roof edge, so a wall ON the edge would stand in it (structurePlan.hall.test). */
+export const HALL_SIDE_SETOUT = 2.5;
+/** How far a hall's end walls stand outside its canopy's roof edge: 2.0u = 0.96 m. The first stall's charger
+ *  cabinet reaches 0.5u past the north edge. */
+export const HALL_END_SETOUT = 2.0;
+/** A stall door's clear width: 4.2 m. A car that turns in from the lane sweeps 2.68 m of the wall line
+ *  (docs/CHARGE-HALL.md), and MIN_JAMB_CLEARANCE each side of that is 4.12 m. */
+export const HALL_DOOR_WIDTH = 4.2 / METRES_PER_PLAN_UNIT;
+/** The door's centre leads the stall's axis by this much along the wall, the way the lane's traffic moves: a car
+ *  still turning as it crosses the wall line sweeps more of the wall on that side (0.4u = 0.19 m). */
+export const HALL_DOOR_LEAD = 0.4;
+/** A stall door's clear height: 3.0 m. The tallest fleet vehicle carries its roof lidar at 2.04 m. */
+export const HALL_DOOR_HEIGHT = 3.0 / METRES_PER_PLAN_UNIT;
+
+/** A hall's footprint, to its walls' outer faces: its canopy's roof edge and the set-out on each side. */
+export function hallRect(c: CanopyDef): Rect {
+  return { x0: c.x - HALL_SIDE_SETOUT, x1: c.x + c.w + HALL_SIDE_SETOUT, y0: c.y - HALL_END_SETOUT, y1: c.y + c.h + HALL_END_SETOUT };
+}
+
+export interface HallDoor {
+  canopy: CanopyDef['id'];
+  stallId: string;
+  /** the wall it is in: the hall's west or east side */
+  side: 'W' | 'E';
+  /** the wall's outer face (plan x), and the opening's span along it (plan y) */
+  x: number; y0: number; y1: number;
+}
+
+/** Each charger stall's door: in its hall's side wall, where the stall's axis crosses the wall. */
+export function hallDoors(stalls = generateStallsV2()): HallDoor[] {
+  const out: HallDoor[] = [];
+  for (const c of CANOPIES) {
+    const h = hallRect(c);
+    for (const s of stalls) {
+      if (s.type !== 'dcfc' && s.type !== 'l2') continue;
+      const p = s.position;
+      if (p.x < c.x || p.x > c.x + c.w || p.y < c.y || p.y > c.y + c.h) continue;
+      const side: 'W' | 'E' = p.x < c.cx ? 'W' : 'E';
+      const xw = side === 'W' ? h.x0 : h.x1;
+      // the stall's axis: its bearing (0 = N, 90 = E; plan y is south-positive)
+      const b = (p.angle * Math.PI) / 180;
+      const sx = Math.sin(b), sy = -Math.cos(b);
+      if (Math.abs(sx) < 0.2) continue;                  // an axis along the wall crosses no door (the legacy row)
+      // the axis as a car drives it INTO the hall: its part along the wall is the way the lane's traffic moves
+      const into = (side === 'W' ? 1 : -1) * Math.sign(sx);
+      const yc = p.y + ((xw - p.x) / sx) * sy + Math.sign(into * sy) * HALL_DOOR_LEAD;
+      out.push({ canopy: c.id, stallId: s.id, side, x: xw, y0: yc - HALL_DOOR_WIDTH / 2, y1: yc + HALL_DOOR_WIDTH / 2 });
+    }
+  }
+  return out;
+}
+
+/** The solid runs of one hall side wall (plan y spans): the wall's length with every door opening removed. */
+export function hallWallRuns(c: CanopyDef, side: 'W' | 'E', doors = hallDoors()): [number, number][] {
+  const h = hallRect(c);
+  const spans = doors.filter((d) => d.canopy === c.id && d.side === side).map((d) => [d.y0, d.y1] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+  const runs: [number, number][] = [];
+  let y = h.y0;
+  for (const [a, b] of spans) {
+    if (a > y) runs.push([y, Math.min(a, h.y1)]);
+    y = Math.max(y, b);
+  }
+  if (y < h.y1) runs.push([y, h.y1]);
+  return runs.filter(([a, b]) => b - a >= 1.0);            // a pier under 1u (0.48 m) is not built: the doors are one opening
+}
+
+/** Every hall's walls: the 2 end walls whole, the 2 side walls between their doors. */
+export function hallWallSolids(): { kind: string; r: Rect }[] {
+  const doors = hallDoors();
+  const T = HALL_WALL_T;
+  return CANOPIES.flatMap((c) => {
+    const h = hallRect(c);
+    return [
+      { kind: `hall-${c.id}-north-wall`, r: { x0: h.x0, x1: h.x1, y0: h.y0, y1: h.y0 + T } },
+      { kind: `hall-${c.id}-south-wall`, r: { x0: h.x0, x1: h.x1, y0: h.y1 - T, y1: h.y1 } },
+      ...hallWallRuns(c, 'W', doors).map(([a, b]) => ({ kind: `hall-${c.id}-west-wall`, r: { x0: h.x0, x1: h.x0 + T, y0: a, y1: b } })),
+      ...hallWallRuns(c, 'E', doors).map(([a, b]) => ({ kind: `hall-${c.id}-east-wall`, r: { x0: h.x1 - T, x1: h.x1, y0: a, y1: b } })),
+    ];
+  });
+}
+
+// ── the row-end scanners ──
+//
+// docs/ROBOT-VISION.md section 2: a stall's guard is its own charger's floor scanner (its car's charger side) and the
+// NEXT stall's scanner (its car's far side). The stall at the end of each column has no next stall on its far side, so
+// it gets a scanner of its own there: 6 at the 30-post build. Approved by Chase 2026-11-22; mounting left to me
+// 2026-11-30. It stands INSIDE the hall on a short post, where the next stall's charger would stand. A west column's
+// end car is 8.33 m from its end wall, past the scanner's 4.0 m protective field, so that wall cannot carry it. An
+// east column's is 2.59 m from its wall, which could; all 6 stand on posts so they are one design, 1.62 m from their car.
+
+/** The post's half side: a 0.29 m square post, 0.9 m tall (drawn by ChargeHall). */
+export const ROW_END_POST_HALF = 0.3;
+
+export interface RowEndScanner {
+  canopy: CanopyDef['id'];
+  /** the stall whose far side it watches */
+  stallId: string;
+  /** the post's centre (plan) */
+  x: number; y: number;
+}
+
+/** One scanner for each fast-charger column's end stall, on that stall's far side from its own charger. */
+export function rowEndScanners(stalls = generateStallsV2()): RowEndScanner[] {
+  const out: RowEndScanner[] = [];
+  for (const c of CANOPIES) {
+    for (const west of [true, false]) {
+      const col = stalls
+        .filter((q) => q.type === 'dcfc' && q.position.x > c.x && q.position.x < c.x + c.w && q.position.y > c.y && q.position.y < c.y + c.h
+          && (q.position.x < c.cx) === west)
+        .sort((a, b) => a.position.y - b.position.y);
+      if (col.length < 2) continue;
+      const pitch = col[1].position.y - col[0].position.y;
+      // which way a stall's own charger stands from its car, along the column
+      const p0 = col[0].position;
+      const chargerNorth = chargerPad('dcfc', p0.x, p0.y, p0.angle).cy < p0.y;
+      const end = chargerNorth ? col[col.length - 1] : col[0];
+      const e = end.position;
+      // where the next stall's charger would stand, one pitch past the end stall
+      const pad = chargerPad('dcfc', e.x, e.y + (chargerNorth ? pitch : -pitch), e.angle);
+      out.push({ canopy: c.id, stallId: end.id, x: pad.cx, y: pad.cy });
+    }
+  }
+  return out;
+}
+
+/** One scanner on the back of each charger cabinet whose back faces the next car in its column: that car's far side.
+ *  docs/ROBOT-VISION.md section 2, CORRECTED 2026-11-30: the next stall's riser scanner cannot see a car's far side.
+ *  It faces its own car, and its own cabinet stands between it and the far side (canopyGuard.ts measures it). 24 at the
+ *  30-post build: each column's 5 cabinets less the one whose back faces the end wall. */
+export function cabinetBackScanners(stalls = generateStallsV2()): RowEndScanner[] {
+  const out: RowEndScanner[] = [];
+  const dc = stalls.filter((q) => q.type === 'dcfc');
+  for (const c of CANOPIES) {
+    for (const west of [true, false]) {
+      const col = dc
+        .filter((q) => q.position.x > c.x && q.position.x < c.x + c.w && q.position.y > c.y && q.position.y < c.y + c.h
+          && (q.position.x < c.cx) === west)
+        .sort((a, b) => a.position.y - b.position.y);
+      if (col.length < 2) continue;
+      const p0 = col[0].position;
+      const chargerNorth = chargerPad('dcfc', p0.x, p0.y, p0.angle).cy < p0.y;
+      // a cabinet's back faces the car one pitch beyond it, on its charger's side
+      const backed = chargerNorth ? col.slice(1) : col.slice(0, -1);
+      for (const s of backed) {
+        const e = s.position;
+        const pad = chargerPad('dcfc', e.x, e.y, e.angle);
+        const f = { x: pad.cx - e.x, y: pad.cy - e.y };
+        const n = Math.hypot(f.x, f.y);
+        const reach = (pad.cx - e.x) * (f.x / n) + (pad.cy - e.y) * (f.y / n) + pad.hw + 0.1;   // just off the back face
+        out.push({ canopy: c.id, stallId: s.id, x: e.x + (f.x / n) * reach, y: e.y + (f.y / n) * reach });
+      }
+    }
+  }
+  return out;
+}
+
+/** Each row-end scanner's post, as a solid no car may touch. */
+export function rowEndScannerSolids(): { kind: string; r: Rect }[] {
+  const h = ROW_END_POST_HALF;
+  return rowEndScanners().map((q) => ({ kind: `hall-${q.canopy}-row-end-scanner`, r: { x0: q.x - h, x1: q.x + h, y0: q.y - h, y1: q.y + h } }));
+}
+
 // ═══════════════════════════════════════════════════════ PERIMETER CARPORTS ═══
 
 /** Carport column size (square HSS): 0.8u = 0.38 m. */
@@ -593,6 +769,10 @@ export function allStructureSolids(): Solid[] {
     ...electricalYardSolids().map((k) => solid(k.kind, k.r)),
     // Each fast-charger canopy's board and vacuum producer, under its south end (2026-11-16).
     ...canopyPlantSolids().map((k) => solid(k.kind, k.r)),
+    // Each charging hall's walls (2026-11-30). Their doors are openings: a car drives through one.
+    ...hallWallSolids().map((k) => solid(k.kind, k.r)),
+    // Each fast-charger column's row-end scanner post, inside its hall (2026-11-30).
+    ...rowEndScannerSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

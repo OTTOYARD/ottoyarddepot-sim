@@ -148,6 +148,25 @@ export function roofMembrane() {
   })));
 }
 
+/** A charging hall's daylight band: translucent polycarbonate panels over the doors. They let daylight in, and they let
+ *  the cleaning arms under the roof be seen from the yard (the twin is a proof surface: RoofXray says why). */
+export function hallDaylightPanel() {
+  return mat('hallDaylightPanel', () => new THREE.MeshStandardMaterial({
+    color: '#dfe9f1', roughness: 0.35, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
+  }));
+}
+
+/** The charging halls' wall panel, roof strip and awning: the wash hall's cladding as its own material, so HallXray
+ *  can fade the halls without fading every other building. */
+export function hallPanel() {
+  return mat('hallPanel', () => { const m = wallSilver().clone(); m.side = THREE.DoubleSide; return m; });
+}
+
+/** The charging halls' door curtains: the door slats as their own material (HallXray fades them). */
+export function hallCurtain() {
+  return mat('hallCurtain', () => doorSlats().clone());
+}
+
 /** Rolled-up door curtain: horizontal aluminium slats. */
 export function doorSlats() {
   return mat('doorSlats', () => new THREE.MeshStandardMaterial({

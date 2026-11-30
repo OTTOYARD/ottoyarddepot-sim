@@ -18,6 +18,8 @@ import { useDepotStore } from "@/store/depotStore";
 import { CHARGER_BUILDS, chargerBuild, setChargerBuild } from "@/lib/chargerBuild";
 import { CANOPIES, planFromDbFeet } from "@/lib/sitePlan";
 import { dockCanopyInWaves, twinLayout } from "./__fixtures__/buildout";
+import { HALL_WALL_T, bodyHitsBox, boxOf, hallDoors } from "@/lib/structurePlan";
+import { doorShut, type DoorLine } from "./motion/hallDoorGate";
 import served from "./__fixtures__/twinLayout.served1102.json";
 
 // A docking run drives every car to its stall against every structure in the depot, so it is a heavy test.
@@ -100,6 +102,63 @@ describe("the 30-post build, drawn because the twin's layout has it", () => {
     }, DOCKING_TIMEOUT_MS);
   }
 
+  it("opens each hall door for its car: with the doors working, no car's body is ever across a door that is down", () => {
+    twinMotionDriver.clear();
+    twinMotionDriver.setTwinStallMap(twinLayout(30, 0));
+    const doors: DoorLine[] = hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === "W" ? 1 : -1 }));
+    // each door's opening as a solid, the wall's thickness deep
+    const boxes = doors.map((d) => boxOf({ x0: Math.min(d.x, d.x + d.inward * HALL_WALL_T), x1: Math.max(d.x, d.x + d.inward * HALL_WALL_T), y0: d.y0, y1: d.y1 }));
+    let crossings = 0, shutOnACar = 0, everShut = 0, everOpen = 0;
+    const r = dockCanopyInWaves([0, 1, 2], "dcfc30-doors", (bodies) => {
+      const cars = twinMotionDriver.hallDoorCars();
+      doors.forEach((d, i) => {
+        const shut = doorShut("working", d, cars);
+        if (shut) everShut++; else everOpen++;
+        for (const b of bodies) {
+          if (Math.abs(b.x - d.x) > 8 || Math.abs(b.y - (d.y0 + d.y1) / 2) > 12) continue;
+          if (!bodyHitsBox({ x: b.x, y: b.y, heading: b.h }, boxes[i], 0)) continue;
+          crossings++;
+          if (shut) shutOnACar++;
+        }
+      });
+    });
+    expect(r.notDocked).toEqual([]);
+    console.log(`HALL doors: ${crossings} samples of a body across a door line, ${shutOnACar} with that door down; door-samples down ${everShut}, open ${everOpen}`);
+    expect(crossings).toBeGreaterThan(100);
+    expect(shutOnACar).toBe(0);
+    expect(everShut).toBeGreaterThan(everOpen);            // a door is down most of the time: it opens for its car only
+  }, DOCKING_TIMEOUT_MS);
+
+  it("backs 20 of 30 cars out through their doors, past the 10 that stay: no wall, no car, no door that is down", () => {
+    twinMotionDriver.clear();
+    twinMotionDriver.setTwinStallMap(twinLayout(30, 0));
+    const doors: DoorLine[] = hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === "W" ? 1 : -1 }));
+    const boxes = doors.map((d) => boxOf({ x0: Math.min(d.x, d.x + d.inward * HALL_WALL_T), x1: Math.max(d.x, d.x + d.inward * HALL_WALL_T), y0: d.y0, y1: d.y1 }));
+    let crossings = 0, shutOnACar = 0;
+    const r = dockCanopyInWaves([0, 1, 2], "dcfc30-leave", (bodies) => {
+      const cars = twinMotionDriver.hallDoorCars();
+      doors.forEach((d, i) => {
+        for (const b of bodies) {
+          if (Math.abs(b.x - d.x) > 8 || Math.abs(b.y - (d.y0 + d.y1) / 2) > 12) continue;
+          if (!bodyHitsBox({ x: b.x, y: b.y, heading: b.h }, boxes[i], 0)) continue;
+          crossings++;
+          if (doorShut("working", d, cars)) shutOnACar++;
+        }
+      });
+    }, { leave: true });
+    console.log(`HALL back-out: ${r.left} of 20 left; least moving car to wall ${(r.hallGap * 0.4785).toFixed(2)} m (${r.hallGapAt}); ${crossings} door-line samples, ${shutOnACar} with the door down; hits ${r.hits.length}, touches ${r.touches.length}`);
+    expect(r.notDocked).toEqual([]);
+    expect(r.left).toBe(20);
+    expect(r.hits).toEqual([]);
+    expect(r.touches).toEqual([]);
+    expect(crossings).toBeGreaterThan(250);                // in and out
+    expect(shutOnACar).toBe(0);
+    expect(r.hallGap * 0.4785).toBeGreaterThanOrEqual(0.3);
+    // the longest fleet vehicle with the widest one's width, on the same paths in and out
+    console.log(`HALL largest fleet body to a wall, in and out: ${(r.hallGapFleetMax * 0.4785).toFixed(2)} m`);
+    expect(r.hallGapFleetMax * 0.4785).toBeGreaterThanOrEqual(0.3);
+  }, DOCKING_TIMEOUT_MS);
+
   it("docks a full depot: thirty cars on thirty posts, every canopy's second wave driving in at once", () => {
     twinMotionDriver.clear();
     twinMotionDriver.setTwinStallMap(twinLayout(30, 0));
@@ -108,6 +167,9 @@ describe("the 30-post build, drawn because the twin's layout has it", () => {
     expect(r.notDocked).toEqual([]);
     expect(r.secondWave.length).toBe(18);
     for (const v of r.secondWave) expect(v.moved, v.id).toBe(true);
+    // the charging halls: the least a moving car's body kept from a wall, through its own door or along the lane
+    console.log(`HALL least moving car to wall ${(r.hallGap * 0.4785).toFixed(2)} m (${r.hallGapAt})`);
+    expect(r.hallGap * 0.4785).toBeGreaterThanOrEqual(0.3);
     expect(r.touches).toEqual([]);
     expect(r.hits).toEqual([]);
   }, DOCKING_TIMEOUT_MS);
