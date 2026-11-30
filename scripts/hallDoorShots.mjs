@@ -13,6 +13,7 @@
 //   node scripts/hallDoorShots.mjs --url http://127.0.0.1:8093/ --out docs/pr-shots/charge-hall
 //
 //   --url U   --out DIR   --fixture NAME (fresh0922)   --mode working|held_open   --frames N (4)
+//   --run ID   a LIVE run, in the live view, as the twin serves it (no frame is changed). The view only reads.
 // ============================================================================
 import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -34,20 +35,27 @@ const FRAMES = Number(arg("frames", 4));
 const CHROMIUM = arg("chromium", existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 mkdirSync(OUT, { recursive: true });
 
-const F = loadFixture(ROOT, String(arg("fixture", "fresh0922")));
+const RUN = arg("run", null);
 const browser = await chromium.launch({
   ...(CHROMIUM ? { executablePath: CHROMIUM } : {}),
+  ...(RUN && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: "127.0.0.1,localhost" } } : {}),
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
-const routes = await installFixtureRoutes(page, F, {
-  relay: true,
-  mutateSnapshot: (snap) => ({ ...snap, hall_doors: { mode: MODE, reason: "shots", temp_c: null, precip: null, work_below_c: 10 } }),
-});
-await page.goto(URL_ + "view.html", { waitUntil: "domcontentloaded" });
+let routes = { refusedRequests: [] };
+if (RUN) {
+  await page.goto(`${URL_}view.html?run=${RUN}&cam=se&spin=0`, { waitUntil: "domcontentloaded", timeout: 120000 });
+} else {
+  const F = loadFixture(ROOT, String(arg("fixture", "fresh0922")));
+  routes = await installFixtureRoutes(page, F, {
+    relay: true,
+    mutateSnapshot: (snap) => ({ ...snap, hall_doors: { mode: MODE, reason: "shots", temp_c: null, precip: null, work_below_c: 10 } }),
+  });
+  await page.goto(URL_ + "view.html", { waitUntil: "domcontentloaded" });
+}
 await page.waitForFunction(() => !!window.__depotCam, null, { timeout: 180000 });
 await page.waitForTimeout(12000);
 
@@ -61,13 +69,15 @@ for (let i = 0; i < FRAMES; i++) {
   for (const [k, [p, t]] of Object.entries(CAMS)) {
     await page.evaluate(([p, t]) => window.__depotCam?.(p, t), [p, t]);
     await page.waitForTimeout(6000);
-    const file = `doors-${MODE}-${k}-${i}.jpg`;
+    const file = `doors-${RUN ? "live" : MODE}-${k}-${i}.jpg`;
     await page.screenshot({ path: join(OUT, file), type: "jpeg", quality: 84, timeout: 180000 });
     shots.push(file);
   }
 }
-const summary = { url: URL_, mode: MODE, shots, refused: [...routes.refusedRequests], pageErrors: errors };
-writeFileSync(join(OUT, `doors-${MODE}.json`), JSON.stringify(summary, null, 1));
+// what the yard holds: the twin's word as the driver read it
+const driverMode = await page.evaluate(() => window.__twinDriver?.hallDoorMode?.() ?? null);
+const summary = { url: URL_, run: RUN, mode: RUN ? "as served" : MODE, driverMode, shots, refused: [...routes.refusedRequests], pageErrors: errors };
+writeFileSync(join(OUT, `doors-${RUN ? "live" : MODE}.json`), JSON.stringify(summary, null, 1));
 console.log(JSON.stringify(summary, null, 1));
 await browser.close();
 process.exit(errors.length ? 1 : 0);

@@ -18,6 +18,13 @@ import { useDepotStore } from "@/store/depotStore";
 import { CANOPIES, LOT, UNIT_FT, generateStallsV2 } from "@/lib/sitePlan";
 import { allStructureSolids, bodyHitsBox, boxGap } from "@/lib/structurePlan";
 import { CAR_LENGTH, CAR_WIDTH } from "@/engine/motion/traffic";
+import { FLEET_SPECS } from "@/lib/fleetModels/fleet";
+
+/** The longest and the widest fleet vehicle, as one body in plan units (1u = 0.4785 m): the worst case at a door. */
+const FLEET_MAX = {
+  hl: Math.max(...FLEET_SPECS.map((f) => f.dims.length)) / 0.4785 / 2,
+  hw: Math.max(...FLEET_SPECS.map((f) => f.dims.width)) / 0.4785 / 2,
+};
 import { bodiesOverlap } from "./replay";
 import type { TwinSnapshot } from "@/lib/ottoTwin";
 
@@ -68,6 +75,10 @@ export interface DockResult {
   hits: string[];
   /** the least distance from a moving car's body to a charging hall's wall (plan units), and where */
   hallGap: number; hallGapAt: string;
+  /** the same, for a body as long as the longest fleet vehicle and as wide as the widest, on the same path */
+  hallGapFleetMax: number;
+  /** with `leave`: how many of the leaving cars got clear of their stall (20u) or off the site */
+  left: number;
   /** second-wave cars, each with whether it was seen moving and the farthest it was seen from its stall */
   secondWave: { id: string; moved: boolean; farthest: number }[];
 }
@@ -82,6 +93,25 @@ export function dockCanopyInWaves(
   canopyIndex: number | readonly number[], runId = "buildout",
   /** called with every body at each sample, while the cars drive */
   onBodies?: (bodies: readonly { id: string; x: number; y: number; h: number; moving: boolean }[]) => void,
+  /** after every car has docked, 2 of every 3 leave at once (they back out past the parked third); the whole run is
+   *  then played on a simulated wall clock, as TwinMotionDriver.docking.test's E does, so the dwell floor lets them go */
+  opts: { leave?: boolean } = {},
+): DockResult {
+  let wallMs = 0;
+  const perf = globalThis.performance;
+  const realNow = perf.now.bind(perf);
+  if (opts.leave) Object.defineProperty(perf, "now", { configurable: true, writable: true, value: () => wallMs });
+  try {
+    return dockAndLeave(canopyIndex, runId, onBodies, opts, () => { wallMs += 50; });
+  } finally {
+    if (opts.leave) Object.defineProperty(perf, "now", { configurable: true, writable: true, value: realNow });
+  }
+}
+
+function dockAndLeave(
+  canopyIndex: number | readonly number[], runId: string,
+  onBodies: ((bodies: readonly { id: string; x: number; y: number; h: number; moving: boolean }[]) => void) | undefined,
+  opts: { leave?: boolean }, onTick: () => void,
 ): DockResult {
   const dt = 0.05;
   useDepotStore.setState({ stalls: useDepotStore.getState().stalls.map((s) => ({ ...s, status: "available" as const })) });
@@ -98,14 +128,16 @@ export function dockCanopyInWaves(
   const entries = (twinMotionDriver as unknown as Internals).entries;
   const touches: string[] = [];
   const hits: string[] = [];
-  let hallGap = Infinity, hallGapAt = "";
+  let hallGap = Infinity, hallGapAt = "", hallGapFleetMax = Infinity;
   const moved = new Set<string>();
   const farthest = new Map<string, number>();
+  let present: BuildoutCar[] | null = null;      // the cars the snapshot still lists, once some have left
   const run = (seconds: number, t: string) => {
     for (let elapsed = 0; elapsed < seconds; elapsed += 2) {
-      twinMotionDriver.reconcile(buildoutSnap(vehicles, t, runId));
+      twinMotionDriver.reconcile(buildoutSnap(present ?? vehicles, t, runId));
       for (let i = 0; i < 2 / dt; i++) {
         twinMotionDriver.tickMotion(dt);
+        onTick();
         if (i % 4) continue;
         const bodies = [...entries.entries()].map(([id, e]) => {
           const p = poseStore.get(id) ?? { x: e.car.x, y: e.car.y, heading: e.car.heading };
@@ -128,6 +160,7 @@ export function dockCanopyInWaves(
             if (k.kind.startsWith("hall-")) {
               const g = boxGap({ cx: m.x, cy: m.y, hl: CAR_LENGTH / 2, hw: CAR_WIDTH / 2, th: m.h }, k.box);
               if (g < hallGap) { hallGap = g; hallGapAt = `${m.id} x ${k.kind}`; }
+              hallGapFleetMax = Math.min(hallGapFleetMax, boxGap({ cx: m.x, cy: m.y, hl: Math.max(FLEET_MAX.hl, CAR_LENGTH / 2), hw: Math.max(FLEET_MAX.hw, CAR_WIDTH / 2), th: m.h }, k.box));
             }
           }
         }
@@ -147,12 +180,25 @@ export function dockCanopyInWaves(
     const d = p ? Math.hypot(p.x - st.position.x, p.y - st.position.y) : Infinity;
     if (!e || e.tracker || d > 2) notDocked.push(`${v.id}->${st.id} d=${d.toFixed(1)}`);
   }
+  // ── the departures: 2 of every 3 leave at once, past the third ──
+  let left = 0;
+  if (opts.leave) {
+    const leaving = new Set(vehicles.filter((_, k) => k % 3 !== 0).map((v) => v.id));
+    present = vehicles.filter((v) => !leaving.has(v.id));
+    run(600, "2026-10-19T19:40:00Z");
+    for (const id of leaving) {
+      const e = entries.get(id);
+      const st = now.find((q) => q.id === vehicles.find((v) => v.id === id)!.stall_id.slice(5))!;
+      const p = e ? (poseStore.get(id) ?? e.car) : null;
+      if (!p || Math.hypot(p.x - st.position.x, p.y - st.position.y) > 20) left++;
+    }
+  }
   return {
     canopyStalls: stalls.map((s) => s.id),
     notDocked,
     touches: [...new Set(touches)],
     hits: [...new Set(hits)],
-    hallGap, hallGapAt,
+    hallGap, hallGapAt, hallGapFleetMax, left,
     secondWave: vehicles.filter((x) => x.id.startsWith("w2-")).map((v) => ({ id: v.id, moved: moved.has(v.id), farthest: farthest.get(v.id) ?? 0 })),
   };
 }

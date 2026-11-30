@@ -583,7 +583,9 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   every car, charger, bed, column and plant; `TwinMotionDriver.dcfc30.test.ts` measures the least a moving car keeps
   from a wall (0.54 m). Move a stall, a bed or a lane and both must still pass. The twin says whether the doors work
   or stand open (otto-q-core 0850, the snapshot's `hall_doors`; absent reads as open). `hallDoorGate.ts` says which
-  door a car needs open and `HallDoorCurtains` draws it. No door holds a car. `scripts/hallDoorShots.mjs` plays a
+  door a car needs open and `HallDoorCurtains` draws it. No door holds a car. `HallXray` fades the halls' walls, roof strips
+  and curtains for every camera but a far, level one (they use their own materials, `hallPanel` and `hallCurtain`,
+  so no other building fades). `scripts/hallDoorShots.mjs` plays a
   recorded run with the doors working.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and

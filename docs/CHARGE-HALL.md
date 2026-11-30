@@ -2,7 +2,8 @@
 
 **Status:** Chase said go on 2026-11-30. Built in the twin (section 7): the walls and door openings, drawn in 2D and
 3D; the twin's word on whether the doors work or stand open (otto-q-core 0850); and curtains that move for each car.
-Door time in a visit, door faults and the guards are not built. **Asked by Chase, 2026-11-30:** *"we need to explore making the
+The 3D view sees through the walls and the doors that are down. Door time in a visit, door faults and the guards are
+not built. **Asked by Chase, 2026-11-30:** *"we need to explore making the
 charging canopies wider and incorporating some type of covering/walls so that the robotics and chargers and stalls are
 protected somewhat from weather (rain, ice, etc.) I'm envisioning some type of metal building, almost like large storage
 units, where garage doors can be lifted automatically when a vehicle arrives for its service. The door can open when
@@ -47,10 +48,9 @@ inside the first charger cabinet at the north end. So Chase's "wider" was right,
   moving car keeps from a hall wall is 0.54 m. The nearest wall to a parked car is 2.32 m, and to a charger, arm bed,
   column or canopy plant 0.53 m. The 2 recorded runs replay with no car in a wall.
 - A metal roof strip carries the roof from the canopy's edge to the walls, and on for 1.5 m as an awning over the doors.
-- The largest fleet vehicle is 5.03 m long, 0.34 m more than the yard's car. Not yet tested against the doors.
+- The largest fleet vehicle is 5.03 m long, 0.34 m more than the yard's car. On the same paths it keeps 0.50 m.
 
-Not yet measured: the swept opening for each fleet vehicle, and the back-out at the 30-post build (the back-out test
-runs at the as-built depot, where the standard stalls' doors join into one opening).
+Measured since (section 7): the back-out at the 30-post build, and the largest fleet body on the same paths.
 
 ## 3. One hall a canopy, not a unit a stall
 
@@ -127,14 +127,21 @@ cycle life, ice).
 | Which door is open, and curtains that move | `src/engine/motion/hallDoorGate.ts`, `HallDoorCurtains` in `ChargeHall.tsx` | Built. A door opens for the car bound for its stall from 21.5 m, stays open while a car moves inside by it or stands across its line, and is down otherwise. Up in 4 s, down in 5 s, at the playback speed. |
 | Door time in a visit, door faults, what OTTO-Q does about a stuck door | engine (otto-q-core) | Not built. Today no door costs a car any time. |
 | Row-end scanners on the end walls, canopy safety controller | CAD | Not built. |
-| Each fleet vehicle's swept opening; back-out at the 30-post build | tests | Not measured. |
+| See into the stalls (the cutaway) | `HallXray` in `ChargeHall.tsx` | Built. The walls, roof strips and door curtains fade to 14% for every camera but a far, level one (over 62 m from every hall and under 12 degrees down). A door that is down still reads as down: its frame, hood and jamb guards stay solid. |
+| Back-out at the 30-post build; the largest fleet vehicle | `TwinMotionDriver.dcfc30.test.ts` | Measured, below. |
 
-Measured (`TwinMotionDriver.dcfc30.test.ts`, 30 cars driving to 30 posts with the doors working): 144 samples of a body
-across a door's line, none with that door down. The test drives cars in. It does not back one out.
+Measured (`TwinMotionDriver.dcfc30.test.ts`, 30 cars to 30 posts, doors working):
 
-Seen on screen: a recorded run played with the doors working (`scripts/hallDoorShots.mjs`,
-`docs/pr-shots/charge-hall/doors-working-*.jpg`). Not yet seen on a live demo run: the twin's weather on its newest run
-was 11.5 C and dry, so its doors stand open.
+- Driving in: 144 samples of a body across a door's line, none with that door down.
+- Driving in, then 20 of the 30 backing out at once past the 10 that stay: 20 of 20 left, 454 door-line samples, none with
+  the door down, no car in a wall, no car touching a parked car. The least a moving car kept from a wall is 0.54 m.
+- The same paths with a body as long as the longest fleet vehicle (5.03 m) and as wide as the widest (2.00 m): 0.50 m.
 
-The daylight panels over the doors are translucent, so the arms under the roof stay in view from the yard. With the
-doors down a viewer will not see into a stall from eye level: the cutaway of issue 6 is still to do.
+Seen on screen, 2026-11-30:
+
+- A recorded run with the doors working (`scripts/hallDoorShots.mjs`): `docs/pr-shots/charge-hall/doors-working-cutaway-*.jpg`.
+- **A live demo run** (aeb8bb35, stopped after the check): the twin's weather was 9.6 C, so its snapshot said `working`,
+  the yard read `working`, and cars charged behind doors that were down and see-through
+  (`doors-live-run-*.jpg`, `scripts/hallDoorShots.mjs --run`).
+
+The daylight panels over the doors are translucent, so the arms under the roof stay in view from the yard.

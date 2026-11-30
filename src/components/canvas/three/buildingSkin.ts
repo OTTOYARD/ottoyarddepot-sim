@@ -156,6 +156,17 @@ export function hallDaylightPanel() {
   }));
 }
 
+/** The charging halls' wall panel, roof strip and awning: the wash hall's cladding as its own material, so HallXray
+ *  can fade the halls without fading every other building. */
+export function hallPanel() {
+  return mat('hallPanel', () => { const m = wallSilver().clone(); m.side = THREE.DoubleSide; return m; });
+}
+
+/** The charging halls' door curtains: the door slats as their own material (HallXray fades them). */
+export function hallCurtain() {
+  return mat('hallCurtain', () => doorSlats().clone());
+}
+
 /** Rolled-up door curtain: horizontal aluminium slats. */
 export function doorSlats() {
   return mat('doorSlats', () => new THREE.MeshStandardMaterial({

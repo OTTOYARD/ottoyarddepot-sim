@@ -10,7 +10,7 @@ import { useDepotStore } from '@/store/depotStore';
 import { DepotGround } from './three/DepotGround';
 import { DepotBuilding } from './three/DepotBuilding';
 import { SolarCanopy } from './three/SolarCanopy';
-import { ChargeHall, HallDoorCurtains } from './three/ChargeHall';
+import { ChargeHall, HallDoorCurtains, HallXray } from './three/ChargeHall';
 import { armStallsKey } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import { ChargingField } from './three/ChargingField';
 import { WashBays } from './three/WashBays';
@@ -301,6 +301,7 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
           <SkyDome simTime={simTime} weather={config.weather} />
           {/* from above, the roofs fade so the robots and cars under them show (a view choice only) */}
           <RoofXray />
+          <HallXray />
 
           <StaticMerge name="ground"><DepotGround /></StaticMerge>
           <StaticMerge name="building"><DepotBuilding /></StaticMerge>

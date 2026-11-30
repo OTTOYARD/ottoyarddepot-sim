@@ -8,7 +8,7 @@ import {
 import { StaticBatch } from './staticBatch';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
 import { doorShut, type DoorLine } from '@/engine/motion/hallDoorGate';
-import { wallSilver, doorSlats, galvanizedSteel, hazardBand, hallDaylightPanel } from './buildingSkin';
+import { hallPanel, hallCurtain, galvanizedSteel, hazardBand, hallDaylightPanel } from './buildingSkin';
 
 /**
  * THE CHARGING HALLS: each canopy's walls and stall doors (structurePlan.hallWallSolids, hallDoors).
@@ -36,7 +36,7 @@ export function ChargeHall({ build }: { build: string }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `build` names the charger build the doors are read from
   const geos = useMemo(() => buildHalls(), [build]);
   const mats = useMemo<Record<string, THREE.Material>>(() => ({
-    panel: wallSilver(), slats: doorSlats(), steel: galvanizedSteel(), hazard: hazardBand(), daylight: hallDaylightPanel(),
+    panel: hallPanel(), steel: galvanizedSteel(), hazard: hazardBand(), daylight: hallDaylightPanel(),
   }), []);
   return (
     <group name="chargeHalls">
@@ -132,7 +132,7 @@ const UP_S = 4, DOWN_S = 5;
  */
 export function HallDoorCurtains() {
   const lines = useMemo<DoorLine[]>(() => hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === 'W' ? 1 : -1 })), []);
-  const mats = useMemo(() => ({ slats: doorSlats(), steel: galvanizedSteel() }), []);
+  const mats = useMemo(() => ({ slats: hallCurtain(), steel: galvanizedSteel() }), []);
   const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const curtains = useRef<(THREE.Mesh | null)[]>([]);
   const bars = useRef<(THREE.Mesh | null)[]>([]);
@@ -165,4 +165,53 @@ export function HallDoorCurtains() {
       })}
     </group>
   );
+}
+
+// ───────────────────────────────────────────────────────────── the cutaway ───
+/** A hall's skin is drawn solid only from farther than this from every hall (plan units, 62 m) ... */
+export const HALL_SOLID_BEYOND_U = 130;
+/** ... and only while the camera looks down less than this (radians, 12 degrees). */
+export const HALL_SOLID_BELOW_PITCH = (12 * Math.PI) / 180;
+/** How much of a see-through wall, roof strip or door curtain still shows. */
+export const HALL_XRAY_OPACITY = 0.14;
+
+/** Is the halls' skin see-through for this camera? Solid only for a far, level view of the depot. */
+export function hallSeeThrough(distToNearestHall: number, pitchBelowHorizon: number, wasOn: boolean): boolean {
+  const k = wasOn ? 1.08 : 1;                           // hysteresis: it does not flicker at the edge
+  return distToNearestHall < HALL_SOLID_BEYOND_U * k || pitchBelowHorizon > HALL_SOLID_BELOW_PITCH / k;
+}
+
+/**
+ * SEE INTO THE HALLS. Chase, 2026-11-30: "Make sure that the cut away or camera view allows clear sight of what is
+ * occurring in the stalls." The halls' walls, roof strips and door curtains hide the cars and the robots, and the twin
+ * is a proof surface (RoofXray says why). So they fade to HALL_XRAY_OPACITY for every camera but a far, level one, and
+ * a door that is down still reads as down: its frame, hood and jamb guards stay solid. A view choice only: nothing in
+ * the world reads it.
+ */
+export function HallXray() {
+  const mats = useMemo<THREE.Material[]>(() => [hallPanel(), hallCurtain()], []);
+  const st = useRef({ on: false, k: 1, see: false });
+  const dir = useMemo(() => new THREE.Vector3(), []);
+  const rects = useMemo(() => CANOPIES.map(hallRect), []);
+  useFrame(({ camera }, delta) => {
+    camera.getWorldDirection(dir);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, -dir.y)));
+    const px = 150 - camera.position.x, py = 110 - camera.position.z;       // world -> plan
+    let dist = Infinity;
+    for (const r of rects) {
+      const dx = Math.max(r.x0 - px, 0, px - r.x1), dy = Math.max(r.y0 - py, 0, py - r.y1);
+      dist = Math.min(dist, Math.hypot(dx, dy, camera.position.y));
+    }
+    st.current.on = hallSeeThrough(dist, pitch, st.current.on);
+    const target = st.current.on ? HALL_XRAY_OPACITY : 1;
+    const k = st.current.k + (target - st.current.k) * Math.min(1, Math.min(delta, 0.1) * 12);
+    st.current.k = Math.abs(k - target) < 0.004 ? target : k;
+    const see = st.current.k < 0.999;
+    for (const m of mats) {
+      if (see !== st.current.see) { m.transparent = see; m.depthWrite = !see; m.needsUpdate = true; }
+      m.opacity = see ? st.current.k : 1;
+    }
+    st.current.see = see;
+  });
+  return null;
 }
