@@ -974,6 +974,7 @@
       {
         "canopy": "A",
         "loadKw": 54,
+        "archKva": 0,
         "feedM": 117,
         "conductor": "2 AWG copper",
         "dropPct": 1.94,
@@ -982,6 +983,7 @@
       {
         "canopy": "B",
         "loadKw": 54,
+        "archKva": 0,
         "feedM": 140.2,
         "conductor": "2 AWG copper",
         "dropPct": 2.32,
@@ -990,12 +992,36 @@
       {
         "canopy": "C",
         "loadKw": 54,
+        "archKva": 4.12,
         "feedM": 163.3,
         "conductor": "2 AWG copper",
-        "dropPct": 2.7,
+        "dropPct": 2.89,
         "fibreM": 127.8
       }
     ],
+    "arrivalArch": {
+      "board": "C",
+      "loadKva": 4.12,
+      "feedM": 22.4,
+      "conductor": "3 x 14 AWG copper and an equipment ground",
+      "designAmps": 7.2,
+      "dropPct": 0.6,
+      "networkM": 22.4,
+      "roadConduits": [
+        {
+          "to": "underbody unit",
+          "m": 1.18
+        },
+        {
+          "to": "west tire plate",
+          "m": 0.26
+        },
+        {
+          "to": "east tire plate",
+          "m": 0.91
+        }
+      ]
+    },
     "vacuumMains": [
       {
         "canopy": "A",

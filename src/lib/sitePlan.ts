@@ -246,6 +246,20 @@ export const ARRIVAL_ARCH_UNITS = {
   hFovDeg: 92, vFovDeg: 66,
 } as const;
 
+/** THE ARRIVAL ARCH'S PEDESTAL (2026-12-01): the cabinet that holds the arch's computer, its network switch, and the
+ *  transformer and panel its supply comes through (siteArch.ts measures the feed and the network to it). It stands just
+ *  south of the west leg, toward the gate, no further into the lane than the leg, where the cars drive straight in. The
+ *  drive-through inspection class has one (its sheet's "Pedestal Optional", siteArch.ts). Plan units, from the west leg's
+ *  south face; `h` over the deck. ASSUMPTION: a class size, 0.48 x 0.60 x 1.58 m. */
+export const ARRIVAL_ARCH_PEDESTAL = { gapU: 0.2, alongU: 1.25, h: 3.3 } as const;
+
+/** The pedestal's footprint on the plan: the west leg's width across the lane, `alongU` along it, `gapU` south of it. */
+export function arrivalArchPedestal(): { x0: number; x1: number; y0: number; y1: number; h: number } {
+  const a = ARRIVAL_ARCH, p = ARRIVAL_ARCH_PEDESTAL;
+  const x1 = a.cx - a.clear / 2, y0 = a.cy + a.depth / 2 + p.gapU;
+  return { x0: x1 - a.leg, x1, y0, y1: y0 + p.alongU, h: p.h };
+}
+
 /** THE CANOPY PLANT (2026-11-16): what a fast-charger canopy's 10 OTTO-CLEAN ARMs take from the site that is not the
  *  depot's compressed air (siteAir.ts). It stands at grade under the canopy's south end, either side of its last spine
  *  column, past every car, charger and rail bed (siteCanopy.test.ts holds it clear of them, and the structure set drives

@@ -327,7 +327,19 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    6 fleet vehicles, 0.15 m off the lane's middle, both sides are seen from the sills to the roof, the whole roof, the
    whole underbody, each tire on its plate, and 1.17 m or more of headroom under the beam. The cameras' field is an
    assumption (the clean arm pod's 2.8 mm lens class); the front and back, seen at an angle as the car comes and goes,
-   are not computed. Not yet measured: its power and network run from the site.
+   are not computed.
+   **Its power and network run, measured the same day** (`siteArch.ts`, `siteArch.test.ts`). No maker's sheet for a full
+   arch was found, so an adjacent class stands in: a drive-through tire and body inspection system whose sheet (Form
+   QS07560-00, 08-25, read 2026-12-01) asks for 115 to 230 V, a 15 A minimum circuit, single phase, an isolated ground,
+   an Ethernet link, a pedestal for its electronics and 3 in. conduits to its road units. Its towers stand 3.20 to 3.96 m
+   apart; the arch's legs are 3.83 m apart. So the arch has a **pedestal** just south of its west leg, toward the gate
+   (0.48 x 0.60 x 1.58 m, ASSUMPTION), in the structure set, and moving cars keep 0.85 m from it on the recorded runs.
+   Its supply comes from **canopy C's board**, 18.9 m of route away, already on TX-AUX: a 3-phase, 480 V branch of
+   22.4 m, 3 x 14 AWG on a 15 A breaker, dropping 0.60 % at the full current of the pedestal's 6 kVA transformer (480 V
+   to 208Y/120 V, ASSUMPTION). Its load is the class's 15 A circuit at 208 V plus 1.0 kVA for its lights and the
+   pedestal's heater (4.12 kVA, ASSUMPTION). Board C's own feed stays 2 AWG with the arch added: 2.89 % against 2.70 %
+   before. Its network is a 22.4 m Cat 6A cable from board C's switch, well inside 90 m. Its road conduits: 1.18 m to
+   the underbody unit, 0.26 m on to the west tire plate, 0.91 m across to the east one.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**

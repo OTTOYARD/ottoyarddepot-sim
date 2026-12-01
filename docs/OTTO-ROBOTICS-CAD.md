@@ -857,8 +857,12 @@ The poses found more, which the stowed pose could not show:
       canopy's spine and the board (ASSUMPTION: the civil design sets the route). Each board carries 54 kW: 10 arms of 2.4 kW
       and their producer at 3 kW an arm, all at once, at 480 V and power factor 0.9 (ASSUMPTION). A conductor is **117.0,
       140.2 and 163.3 m** to boards A, B and C. 2 AWG copper keeps the farthest drop at 2.70 % (1.94 % and 2.32 % for the
-      others), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
+      others; 2.89 % at board C with the arrival arch it also feeds, below), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
       checks its ampacity.
+    - **Board C also feeds the arrival inspection arch** (2026-12-01, `siteArch.ts`): a 3-phase branch to the arch's
+      pedestal adds 4.12 kVA (ASSUMPTION), counted in phase with the board's own load as an upper bound. Board C's drop
+      goes from 2.70 % to 2.89 % and the feed stays 2 AWG. The arch is bought, so it has no CAD here; its site interface
+      is in `cad/spec/robots.json` under `site.arrivalArch`.
     - **Its network:** single-mode fibre from the office's switch in the same duct bank, as each post's is: 81.5, 104.7 and
       127.8 m, the last 2 past a copper channel's 100 m.
     - **The vacuum main:** from the producer's top up the column's east face (3.84 m), across the rafter to both sides, and

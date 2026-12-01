@@ -43,6 +43,7 @@ import { MODEL_TOWARD } from '@/lib/robotics/liveFollow';
 import { postFeeders } from '@/lib/siteFeeders';
 import { PEAK_FREE_AIR_M3_MIN, airMains } from '@/lib/siteAir';
 import { armRuns, canopyBoards, vacuumMains } from '@/lib/siteCanopy';
+import { archFeed } from '@/lib/siteArch';
 import { serviceBayFeeds } from '@/lib/siteService';
 import {
   CLEAN_ARM, CLEAN_PHASE_S, MAST_FOOT_MAX, MAST_FOOT_MIN, PIVOT_Y_MAX, PIVOT_Y_MIN, WAND_RETRACTED,
@@ -235,9 +236,20 @@ export function cadSpec() {
         stall: r.stall, canopy: r.canopy, supplyM: Math.round(r.supplyM * 10) / 10, networkM: Math.round(r.networkM * 10) / 10,
       })),
       canopyBoards: canopyBoards().map((b) => ({
-        canopy: b.canopy, loadKw: b.loadKw, feedM: Math.round(b.feedM * 10) / 10, conductor: b.conductor,
-        dropPct: Math.round(b.dropPct * 100) / 100, fibreM: Math.round(b.netM * 10) / 10,
+        canopy: b.canopy, loadKw: b.loadKw, archKva: Math.round(b.archKva * 100) / 100, feedM: Math.round(b.feedM * 10) / 10,
+        conductor: b.conductor, dropPct: Math.round(b.dropPct * 100) / 100, fibreM: Math.round(b.netM * 10) / 10,
       })),
+      // The arrival inspection arch's supply from the nearest canopy board, its network and its road conduits (siteArch.ts,
+      // 2026-12-01). The arch is a bought machine with no CAD of its own; this is its site interface.
+      arrivalArch: (() => {
+        const f = archFeed();
+        return {
+          board: f.board, loadKva: Math.round(f.loadKva * 100) / 100, feedM: Math.round(f.feedM * 10) / 10, conductor: f.conductor,
+          designAmps: Math.round(f.designAmps * 10) / 10, dropPct: Math.round(f.dropPct * 100) / 100,
+          networkM: Math.round(f.networkM * 10) / 10,
+          roadConduits: f.roadConduits.map((c) => ({ to: c.to, m: Math.round(c.m * 100) / 100 })),
+        };
+      })(),
       vacuumMains: vacuumMains().map((v) => ({ canopy: v.canopy, routeM: Math.round(v.routeM * 10) / 10 })),
       // Each service bay's OTTO-TIRE feed from TX-AUX and its fibre from the office (siteService.ts, 2026-11-17), for the
       // tire bay's cable schedule: its site runs and its cabinet's short-circuit rating.

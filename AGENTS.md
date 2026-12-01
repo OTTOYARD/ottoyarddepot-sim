@@ -591,13 +591,15 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   first run found that no riser scanner sees a car's far side, so the 24 cabinet-back scanners exist. Move a stall, a
   cabinet or a scanner and that test must still pass.
 - **The arrival inspection arch (2026-12-01, `sitePlan.ARRIVAL_ARCH`, `docs/ROBOT-VISION.md` section 3):** a drive-through
-  camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs are in the
-  structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them and the cars through
-  it straight. Drawn by `ArrivalArch.tsx` and the 2D plan. Move the gate, the inbound lane or the S-row stalls beside it
+  camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs and its
+  pedestal are in the structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them
+  and the cars through it straight. Drawn by `ArrivalArch.tsx` and the 2D plan. Move the gate, the inbound lane or the S-row stalls beside it
   and that test must still pass. In the engine it does the perimeter walkaround (otto-q-core 0851, `arrival_arch`).
   Its cameras and road units are ONE layout (`sitePlan.ARRIVAL_ARCH_UNITS`) that the 3D draws and
   `arrivalArchCoverage.test.ts` holds against all 6 fleet vehicles: move a camera or a plate there, never in the component.
   Anything that stands on the lot starts at `DECK_Y` (0.26u), not 0: the arch's road units were first drawn under the deck.
+  Its supply and network come from the nearest canopy board (`siteArch.ts`, today canopy C's), and that board's feed is
+  checked with the arch's load added (`siteCanopy.canopyBoards`, `archKva`): move the arch or a board and both tests rerun.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a

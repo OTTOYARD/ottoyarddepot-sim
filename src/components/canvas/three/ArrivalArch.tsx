@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS as U } from '@/lib/sitePlan';
+import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS as U, arrivalArchPedestal } from '@/lib/sitePlan';
 import { StaticBatch } from './staticBatch';
 import { DECK_Y } from './coordUtils';
 import { archInner, archShell, hazardBand, ledPanel, officeGlass, safetyYellowPaint, statusLamp, treadPlate } from './buildingSkin';
@@ -16,7 +16,9 @@ import { archInner, archShell, hazardBand, ledPanel, officeGlass, safetyYellowPa
  *   - under the beam a light strip and 3 camera windows looking down at the roof and its sensors;
  *   - on the east leg's top, its status lamp;
  *   - in the road, where every recorded car drives straight: the underbody unit across the lane under the arch, and
- *     a tire plate at each wheel track just past it, each tread plate with yellow edges, raised 3 to 4 cm.
+ *     a tire plate at each wheel track just past it, each tread plate with yellow edges, raised 3 to 4 cm;
+ *   - south of the west leg, its pedestal: the arch's computer, network switch and supply (siteArch.ts), its door on
+ *     the west face, away from the lane.
  * It draws what the site plan holds and decides nothing. Nothing in it moves. Its legs' footprint is the structure
  * plan's (arrivalArchSolids), so the clearance tests hold the drawn arch.
  */
@@ -77,5 +79,13 @@ export function buildArch(): Map<string, THREE.BufferGeometry> {
     b.planBox('plate', { x0: a.cx + dx - hw, x1: a.cx + dx + hw, y0: t0, y1: t1 }, D - 0.02, D + 0.06);
     for (const xx of [a.cx + dx - hw, a.cx + dx + hw - 0.12]) b.planBox('yellow', { x0: xx, x1: xx + 0.12, y0: t0, y1: t1 }, D + 0.06, D + 0.065);
   }
+  // ── the pedestal, south of the west leg (sitePlan.arrivalArchPedestal), its door on the face away from the lane ──
+  const p = arrivalArchPedestal();
+  b.planBox('shell', { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 }, 0, D + p.h);
+  b.planBox('inner', { x0: p.x0 - 0.04, x1: p.x0, y0: p.y0 + 0.12, y1: p.y1 - 0.12 }, D + 0.3, D + p.h - 0.25);
+  // its vent band on the face toward the gate, and a graphite cap, so it reads as its own cabinet beside the leg
+  b.planBox('inner', { x0: p.x0 + 0.1, x1: p.x1 - 0.1, y0: p.y1, y1: p.y1 + 0.03 }, D + p.h - 0.9, D + p.h - 0.35);
+  b.planBox('inner', { x0: p.x0 - 0.03, x1: p.x1 + 0.03, y0: p.y0 - 0.03, y1: p.y1 + 0.03 }, D + p.h, D + p.h + 0.08);
+  b.planBox('hazard', { x0: p.x0 - 0.04, x1: p.x1 + 0.04, y0: p.y0 - 0.04, y1: p.y1 + 0.04 }, 0, D + 1.0);
   return b.build();
 }

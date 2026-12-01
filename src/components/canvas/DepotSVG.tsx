@@ -20,6 +20,7 @@ import {
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
 import { arrivalArchSolids, cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
 import { ARRIVAL_ARCH } from '@/lib/sitePlan';
+import { archBoard } from '@/lib/siteArch';
 
 /**
  * The asphalt tint of a divided road, from the lanes the cars drive on it: each
@@ -257,7 +258,7 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
           </circle>
         ))}
       </g>
-      {/* the arrival inspection arch: its 2 legs, the beam between them, and the units in the road (sitePlan.ARRIVAL_ARCH) */}
+      {/* the arrival inspection arch: its 2 legs, the beam between them, its pedestal, and the units in the road (sitePlan.ARRIVAL_ARCH) */}
       <g data-testid="plan-arrival-arch">
         <title>Arrival inspection arch. Cameras check the body, the underbody and the tires of each car that arrives.</title>
         <rect x={ARRIVAL_ARCH.cx - ARRIVAL_ARCH.clear / 2} y={ARRIVAL_ARCH.cy - ARRIVAL_ARCH.depth / 2} width={ARRIVAL_ARCH.clear}
@@ -270,7 +271,9 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
       {canopyPlants().map((p) => (
         <g key={`plant-${p.canopy}`} data-testid={`plan-plant-${p.canopy}`}>
           <rect x={p.board.x0} y={p.board.y0} width={p.board.x1 - p.board.x0} height={p.board.y1 - p.board.y0} fill="#8d959e" stroke="#cfd4dc" strokeWidth={0.2}>
-            <title>{`Canopy ${p.canopy}: its board. It feeds the clean arms and the vacuum producer, and holds the network switch.`}</title>
+            <title>{p.canopy === archBoard().canopy
+              ? `Canopy ${p.canopy}: its board. It feeds the clean arms, the vacuum producer and the arrival arch, and holds the network switch.`
+              : `Canopy ${p.canopy}: its board. It feeds the clean arms and the vacuum producer, and holds the network switch.`}</title>
           </rect>
           <rect x={p.vacuum.x0} y={p.vacuum.y0} width={p.vacuum.x1 - p.vacuum.x0} height={p.vacuum.y1 - p.vacuum.y0} fill="#56606e" stroke="#cfd4dc" strokeWidth={0.2}>
             <title>{`Canopy ${p.canopy}: its vacuum producer. It gives the vacuum for the clean arms.`}</title>
