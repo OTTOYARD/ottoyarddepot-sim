@@ -590,6 +590,11 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   must be seen by a safety scanner, through every cabinet, column, wall and parked car (`canopyGuard.test.ts`). Its
   first run found that no riser scanner sees a car's far side, so the 24 cabinet-back scanners exist. Move a stall, a
   cabinet or a scanner and that test must still pass.
+- **The arrival inspection arch (2026-12-01, `sitePlan.ARRIVAL_ARCH`, `docs/ROBOT-VISION.md` section 3):** a drive-through
+  camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs are in the
+  structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them and the cars through
+  it straight. Drawn by `ArrivalArch.tsx` and the 2D plan. Move the gate, the inbound lane or the S-row stalls beside it
+  and that test must still pass. In the engine it does the perimeter walkaround (otto-q-core 0851, `arrival_arch`).
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a

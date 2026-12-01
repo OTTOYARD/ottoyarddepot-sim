@@ -221,6 +221,18 @@ export const CANOPIES: CanopyDef[] = [
   { id: 'C', cx: 197, x: 182, w: 30, y: 80, h: 84, kind: 'l2' },
 ];
 
+/** THE ARRIVAL INSPECTION ARCH (docs/ROBOT-VISION.md section 3; built 2026-12-01). A drive-through arch over the inbound
+ *  lane, inside the gate, that photographs every arriving car's body all round, and with 2 units flush in the road its
+ *  underbody and its tires. It stands where every recorded car drives straight: between y 190 and 196 their bodies swept
+ *  x 201.1 to 205.2 on four captures, on the lane's drive line at x 203.2. Plan units (1u = 0.4785 m):
+ *    - `clear`: between the legs' inner faces, 8.0u = 3.83 m, about 0.9 m clear each side of the swept body;
+ *    - `leg` x `depth`: each leg's footprint, 1.0 x 1.7u = 0.48 x 0.81 m (the depth is along the lane);
+ *    - `head`: its clear height, 6.7u = 3.21 m; the tallest fleet vehicle is 2.04 m to its roof lidar;
+ *    - `top`: the top of its beam, 8.0u = 3.83 m;
+ *    - `plate`: the underbody and tire units' length along the lane, flush in the road, 4.2u = 2.0 m.
+ *  ASSUMPTION: class sizes; no current maker's sheet was found (docs/ROBOT-VISION.md section 3). */
+export const ARRIVAL_ARCH = { cx: 203.2, cy: 194, clear: 8.0, leg: 1.0, depth: 1.7, head: 6.7, top: 8.0, plate: 4.2 } as const;
+
 /** THE CANOPY PLANT (2026-11-16): what a fast-charger canopy's 10 OTTO-CLEAN ARMs take from the site that is not the
  *  depot's compressed air (siteAir.ts). It stands at grade under the canopy's south end, either side of its last spine
  *  column, past every car, charger and rail bed (siteCanopy.test.ts holds it clear of them, and the structure set drives

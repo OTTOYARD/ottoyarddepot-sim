@@ -18,7 +18,8 @@ import {
   TEMP_AISLE, EAST_AVENUE, N1_LANE_Y, NORTH_LANE_Y, SOUTH_LANE_Y, BAY_PADS,
 } from '@/lib/sitePlan';
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
-import { cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
+import { arrivalArchSolids, cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
+import { ARRIVAL_ARCH } from '@/lib/sitePlan';
 
 /**
  * The asphalt tint of a divided road, from the lanes the cars drive on it: each
@@ -254,6 +255,15 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
           <circle key={`res-${q.stallId}`} cx={q.x} cy={q.y} r={0.55} fill="#e8b10f" stroke="#1b1f24" strokeWidth={0.12}>
             <title>{`Row-end safety scanner. It guards the far side of stall ${q.stallId}.`}</title>
           </circle>
+        ))}
+      </g>
+      {/* the arrival inspection arch: its 2 legs, the beam between them, and the units in the road (sitePlan.ARRIVAL_ARCH) */}
+      <g data-testid="plan-arrival-arch">
+        <title>Arrival inspection arch. Cameras check the body, the underbody and the tires of each car that arrives.</title>
+        <rect x={ARRIVAL_ARCH.cx - ARRIVAL_ARCH.clear / 2} y={ARRIVAL_ARCH.cy - ARRIVAL_ARCH.depth / 2} width={ARRIVAL_ARCH.clear}
+          height={ARRIVAL_ARCH.depth} fill="#2a8fa0" opacity={0.35} />
+        {arrivalArchSolids().map((k) => (
+          <rect key={k.kind} x={k.r.x0} y={k.r.y0} width={k.r.x1 - k.r.x0} height={k.r.y1 - k.r.y0} fill="#aab2bc" stroke="#1b1f24" strokeWidth={0.12} />
         ))}
       </g>
       {/* each fast-charger canopy's plant, under its south end (sitePlan.CANOPY_PLANT): its board and its vacuum producer */}

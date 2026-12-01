@@ -97,7 +97,8 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     side at 8 or 9 (`canopyGuard.test.ts`). It is the same certified device as the riser's, on the cabinet it is wired
     to, so no new kind of sensor. Chase allowed a sensor that is not a camera where it is needed (2026-11-22). A robot
     arm working where no sensor can see a person is that case. **The count is his to reverse:** 30 riser + 24
-    cabinet-back + 6 row-end = 60 laser scanners, against the 36 approved on 2026-11-22.
+    cabinet-back + 6 row-end = 60 laser scanners, against the 36 approved on 2026-11-22. **Chase kept all 60 on
+    2026-12-01 (1:41 PM CT):** *"Keep the 60 scanners, keep building."*
   - **A safety controller in each canopy's board** holds one field for each side of each car, 60 at the 30-post build
     (`canopyGuard.canopySafetyFields`). A person in a charger-side field stops that car's charge arm and clean arm. A
     person in a far-side field stops that car's clean arm (the charge arm does not work there). 24 of the fields cross
@@ -307,8 +308,17 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
    (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
    safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD.
-3. **The arrival inspection arch:** its place on the site plan (the inbound lane, before the gate queue), its model in
-   the yard and the twin's needs from its readings.
+3. **The arrival inspection arch. Built 2026-12-01** (Chase: "Keep the 60 scanners, keep building"). It stands over the
+   inbound lane inside the gate, not before the gate queue: outside the fence is the public road. Its place is where every
+   recorded car drives straight, between y 190 and 196, on the lane's drive line (`sitePlan.ARRIVAL_ARCH`): legs 3.83 m
+   apart, 3.21 m clear height. Its legs are in the structure set; on the recorded runs no moving car comes within 0.60 m
+   of them, and 84 cars pass through it within 0.2 degrees of north (`arrivalArch.replay.test.ts`); the motion audit reads
+   0 structure contacts on all 7 captures. Drawn in 3D (`ArrivalArch.tsx`) and on the 2D plan. **In the engine
+   (otto-q-core 0851, `arrival_arch`, on at the twin depot): the arch does the perimeter walkaround**, a machine's step of
+   about 30 seconds with no technician, still required. Checked on night demo run 0c665fe5: 102 walkarounds, all by the
+   arch, started a median 75 seconds after the car reached the gate. It found that a walkaround never left a service
+   record, whoever did it; 0852 adds it to the operation catalog. Not built: the tread, underbody and body readings as
+   measured needs (the twin still draws them at arrival).
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**
