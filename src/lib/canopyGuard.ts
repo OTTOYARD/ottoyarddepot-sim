@@ -72,8 +72,16 @@ export interface StallCover {
 
 const canopyOf = (s: StallV2) => CANOPIES.find((c) => s.position.x > c.x && s.position.x < c.x + c.w && s.position.y > c.y && s.position.y < c.y + c.h);
 
-/** Every safety scanner the halls have. `withoutCabinetBacks` leaves out the cabinet backs: the design as it stood before them. */
-export function guardScanners(stalls = generateStallsV2(), opts: { withoutCabinetBacks?: boolean } = {}): GuardScanner[] {
+/** Every safety scanner the halls have. */
+export interface GuardOpts {
+  /** leave out the cabinet-back scanners: the design as approved on 2026-11-22 */
+  withoutCabinetBacks?: boolean;
+  /** move each cabinet-back scanner this far along its car (metres, + toward the nose). The CAD hangs it 0.31 m off the
+   *  cabinet's middle, beside its right wiring duct; the twin measures it at the middle, and a test holds both. */
+  cabinetBackAlongM?: number;
+}
+
+export function guardScanners(stalls = generateStallsV2(), opts: GuardOpts = {}): GuardScanner[] {
   const dc = stalls.filter((s) => s.type === 'dcfc');
   const cabs = cabinetFootprints(dc);
   const out: GuardScanner[] = [];
@@ -91,7 +99,10 @@ export function guardScanners(stalls = generateStallsV2(), opts: { withoutCabine
     for (const q of cabinetBackScanners(stalls)) {
       const s = dc.find((t) => t.id === q.stallId)!;
       const f = portFlank(s.position.x, s.position.angle);
-      out.push({ id: `cabinet-back-${q.stallId}`, kind: 'cabinet_back', canopy: q.canopy, stallId: q.stallId, x: q.x, y: q.y, fx: f.x, fy: f.y });
+      const b = (s.position.angle * Math.PI) / 180;
+      const along = (opts.cabinetBackAlongM ?? 0) / M;
+      out.push({ id: `cabinet-back-${q.stallId}`, kind: 'cabinet_back', canopy: q.canopy, stallId: q.stallId,
+                 x: q.x + Math.sin(b) * along, y: q.y - Math.cos(b) * along, fx: f.x, fy: f.y });
     }
   }
   for (const q of rowEndScanners(stalls)) {
@@ -103,7 +114,7 @@ export function guardScanners(stalls = generateStallsV2(), opts: { withoutCabine
 }
 
 /** What each fast-charger stall's 2 sides are seen by. */
-export function guardCoverage(stalls = generateStallsV2(), opts: { withoutCabinetBacks?: boolean } = {}): StallCover[] {
+export function guardCoverage(stalls = generateStallsV2(), opts: GuardOpts = {}): StallCover[] {
   const dc = stalls.filter((s) => s.type === 'dcfc');
   const scanners = guardScanners(stalls, opts);
   const blockers: { id: string; box: OBox }[] = [

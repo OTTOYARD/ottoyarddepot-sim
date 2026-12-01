@@ -109,8 +109,12 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     the scanner's 4.0 m field, so that wall cannot carry it. An east column's is 2.59 m from its wall, which could; all
     6 stand on posts so they are one design (Chase left the mounting to me on 2026-11-30).
   - **Approved by Chase, 2026-11-22** ("Everything else is fine"): the riser scanners and the 6 row-end scanners. The
-    24 cabinet-back scanners were added 2026-11-30, above. Built in the twin (site plan, 3D, 2D, the field map). Not yet
-    in the CAD: the cabinet-back part and its cable to `CHG-CSF`, and the canopy board's controller.
+    24 cabinet-back scanners were added 2026-11-30, above. Built in the twin (site plan, 3D, 2D, the field map) and in the
+    charge arm's CAD: the scanner on the charger's back wall at knee height, under the exhaust slots (`CHG-SCB`), and its
+    cable down the back wall, through the plinth, under the floor and up through the right gland plate to `CHG-CSF`
+    (`CHG-LSB`, in the cable schedule). The CAD hangs it 0.31 m off the cabinet's middle, beside the right wiring duct; the
+    twin measures it at the middle, and `canopyGuard.test.ts` holds the coverage both ways. Not drawn in any CAD: the
+    canopy board's controller and its links to each cabinet (the board is site equipment, `src/lib/siteCanopy.ts`).
 - **Add: the proof record.** At every latch: the pod's picture of the seated connector, the force trace of the mate and
   the latch confirmation, hashed into the charge's service record. No new hardware.
 
@@ -297,12 +301,12 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
 1. **OTTO-CLEAN ARM: the cabin vision pod and the presence radar. Built 2026-11-19** on the wand, not the wrist fork
    (section 2), with its 2 cables in the cable schedule and the whole CAD chain: build, clash (0), line ends (0 open),
    the twin's CAD tests, the yard and fleet clearance tests, and the robot facts and their copies to the two cockpits.
-   The stall's guard for the clean arm is built in the twin since 2026-11-30 (section 2): the canopy safety controller's
-   field map, the cabinet-back scanners and the row-end scanners. Not yet in the CAD.
+   The stall's guard for the clean arm is built since 2026-11-30 (section 2): the canopy safety controller's field map,
+   the cabinet-back scanners (in the twin and the CAD) and the row-end scanners (in the twin).
 2. **The guards, as Chase decided on 2026-11-22.** Built 2026-11-23: in each wash bay a safety radar at each mouth, 4
    emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
    (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
-   safety controller's field map (section 2). Not yet in the CAD.
+   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD.
 3. **The arrival inspection arch:** its place on the site plan (the inbound lane, before the gate queue), its model in
    the yard and the twin's needs from its readings.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.

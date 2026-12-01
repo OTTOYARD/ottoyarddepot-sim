@@ -29,6 +29,15 @@ describe('the safety scanners at the 30-post build', () => {
     }
   });
 
+  it('still see every far side with each cabinet-back scanner 0.31 m either way along its car (where the CAD hangs it)', () => {
+    setChargerBuild('dcfc30');
+    for (const along of [-0.31, 0.31]) {
+      const far = Math.min(...guardCoverage(undefined, { cabinetBackAlongM: along }).map((c) => c.farSide.seen));
+      console.log(`GUARD cabinet-back scanners ${along > 0 ? '+' : ''}${along} m along the car: far side least ${far} of ${SIDE_SAMPLES}`);
+      expect(far).toBeGreaterThanOrEqual(SIDE_SAMPLES - 1);
+    }
+  });
+
   it('would leave 24 far sides unseen without the cabinet-back scanners (the design as approved on 2026-11-22)', () => {
     // Kept as a measurement of why the cabinet backs exist: the next stall's riser scanner faces its own car, and its
     // own cabinet stands between it and this car's far side.

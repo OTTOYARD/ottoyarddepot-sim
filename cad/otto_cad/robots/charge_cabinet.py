@@ -91,6 +91,16 @@ DU_R = (300.0, 355.0, 200.0, 1600.0)                 # the right duct: x, x, y, 
 DU_ROWS = (360.0, 630.0, 950.0, 1190.0, 1530.0)      # the row ducts' bottoms
 # the centre-left row (the auxiliary transformer's fuses and the surge arrester) and the earth bar
 Y_CLROW = 480.0
+# THE CABINET-BACK SAFETY SCANNER (2026-11-30, docs/ROBOT-VISION.md section 2). The riser's scanner faces its own car and
+# this cabinet stands between it and the next car's far side, where only that car's clean arm works. So a second scanner
+# of the same kind hangs on this cabinet's back wall at knee height, under the exhaust slots, facing that far side
+# (src/lib/canopyGuard.ts measures what it sees). Its cable drops into the plinth, runs under the floor and rises through
+# the right gland plate into the right wiring duct, to the safety controller (CHG-CSF).
+SCB_X = 308.0                                        # its middle, and its cable's, across the cabinet: beside the right duct
+SCB_W, SCB_H, SCB_D = 110.0, 104.0, 150.0            # the riser scanner's outline (charge_arm.py, CHG-SCN): wide, tall, deep
+SCB_Y0 = 280.0                                       # its underside over the pad's top: its window 0.41 m over the floor
+SCB_CD = 7.0                                         # its cable: M12, 8 pole, PUR (ASSUMPTION: the scanner maker's own lead)
+SCB_CY = 50.0                                        # its cable's run under the floor, inside the plinth
 PE_X = (-190.0, -150.0)                              # the equipment ground and the pad's earth, up to the earth bar
 
 
@@ -166,6 +176,7 @@ def build_cabinet(m, site, cab: dict, pad_top: float, deck: float, entries: dict
         for zz in gz:
             plinth = plinth.union(B(sx * gx - 30, sx * gx + 30, 0, 6, zz - 30, zz + 30))
             plinth = plinth.cut(cq.Workplane('XY').add(cq.Solid.makeCylinder(7.0, 10, cq.Vector(*P(sx * gx, -2, zz)), cq.Vector(0, 1, 0))))
+    plinth = plinth.cut(cq.Workplane('XY').add(cq.Solid.makeCylinder(SCB_CD / 2 + 0.5, 12, cq.Vector(*P(SCB_X, SCB_CY, ZB - 6)), cq.Vector(0, 0, 1))))
     put(m.part(PartDef('CHG-CPL', 'Charger plinth, sheet steel 3 mm', plinth.val(), 'steel_paint', 'structure', 'folded sheet',
                        f'{W:.0f} x {D:.0f} x {PL_H:.0f}', 'S235, painted', None,
                        'Lifts the charger 100 mm off the pad. The feed and the arm\'s lines come up through it. Its front and back plates come off.',
@@ -252,6 +263,7 @@ def build_cabinet(m, site, cab: dict, pad_top: float, deck: float, entries: dict
     gp = B(75, 360, Y_FL, Y_GP, -360, 75)
     holes = [(x, z - cz, d / 2 + 0.5) for (x, z, d) in entries.values()]
     holes += [(NET_IN[0], NET_IN[1], 4.5)]
+    holes += [(SCB_X, ZD, SCB_CD / 2 + 0.5)]               # the cabinet-back scanner's cable
     for (x, z, r) in holes:
         gp = gp.cut(cq.Workplane('XY').add(cq.Solid.makeCylinder(r, 20, cq.Vector(*P(x, Y_FL - 5, z)), cq.Vector(0, 1, 0))))
     put(m.part(PartDef('CHG-BGP', f'Charger gland plate, right, {len(holes)} entries', gp.val(), 'steel_s355', 'electrical', 'cut plate 4 mm',
@@ -543,6 +555,33 @@ def build_cabinet(m, site, cab: dict, pad_top: float, deck: float, entries: dict
                                           ('CHG-LMZ', sz_x, sz_top, row_mid[4], 'its servo drive (CHG-CSD, in the top row)')):
         x, z, d = entries[lid]
         planned[lid] = (ducted(x, z - cz, x_dev, y_dev, y_duct), to)
+    # the cabinet-back scanner, its cable from it to the gland plate, and its planned run in the ducts to the safety controller
+    # the riser scanner's own shape (charge_arm.py, CHG-SCN): 150 mm deep from its mounting face to its window, 104 tall
+    scb = (cq.Workplane('XY').box(SCB_W, SCB_D, SCB_H, centered=(True, False, True)).edges('|Y').fillet(10)
+           .faces('<Y').shell(-3)
+           .union(cq.Workplane('XZ', origin=(0, SCB_D, 0)).circle(48).circle(45).extrude(-60))
+           .union(cq.Workplane('XZ', origin=(0, SCB_D, 0)).circle(50).circle(46).extrude(-4)))
+    # its mounting face on the back wall, its window facing away from the car (its +Y turned to the cabinet's -Z)
+    put(m.part(PartDef('CHG-SCB', 'Safety laser scanner, 275 degrees, on the charger\'s back', scb.val(), 'a356', 'sensor',
+                       'IEC 61496-3, type 3', 'protective field up to 5.5 m', 'PL d / SIL 2', None,
+                       'Watches the next car\'s far side at knee height, where only that car\'s clean arm works. A person in its '
+                       'field stops that clean arm, through the canopy\'s safety controller.',
+                       {'why here': 'the riser\'s scanner faces its own car, and this charger stands between it and the next car\'s '
+                                    'far side (src/lib/canopyGuard.ts)',
+                        'size': 'a class size (ASSUMPTION): set it from the maker\'s sheet'}, 'buy')),
+        loc(*P(SCB_X, SCB_Y0 + SCB_H / 2, ZB), rx=-90), ex=(0, 0, -260), sub='SAFETY')
+    # it drops 40 mm off the wall, so its bend into the plinth (on 28 mm) is done before the wall and it crosses the
+    # plinth's hole square (the clash check found it 2 to 7 mm off the hole's middle when it dropped 15 mm off the wall)
+    cpts = [P(SCB_X, SCB_Y0, ZB - 40.0), P(SCB_X, SCB_CY, ZB - 40.0), P(SCB_X, SCB_CY, ZD), P(SCB_X, Y_GP + 0.5, ZD)]
+    scl = std.swept('CHG-LSB', 'Safety scanner cable, cabinet back: M12, 8 pole', cpts, SCB_CD / 2, 'cable', 'electrical',
+                    fn='Joins the cabinet-back scanner to the safety controller (CHG-CSF): down the back wall, through the plinth, '
+                       'under the floor and up through the right gland plate.',
+                    spec={'conductor': '8 x 0.25 mm2, shielded, PUR (ASSUMPTION: the scanner maker\'s own lead)'},
+                    size=f'D {SCB_CD:.0f}', bend=4 * SCB_CD)
+    put(m.part(scl), ex=(0, -120, -300), sub='SAFETY')
+    lsb = ducted(SCB_X, ZD, sf_x + 12, sf_top, row_mid[3])
+    lsb = [q for i, q in enumerate(lsb) if i == 0 or q != lsb[i - 1]]      # it enters at the ducts' depth: no step across
+    planned['CHG-LSB'] = (lsb, 'the safety controller (CHG-CSF)')
     planned['CHG-SNW'] = ([(NET_IN[0], DU_R[2] + 10.0, NET_IN[1]), (X_DU, row_mid[3], ZD), (ns_x, row_mid[3], ZD), (ns_x, ns_top, ZD)],
                           'the network switch (CHG-CNS)')
     return {'top': top, 'planned': planned, 'site': site_lines, 'Y_GP': pad_top + Y_GP,
