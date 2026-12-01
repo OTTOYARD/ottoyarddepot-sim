@@ -319,6 +319,15 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    arch, started a median 75 seconds after the car reached the gate. It found that a walkaround never left a service
    record, whoever did it; 0852 adds it to the operation catalog. Not built: the tread, underbody and body readings as
    measured needs (the twin still draws them at arrival).
+   **Kept by Chase on 2026-12-01**, for the record of each car's condition at the gate in a depot that serves several
+   owners. **Redrawn the same day as the bought machine it is:** a powder-coated shell with graphite inner faces, light
+   strips and camera windows, and its underbody unit and tire plates raised on the deck where every car drives straight
+   (they had been drawn under the deck, so no one saw them). **Not given screw-level CAD:** the arch is bought from a
+   maker, so its internals would be invented. What is ours is checked instead, in `arrivalArchCoverage.test.ts`: for all
+   6 fleet vehicles, 0.15 m off the lane's middle, both sides are seen from the sills to the roof, the whole roof, the
+   whole underbody, each tire on its plate, and 1.17 m or more of headroom under the beam. The cameras' field is an
+   assumption (the clean arm pod's 2.8 mm lens class); the front and back, seen at an angle as the car comes and goes,
+   are not computed. Not yet measured: its power and network run from the site.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**

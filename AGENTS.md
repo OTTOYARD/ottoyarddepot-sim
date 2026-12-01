@@ -595,6 +595,9 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them and the cars through
   it straight. Drawn by `ArrivalArch.tsx` and the 2D plan. Move the gate, the inbound lane or the S-row stalls beside it
   and that test must still pass. In the engine it does the perimeter walkaround (otto-q-core 0851, `arrival_arch`).
+  Its cameras and road units are ONE layout (`sitePlan.ARRIVAL_ARCH_UNITS`) that the 3D draws and
+  `arrivalArchCoverage.test.ts` holds against all 6 fleet vehicles: move a camera or a plate there, never in the component.
+  Anything that stands on the lot starts at `DECK_Y` (0.26u), not 0: the arch's road units were first drawn under the deck.
 - **3D perf and phone tooling:** `scripts/perfHarness.mjs` (draw calls, triangles, memory, frame times
   per camera preset and profile; `?perf=1` shows the same probe on a real phone) and
   `scripts/phoneShots.mjs` (the phone cockpit in an emulated iPhone, both orientations). Both play a
