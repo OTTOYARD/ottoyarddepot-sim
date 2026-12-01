@@ -221,6 +221,45 @@ export const CANOPIES: CanopyDef[] = [
   { id: 'C', cx: 197, x: 182, w: 30, y: 80, h: 84, kind: 'l2' },
 ];
 
+/** THE ARRIVAL INSPECTION ARCH (docs/ROBOT-VISION.md section 3; built 2026-12-01). A drive-through arch over the inbound
+ *  lane, inside the gate, that photographs every arriving car's body all round, and with 2 units flush in the road its
+ *  underbody and its tires. It stands where every recorded car drives straight: between y 190 and 196 their bodies swept
+ *  x 201.1 to 205.2 on four captures, on the lane's drive line at x 203.2. Plan units (1u = 0.4785 m):
+ *    - `clear`: between the legs' inner faces, 8.0u = 3.83 m, about 0.9 m clear each side of the swept body;
+ *    - `leg` x `depth`: each leg's footprint, 1.0 x 1.7u = 0.48 x 0.81 m (the depth is along the lane);
+ *    - `head`: its clear height over the deck, 6.7u = 3.21 m; the tallest fleet vehicle is 2.04 m to its roof lidar;
+ *    - `top`: the top of its beam over the deck, 8.0u = 3.83 m;
+ *    - `plate`: the underbody and tire units' length along the lane, flush in the road, 4.2u = 2.0 m.
+ *  ASSUMPTION: class sizes; no current maker's sheet was found (docs/ROBOT-VISION.md section 3). */
+export const ARRIVAL_ARCH = { cx: 203.2, cy: 194, clear: 8.0, leg: 1.0, depth: 1.7, head: 6.7, top: 8.0, plate: 4.2 } as const;
+
+/** THE ARRIVAL ARCH'S CAMERAS AND ROAD UNITS: the one layout ArrivalArch.tsx draws and arrivalArchCoverage.ts checks
+ *  against every fleet vehicle. Plan units over the deck, or across the lane from the arch's middle:
+ *    - `sideU`: the heights of the 4 camera windows on each leg's inner face, looking across the lane;
+ *    - `roofXU`: the 3 camera windows under the beam, looking down;
+ *    - `slotInsetU`: how far the underbody unit's camera slot stops short of each leg's inner face;
+ *    - `tireDxU`, `tireWU`: each tire plate's middle and width, at the wheel tracks.
+ *  ASSUMPTION: each camera has the field of the clean arm pod's camera class with its 2.8 mm lens, about 92 x 66
+ *  degrees (cad/SOURCES.md). No arch maker's sheet was found. */
+export const ARRIVAL_ARCH_UNITS = {
+  sideU: [1.2, 2.6, 4.0, 5.4], roofXU: [-2.4, 0, 2.4], slotInsetU: 0.7, tireDxU: 1.7, tireWU: 1.5,
+  hFovDeg: 92, vFovDeg: 66,
+} as const;
+
+/** THE ARRIVAL ARCH'S PEDESTAL (2026-12-01): the cabinet that holds the arch's computer, its network switch, and the
+ *  transformer and panel its supply comes through (siteArch.ts measures the feed and the network to it). It stands just
+ *  south of the west leg, toward the gate, no further into the lane than the leg, where the cars drive straight in. The
+ *  drive-through inspection class has one (its sheet's "Pedestal Optional", siteArch.ts). Plan units, from the west leg's
+ *  south face; `h` over the deck. ASSUMPTION: a class size, 0.48 x 0.60 x 1.58 m. */
+export const ARRIVAL_ARCH_PEDESTAL = { gapU: 0.2, alongU: 1.25, h: 3.3 } as const;
+
+/** The pedestal's footprint on the plan: the west leg's width across the lane, `alongU` along it, `gapU` south of it. */
+export function arrivalArchPedestal(): { x0: number; x1: number; y0: number; y1: number; h: number } {
+  const a = ARRIVAL_ARCH, p = ARRIVAL_ARCH_PEDESTAL;
+  const x1 = a.cx - a.clear / 2, y0 = a.cy + a.depth / 2 + p.gapU;
+  return { x0: x1 - a.leg, x1, y0, y1: y0 + p.alongU, h: p.h };
+}
+
 /** THE CANOPY PLANT (2026-11-16): what a fast-charger canopy's 10 OTTO-CLEAN ARMs take from the site that is not the
  *  depot's compressed air (siteAir.ts). It stands at grade under the canopy's south end, either side of its last spine
  *  column, past every car, charger and rail bed (siteCanopy.test.ts holds it clear of them, and the structure set drives

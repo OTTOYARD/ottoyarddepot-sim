@@ -36,9 +36,9 @@
   "cycle:retract:mid",
   "cycle:retract:end"
  ],
- "pairsChecked": 104306,
- "pairsMeasured": 35609,
- "contactPairs": 2603,
+ "pairsChecked": 104313,
+ "pairsMeasured": 35616,
+ "contactPairs": 2605,
  "counts": {
   "thread": 845,
   "seal": 13,
@@ -2644,6 +2644,6 @@
    ]
   }
  ],
- "seconds": 1920.2,
- "glbSha256": "fe8f81e7df6f3752"
+ "seconds": 1794.6,
+ "glbSha256": "5d92e71fae0e0143"
 }

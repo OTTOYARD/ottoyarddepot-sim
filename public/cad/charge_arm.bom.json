@@ -7,11 +7,11 @@
   "glb": "m"
  },
  "totals": {
-  "parts": 1231,
-  "uniqueParts": 339,
+  "parts": 1233,
+  "uniqueParts": 341,
   "fasteners": 720,
-  "massKg": 1592.65,
-  "boughtLines": 220,
+  "massKg": 1593.38,
+  "boughtLines": 222,
   "madeLines": 119,
   "referenceLines": 5
  },
@@ -257,6 +257,7 @@
    "function": "Stops the arm when a person comes near and shows its state to the site.",
    "how": [
     "A safety laser scanner on the riser watches the stall at knee height.",
+    "A second scanner on the charger's back watches the next car's far side, where only its clean arm works.",
     "An emergency stop on the riser cuts motor power (safe torque off).",
     "Light rings on J2 and the wrist show the state: teal ready, amber moving, green charging, red fault.",
     "J2's drive lights the 2 rings on J2. J6's drive lights the ring on the wrist."
@@ -264,10 +265,10 @@
    "specs": {},
    "group": "Safety",
    "order": 11,
-   "partCount": 12,
+   "partCount": 14,
    "fastenerCount": 2,
-   "massKg": 1.355,
-   "uniqueParts": 11
+   "massKg": 2.088,
+   "uniqueParts": 13
   },
   {
    "id": "CABINET",
@@ -297,7 +298,7 @@
    "order": 12,
    "partCount": 151,
    "fastenerCount": 12,
-   "massKg": 576.121,
+   "massKg": 576.119,
    "uniqueParts": 72
   }
  ],
@@ -7361,6 +7362,33 @@
    ]
   },
   {
+   "id": "CHG-SCB",
+   "name": "Safety laser scanner, 275 degrees, on the charger's back",
+   "category": "sensor",
+   "make": "buy",
+   "standard": "IEC 61496-3, type 3",
+   "size": "protective field up to 5.5 m",
+   "grade": "PL d / SIL 2",
+   "material": "Aluminium A356-T6 casting, powder-coated",
+   "materialKey": "a356",
+   "qty": 1,
+   "massKg": 0.7132,
+   "totalMassKg": 0.7132,
+   "torqueNm": null,
+   "reference": false,
+   "function": "Watches the next car's far side at knee height, where only that car's clean arm works. A person in its field stops that clean arm, through the canopy's safety controller.",
+   "spec": {
+    "why here": "the riser's scanner faces its own car, and this charger stands between it and the next car's far side (src/lib/canopyGuard.ts)",
+    "size": "a class size (ASSUMPTION): set it from the maker's sheet"
+   },
+   "uses": [
+    {
+     "sub": "SAFETY",
+     "qty": 1
+    }
+   ]
+  },
+  {
    "id": "CHG-SCN",
    "name": "Safety laser scanner, 275 degrees",
    "category": "sensor",
@@ -7478,6 +7506,33 @@
    "spec": {
     "fed by": "J2's drive, through the left ring and the jumper (CHG-RJ2) in the channel along the boss's top",
     "lead entry": "a grommet in the diffuser's back"
+   },
+   "uses": [
+    {
+     "sub": "SAFETY",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "CHG-LSB",
+   "name": "Safety scanner cable, cabinet back: M12, 8 pole",
+   "category": "electrical",
+   "make": "buy",
+   "standard": "",
+   "size": "D 7",
+   "grade": "",
+   "material": "Cable, TPE jacket",
+   "materialKey": "cable",
+   "qty": 1,
+   "massKg": 0.0203,
+   "totalMassKg": 0.0203,
+   "torqueNm": null,
+   "reference": false,
+   "function": "Joins the cabinet-back scanner to the safety controller (CHG-CSF): down the back wall, through the plinth, under the floor and up through the right gland plate.",
+   "spec": {
+    "conductor": "8 x 0.25 mm2, shielded, PUR (ASSUMPTION: the scanner maker's own lead)",
+    "in the cable schedule": "CHG-LSB, 1.73 m from end to end"
    },
    "uses": [
     {
@@ -7886,8 +7941,8 @@
    "material": "Structural steel S355, painted RAL 9005",
    "materialKey": "steel_paint",
    "qty": 1,
-   "massKg": 9.9289,
-   "totalMassKg": 9.9289,
+   "massKg": 9.9277,
+   "totalMassKg": 9.9277,
    "torqueNm": null,
    "reference": false,
    "function": "Lifts the charger 100 mm off the pad. The feed and the arm's lines come up through it. Its front and back plates come off.",
@@ -8047,7 +8102,7 @@
   },
   {
    "id": "CHG-BGP",
-   "name": "Charger gland plate, right, 16 entries",
+   "name": "Charger gland plate, right, 17 entries",
    "category": "electrical",
    "make": "make",
    "standard": "cut plate 4 mm",
@@ -8056,8 +8111,8 @@
    "material": "Structural steel S355, hot-dip galvanised",
    "materialKey": "steel_s355",
    "qty": 1,
-   "massKg": 3.8208,
-   "totalMassKg": 3.8208,
+   "massKg": 3.8193,
+   "totalMassKg": 3.8193,
    "torqueNm": null,
    "reference": false,
    "function": "Closes the floor over the arm's supply shaft and the network's shaft behind it. Each line enters through it.",
@@ -9120,7 +9175,7 @@
    "reference": false,
    "function": "Carries the charger's wiring and the arm's small cables between the devices.",
    "spec": {
-    "in the cable schedule": "CHG-LJS, 9.59 m from end to end; CHG-LTL, 16.64 m from end to end; CHG-LSF, 9.48 m from end to end; CHG-LMX, 7.19 m from end to end; CHG-LMZ, 8.35 m from end to end; CHG-SNW, 1.71 m from end to end"
+    "in the cable schedule": "CHG-LJS, 9.59 m from end to end; CHG-LTL, 16.64 m from end to end; CHG-LSF, 9.48 m from end to end; CHG-LMX, 7.19 m from end to end; CHG-LMZ, 8.35 m from end to end; CHG-SNW, 1.71 m from end to end; CHG-LSB, 1.73 m from end to end"
    },
    "uses": [
     {
@@ -12969,6 +13024,59 @@
    ],
    "notes": [
     "Its run in the duct bank from the office: 46.6 to 123.1 m by post, 84.8 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+   ],
+   "open": []
+  },
+  {
+   "id": "CHG-LSB",
+   "name": "Safety scanner cable, cabinet back: M12, 8 pole",
+   "kind": "safety",
+   "od": 7.0,
+   "spec": "M12, 8 pole, 8 x 0.25 mm2, shielded, PUR (ASSUMPTION: the scanner maker's own lead)",
+   "from": "the cabinet-back scanner (CHG-SCB), on the charger's back wall",
+   "to": "the safety controller (CHG-CSF)",
+   "sub": "SAFETY",
+   "runs": [
+    {
+     "kind": "drawn",
+     "via": "CHG-LSB",
+     "where": "down the charger's back wall, through the plinth, under the floor and up through the right gland plate",
+     "mm": 352.5,
+     "tol": 0.0,
+     "bend": 28.0,
+     "moving": false,
+     "range": null
+    },
+    {
+     "kind": "duct",
+     "via": "CHG-CWR",
+     "where": "inside the charger, planned: up the right wiring duct and along the fourth row's duct to the safety controller",
+     "mm": 1378.5,
+     "tol": 60.0,
+     "bend": null,
+     "moving": false,
+     "range": null
+    }
+   ],
+   "routeMm": 1731.0,
+   "tolMm": 60.0,
+   "tails": {
+    "a": 0.0,
+    "b": 100.0,
+    "basis": "its plug screws onto the scanner; 100 mm to make it off at the safety controller (ASSUMPTION)"
+   },
+   "orderMm": 1900.0,
+   "bendMm": {
+    "fixed": 28.0,
+    "moving": 0.0,
+    "tightestFixed": 28.0,
+    "tightestMoving": null
+   },
+   "pieces": [
+    "CHG-LSB"
+   ],
+   "notes": [
+    "Its stop reaches the NEXT stall's clean arm, whose car's far side it watches, through the canopy's safety controller in the canopy's board (src/lib/canopyGuard.ts, canopySafetyFields). That link is the site's, not in this schedule."
    ],
    "open": []
   }

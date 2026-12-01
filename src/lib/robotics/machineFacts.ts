@@ -118,7 +118,8 @@ function chargeArm(bom: Bom, connect: number, release: number): MachineFacts {
       { label: 'Status lights', value: 'Light rings on the arm show its state: teal ready, amber moving, green charging, red fault.' },
     ],
     safety: [
-      `${how(bom, 'SAFETY', /laser scanner/)} A person in its field stops the arm.`,
+      `${how(bom, 'SAFETY', /laser scanner on the riser/)} A person in its field stops the arm.`,
+      `${how(bom, 'SAFETY', /charger's back/)} A person in its field stops that clean arm.`,
       how(bom, 'SAFETY', /emergency stop/),
       'OTTO-Q does not move a car while an arm is connected to it.',
       'When a charger has a fault, the arm lets the car go at once. OTTO-Q sends the car to another charger.',

@@ -784,6 +784,7 @@ def build(spec: dict) -> Model:
                        'not drawn': 'the lines inside the ducts, the chains and the riser, one by one'}, group='Cables')
     m.subsystem('SAFETY', 'Safety and status', 'Stops the arm when a person comes near and shows its state to the site.',
                 how=['A safety laser scanner on the riser watches the stall at knee height.',
+                     'A second scanner on the charger\'s back watches the next car\'s far side, where only its clean arm works.',
                      'An emergency stop on the riser cuts motor power (safe torque off).',
                      'Light rings on J2 and the wrist show the state: teal ready, amber moving, green charging, red fault.',
                      'J2\'s drive lights the 2 rings on J2. J6\'s drive lights the ring on the wrist.'],
@@ -2076,6 +2077,19 @@ def _cable_schedule(m: Model, g: dict) -> None:
             L.notes.append(note)
         else:
             L.open.append('Its run in the site\'s duct bank is not measured: cad/spec/robots.json has no siteFeeders (run cadSpec).')
+    # the cabinet-back scanner's cable (charge_cabinet.py, 2026-11-30): the far side's guard, docs/ROBOT-VISION.md section 2
+    L = m.cable('CHG-LSB', P['CHG-LSB'].name, 'safety', 7.0,
+                'M12, 8 pole, 8 x 0.25 mm2, shielded, PUR (ASSUMPTION: the scanner maker\'s own lead)',
+                'the cabinet-back scanner (CHG-SCB), on the charger\'s back wall', 'the safety controller (CHG-CSF)', 'SAFETY',
+                bend_fixed=28.0, tail_b=BOX_TAIL,
+                tails=f'its plug screws onto the scanner; {BOX_TAIL:.0f} mm to make it off at the safety controller (ASSUMPTION)')
+    L.run('drawn', 'CHG-LSB', 'down the charger\'s back wall, through the plinth, under the floor and up through the right gland '
+          'plate', P['CHG-LSB'].path_mm, bend=28.0)
+    L.run('duct', 'CHG-CWR', 'inside the charger, planned: up the right wiring duct and along the fourth row\'s duct to the safety '
+          'controller', bent_length(g['cabg']['planned']['CHG-LSB'][0], 0.0)[0], tol=60.0)
+    L.notes.append('Its stop reaches the NEXT stall\'s clean arm, whose car\'s far side it watches, through the canopy\'s safety '
+                   'controller in the canopy\'s board (src/lib/canopyGuard.ts, canopySafetyFields). That link is the site\'s, '
+                   'not in this schedule.')
 
 
 RING_TAIL = 40.0        # into a ring's diffuser through its grommet, to the strip's pads (ASSUMPTION)

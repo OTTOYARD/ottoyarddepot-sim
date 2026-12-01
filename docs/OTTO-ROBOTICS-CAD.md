@@ -857,8 +857,12 @@ The poses found more, which the stowed pose could not show:
       canopy's spine and the board (ASSUMPTION: the civil design sets the route). Each board carries 54 kW: 10 arms of 2.4 kW
       and their producer at 3 kW an arm, all at once, at 480 V and power factor 0.9 (ASSUMPTION). A conductor is **117.0,
       140.2 and 163.3 m** to boards A, B and C. 2 AWG copper keeps the farthest drop at 2.70 % (1.94 % and 2.32 % for the
-      others), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
+      others; 2.89 % at board C with the arrival arch it also feeds, below), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
       checks its ampacity.
+    - **Board C also feeds the arrival inspection arch** (2026-12-01, `siteArch.ts`): a 3-phase branch to the arch's
+      pedestal adds 4.12 kVA (ASSUMPTION), counted in phase with the board's own load as an upper bound. Board C's drop
+      goes from 2.70 % to 2.89 % and the feed stays 2 AWG. The arch is bought, so it has no CAD here; its site interface
+      is in `cad/spec/robots.json` under `site.arrivalArch`.
     - **Its network:** single-mode fibre from the office's switch in the same duct bank, as each post's is: 81.5, 104.7 and
       127.8 m, the last 2 past a copper channel's 100 m.
     - **The vacuum main:** from the producer's top up the column's east face (3.84 m), across the rafter to both sides, and
@@ -935,6 +939,26 @@ The poses found more, which the stowed pose could not show:
       `cadYard.test.ts` (inside every bay's walls, a car driving through clears every part).
     - **Not verified:** the radar's size, height and field are class figures (`cad/SOURCES.md`); its coverage of the mouth
       is not computed; the twin does not yet stop a machine for a person, because it has no people.
+
+28. **The charger's back gets a safety scanner, because the riser's cannot see the next car (2026-11-30).** Building the
+    charging halls' guard in the twin (`src/lib/canopyGuard.ts`) found that the riser's scanner (`CHG-SCN`) faces its own
+    car, and its own charger stands between it and the next car's far side, where only that car's clean arm works: 0 of 9
+    sight lines clear. The design approved on 2026-11-22 had counted on it (`docs/ROBOT-VISION.md` section 2).
+    - **What it is (subsystem `SAFETY`):** a second scanner of the same kind and outline (`CHG-SCB`), on the charger's
+      back wall at knee height, its window 0.41 m over the floor, under the exhaust slots (the lowest is 1.47 m over the pad),
+      0.31 m off the charger's middle beside the right wiring duct. Its cable (`CHG-LSB`, M12, 8 pole, OD 7 mm) drops
+      40 mm off the back wall, passes through a hole in the plinth, runs under the floor and rises through a new entry in
+      the right gland plate, then runs planned in the ducts to the safety controller (`CHG-CSF`).
+    - **Its stop crosses stalls.** It guards the NEXT car's far side, so a person in its field stops that car's clean arm,
+      through the canopy's safety controller in the canopy's board. That link is the site's and is not in this schedule
+      (`canopySafetyFields`: 24 of 60 fields cross cabinets).
+    - **Found by the clash check, fixed before it was kept:** the cable first dropped 15 mm off the wall, and its bend
+      into the plinth was not finished at the wall: it crossed the plinth's hole 2 to 7 mm off its middle (44.9 mm3 in the
+      plinth). It now drops 40 mm off the wall and crosses square.
+    - **Checked:** the build, 1,231 placements to 1,233 (339 unique parts to 341), 1,592.65 kg to 1,593.38 kg; the
+      scanner 0.71 kg, the riser scanner's own shape; the cable schedule 43 lines to 44 (173.5 m of route to 175.2 m, 187.0 m to order to 188.9 m); the clash check, 34 poses, 0 clashes, 0 floating groups; 31 rigid lines, 0 open ends; model digest `5d92e71fae0e0143`; the twin's coverage holds with the scanner at the charger's middle or 0.31 m either side (`canopyGuard.test.ts`).
+    - **Not verified:** the scanner's size and field are class figures, as the riser's; whether the charger's maker
+      allows a part on its back wall; the canopy board's controller is not drawn in any CAD.
 
 The audit also found the wash machine's tools fed by rigid pipes that could not follow them. They now have flexible
 lines that do (below). (The wands' vacuum units and the side brushes' chains it added went with finding 17.)

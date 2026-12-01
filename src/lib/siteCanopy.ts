@@ -43,6 +43,7 @@ import { AUX_TRANSFORMER, BESS_YARD, BUILDING, CANOPIES, canopyPlants, generateS
 import { CANOPY_COLUMN, cabinetFootprints, canopyColumnYs } from './structurePlan';
 import { FEEDER_ROUTE, NETWORK_ALLOWANCE, NETWORK_SWITCH } from './siteFeeders';
 import { PURLIN_UNDERSIDE_U, canopyRoofAt, placeCleanArm } from './ottoCleanArm/cleanArmPlacement';
+import { archBoard, archLoadKva } from './siteArch';
 
 const M = 0.4785;                                       // metres per plan unit (sitePlan's yardstick)
 
@@ -112,8 +113,10 @@ export interface CanopyBoard {
   feedM: number;
   /** the fibre's run from the office's switch, metres */
   netM: number;
-  /** the board's load, kW */
+  /** the board's load, kW: its arms and its producer */
   loadKw: number;
+  /** the arrival arch's load, kVA, on the one board that feeds it (siteArch.ts), else 0 */
+  archKva: number;
   /** the conductor chosen (one size for the 3 boards) and the drop it gives this board, per cent of 480 V */
   conductor: string;
   dropPct: number;
@@ -173,6 +176,7 @@ export function armRuns(): ArmRun[] {
 /** Each canopy's board: its feed from TX-AUX and its fibre from the office, in the 30-post build. */
 export function canopyBoards(): CanopyBoard[] {
   const { plants } = layout();
+  const arch = archBoard(plants).canopy;
   const runs = armRuns();
   const { stripX, forecourtY } = FEEDER_ROUTE;
   const yardSouth = BESS_YARD.y + BESS_YARD.h - 1.5;
@@ -191,11 +195,15 @@ export function canopyBoards(): CanopyBoard[] {
     const netM = pathLength(net) * M * NETWORK_ALLOWANCE.lie + NETWORK_ALLOWANCE.endsM;
     const arms = runs.filter((r) => r.canopy === p.canopy).length;
     const loadKw = arms * (CANOPY_LOAD.armKw + CANOPY_LOAD.producerKwPerArm);
-    return { canopy: p.canopy, route, routeM, feedM, netM, loadKw };
+    const archKva = p.canopy === arch ? archLoadKva() : 0;
+    return { canopy: p.canopy, route, routeM, feedM, netM, loadKw, archKva };
   });
+  // the arch's kVA counted as if in phase with the board's own load (an upper bound on the current), on all 3 phases
+  // (siteArch.ts: its branch is 3-phase)
+  const kw = (b: (typeof boards)[number]) => b.loadKw + b.archKva * CANOPY_LOAD.pf;
   // one conductor size for all 3 boards: the smallest that keeps the farthest board's drop under 3 %
-  const n = AWG_SIZES.find((k) => boards.every((b) => dropPct(b.loadKw, b.feedM, awgMm2(k)) < 3)) ?? AWG_SIZES[AWG_SIZES.length - 1];
-  return boards.map((b) => ({ ...b, conductor: `${awgName(n)} copper`, dropPct: dropPct(b.loadKw, b.feedM, awgMm2(n)) }));
+  const n = AWG_SIZES.find((k) => boards.every((b) => dropPct(kw(b), b.feedM, awgMm2(k)) < 3)) ?? AWG_SIZES[AWG_SIZES.length - 1];
+  return boards.map((b) => ({ ...b, conductor: `${awgName(n)} copper`, dropPct: dropPct(kw(b), b.feedM, awgMm2(n)) }));
 }
 
 /** Each canopy's vacuum main, in the 30-post build. */

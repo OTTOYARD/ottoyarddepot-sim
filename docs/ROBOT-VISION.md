@@ -97,7 +97,8 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     side at 8 or 9 (`canopyGuard.test.ts`). It is the same certified device as the riser's, on the cabinet it is wired
     to, so no new kind of sensor. Chase allowed a sensor that is not a camera where it is needed (2026-11-22). A robot
     arm working where no sensor can see a person is that case. **The count is his to reverse:** 30 riser + 24
-    cabinet-back + 6 row-end = 60 laser scanners, against the 36 approved on 2026-11-22.
+    cabinet-back + 6 row-end = 60 laser scanners, against the 36 approved on 2026-11-22. **Chase kept all 60 on
+    2026-12-01 (1:41 PM CT):** *"Keep the 60 scanners, keep building."*
   - **A safety controller in each canopy's board** holds one field for each side of each car, 60 at the 30-post build
     (`canopyGuard.canopySafetyFields`). A person in a charger-side field stops that car's charge arm and clean arm. A
     person in a far-side field stops that car's clean arm (the charge arm does not work there). 24 of the fields cross
@@ -109,8 +110,12 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     the scanner's 4.0 m field, so that wall cannot carry it. An east column's is 2.59 m from its wall, which could; all
     6 stand on posts so they are one design (Chase left the mounting to me on 2026-11-30).
   - **Approved by Chase, 2026-11-22** ("Everything else is fine"): the riser scanners and the 6 row-end scanners. The
-    24 cabinet-back scanners were added 2026-11-30, above. Built in the twin (site plan, 3D, 2D, the field map). Not yet
-    in the CAD: the cabinet-back part and its cable to `CHG-CSF`, and the canopy board's controller.
+    24 cabinet-back scanners were added 2026-11-30, above. Built in the twin (site plan, 3D, 2D, the field map) and in the
+    charge arm's CAD: the scanner on the charger's back wall at knee height, under the exhaust slots (`CHG-SCB`), and its
+    cable down the back wall, through the plinth, under the floor and up through the right gland plate to `CHG-CSF`
+    (`CHG-LSB`, in the cable schedule). The CAD hangs it 0.31 m off the cabinet's middle, beside the right wiring duct; the
+    twin measures it at the middle, and `canopyGuard.test.ts` holds the coverage both ways. Not drawn in any CAD: the
+    canopy board's controller and its links to each cabinet (the board is site equipment, `src/lib/siteCanopy.ts`).
 - **Add: the proof record.** At every latch: the pod's picture of the seated connector, the force trace of the mate and
   the latch confirmation, hashed into the charge's service record. No new hardware.
 
@@ -297,14 +302,44 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
 1. **OTTO-CLEAN ARM: the cabin vision pod and the presence radar. Built 2026-11-19** on the wand, not the wrist fork
    (section 2), with its 2 cables in the cable schedule and the whole CAD chain: build, clash (0), line ends (0 open),
    the twin's CAD tests, the yard and fleet clearance tests, and the robot facts and their copies to the two cockpits.
-   The stall's guard for the clean arm is built in the twin since 2026-11-30 (section 2): the canopy safety controller's
-   field map, the cabinet-back scanners and the row-end scanners. Not yet in the CAD.
+   The stall's guard for the clean arm is built since 2026-11-30 (section 2): the canopy safety controller's field map,
+   the cabinet-back scanners (in the twin and the CAD) and the row-end scanners (in the twin).
 2. **The guards, as Chase decided on 2026-11-22.** Built 2026-11-23: in each wash bay a safety radar at each mouth, 4
    emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
    (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
-   safety controller's field map (section 2). Not yet in the CAD.
-3. **The arrival inspection arch:** its place on the site plan (the inbound lane, before the gate queue), its model in
-   the yard and the twin's needs from its readings.
+   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD.
+3. **The arrival inspection arch. Built 2026-12-01** (Chase: "Keep the 60 scanners, keep building"). It stands over the
+   inbound lane inside the gate, not before the gate queue: outside the fence is the public road. Its place is where every
+   recorded car drives straight, between y 190 and 196, on the lane's drive line (`sitePlan.ARRIVAL_ARCH`): legs 3.83 m
+   apart, 3.21 m clear height. Its legs are in the structure set; on the recorded runs no moving car comes within 0.60 m
+   of them, and 84 cars pass through it within 0.2 degrees of north (`arrivalArch.replay.test.ts`); the motion audit reads
+   0 structure contacts on all 7 captures. Drawn in 3D (`ArrivalArch.tsx`) and on the 2D plan. **In the engine
+   (otto-q-core 0851, `arrival_arch`, on at the twin depot): the arch does the perimeter walkaround**, a machine's step of
+   about 30 seconds with no technician, still required. Checked on night demo run 0c665fe5: 102 walkarounds, all by the
+   arch, started a median 75 seconds after the car reached the gate. It found that a walkaround never left a service
+   record, whoever did it; 0852 adds it to the operation catalog. Not built: the tread, underbody and body readings as
+   measured needs (the twin still draws them at arrival).
+   **Kept by Chase on 2026-12-01**, for the record of each car's condition at the gate in a depot that serves several
+   owners. **Redrawn the same day as the bought machine it is:** a powder-coated shell with graphite inner faces, light
+   strips and camera windows, and its underbody unit and tire plates raised on the deck where every car drives straight
+   (they had been drawn under the deck, so no one saw them). **Not given screw-level CAD:** the arch is bought from a
+   maker, so its internals would be invented. What is ours is checked instead, in `arrivalArchCoverage.test.ts`: for all
+   6 fleet vehicles, 0.15 m off the lane's middle, both sides are seen from the sills to the roof, the whole roof, the
+   whole underbody, each tire on its plate, and 1.17 m or more of headroom under the beam. The cameras' field is an
+   assumption (the clean arm pod's 2.8 mm lens class); the front and back, seen at an angle as the car comes and goes,
+   are not computed.
+   **Its power and network run, measured the same day** (`siteArch.ts`, `siteArch.test.ts`). No maker's sheet for a full
+   arch was found, so an adjacent class stands in: a drive-through tire and body inspection system whose sheet (Form
+   QS07560-00, 08-25, read 2026-12-01) asks for 115 to 230 V, a 15 A minimum circuit, single phase, an isolated ground,
+   an Ethernet link, a pedestal for its electronics and 3 in. conduits to its road units. Its towers stand 3.20 to 3.96 m
+   apart; the arch's legs are 3.83 m apart. So the arch has a **pedestal** just south of its west leg, toward the gate
+   (0.48 x 0.60 x 1.58 m, ASSUMPTION), in the structure set, and moving cars keep 0.85 m from it on the recorded runs.
+   Its supply comes from **canopy C's board**, 18.9 m of route away, already on TX-AUX: a 3-phase, 480 V branch of
+   22.4 m, 3 x 14 AWG on a 15 A breaker, dropping 0.60 % at the full current of the pedestal's 6 kVA transformer (480 V
+   to 208Y/120 V, ASSUMPTION). Its load is the class's 15 A circuit at 208 V plus 1.0 kVA for its lights and the
+   pedestal's heater (4.12 kVA, ASSUMPTION). Board C's own feed stays 2 AWG with the arch added: 2.89 % against 2.70 %
+   before. Its network is a 22.4 m Cat 6A cable from board C's switch, well inside 90 m. Its road conduits: 1.18 m to
+   the underbody unit, 0.26 m on to the west tire plate, 0.91 m across to the east one.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**

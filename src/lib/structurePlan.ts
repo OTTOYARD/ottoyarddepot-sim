@@ -24,7 +24,7 @@
  * rear-apron exit side). Bays are pull-through: in the south door, out the north.
  */
 import {
-  BUILDING, WASH, CANOPIES, LOT, PARK_RUNS, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y, BESS_YARD, TX_YARD,
+  ARRIVAL_ARCH, arrivalArchPedestal, BUILDING, WASH, CANOPIES, LOT, PARK_RUNS, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y, BESS_YARD, TX_YARD,
   canopyPlants, generateStallsV2, type CanopyDef, type ParkRun,
 } from './sitePlan';
 import { CAR_LENGTH, CAR_WIDTH } from '@/engine/motion/traffic';
@@ -741,6 +741,19 @@ export function canopyPlantSolids(): { kind: string; r: Rect }[] {
   ]);
 }
 
+/** The arrival inspection arch's 2 legs (sitePlan.ARRIVAL_ARCH) and its pedestal (sitePlan.arrivalArchPedestal). Its
+ *  units in the road are flush, so not solids. */
+export function arrivalArchSolids(): { kind: string; r: Rect }[] {
+  const a = ARRIVAL_ARCH;
+  const y0 = a.cy - a.depth / 2, y1 = a.cy + a.depth / 2;
+  const p = arrivalArchPedestal();
+  return [
+    { kind: 'arrival-arch-leg-west', r: { x0: a.cx - a.clear / 2 - a.leg, x1: a.cx - a.clear / 2, y0, y1 } },
+    { kind: 'arrival-arch-leg-east', r: { x0: a.cx + a.clear / 2, x1: a.cx + a.clear / 2 + a.leg, y0, y1 } },
+    { kind: 'arrival-arch-pedestal', r: { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 } },
+  ];
+}
+
 export interface Solid { kind: string; r: Rect; box: OBox }
 
 const solid = (kind: string, r: Rect): Solid => ({ kind, r, box: boxOf(r) });
@@ -773,6 +786,8 @@ export function allStructureSolids(): Solid[] {
     ...hallWallSolids().map((k) => solid(k.kind, k.r)),
     // Each fast-charger column's row-end scanner post, inside its hall (2026-11-30).
     ...rowEndScannerSolids().map((k) => solid(k.kind, k.r)),
+    // The arrival inspection arch's legs, over the inbound lane, and its pedestal (2026-12-01).
+    ...arrivalArchSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

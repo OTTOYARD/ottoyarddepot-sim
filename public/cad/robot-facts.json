@@ -124,6 +124,7 @@
    ],
    "safety": [
     "A safety laser scanner on the riser watches the stall at knee height. A person in its field stops the arm.",
+    "A second scanner on the charger's back watches the next car's far side, where only its clean arm works. A person in its field stops that clean arm.",
     "An emergency stop on the riser cuts motor power (safe torque off).",
     "OTTO-Q does not move a car while an arm is connected to it.",
     "When a charger has a fault, the arm lets the car go at once. OTTO-Q sends the car to another charger."

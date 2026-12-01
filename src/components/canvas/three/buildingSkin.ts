@@ -167,6 +167,28 @@ export function hallCurtain() {
   return mat('hallCurtain', () => doorSlats().clone());
 }
 
+/** The arrival arch's shell: smooth light-grey powder coat (a bought machine's finish, not structural steel). */
+export function archShell() {
+  return mat('archShell', () => new THREE.MeshStandardMaterial({ color: '#d5d9de', roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8 }));
+}
+
+/** The arrival arch's inner faces: matte graphite, so its light strips and camera windows read. */
+export function archInner() {
+  return mat('archInner', () => new THREE.MeshStandardMaterial({ color: '#2a2f37', roughness: 0.7, metalness: 0.2 }));
+}
+
+/** Aluminium tread plate: the drive-over units in the road. */
+export function treadPlate() {
+  return mat('treadPlate', () => new THREE.MeshStandardMaterial({
+    map: tex('treadPlate', 64, 64, (g, w, h) => {
+      g.fillStyle = '#9ba2aa'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let y = 4; y < h; y += 16) for (let x = (y / 16) % 2 ? 12 : 4; x < w; x += 16) g.fillRect(x, y, 6, 2);
+    }, [1 / 0.6, 1 / 0.6]),
+    color: '#ffffff', roughness: 0.35, metalness: 0.8, envMapIntensity: 0.9,
+  }));
+}
+
 /** Rolled-up door curtain: horizontal aluminium slats. */
 export function doorSlats() {
   return mat('doorSlats', () => new THREE.MeshStandardMaterial({

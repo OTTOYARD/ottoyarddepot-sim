@@ -20,22 +20,22 @@
     "cables": "charge_arm.cables.csv"
    },
    "cables": {
-    "lines": 43,
-    "routeM": 173.5,
-    "orderM": 187.0
+    "lines": 44,
+    "routeM": 175.2,
+    "orderM": 188.9
    },
    "bytes": {
-    "glb": 9193924,
-    "stepZip": 9290978,
-    "step": 48632433,
+    "glb": 9249204,
+    "stepZip": 9309265,
+    "step": 48745612,
     "depot": 867340,
     "near": 6411148
    },
    "mesh": {
-    "vertices": 380123,
-    "triangles": 434167,
-    "meshes": 340,
-    "nodes": 1208
+    "vertices": 382395,
+    "triangles": 437035,
+    "meshes": 342,
+    "nodes": 1210
    },
    "depotMesh": {
     "vertices": 34067,
@@ -52,18 +52,18 @@
    },
    "nearSha256": "9a0fe384dcc3ec42",
    "totals": {
-    "parts": 1231,
-    "uniqueParts": 339,
+    "parts": 1233,
+    "uniqueParts": 341,
     "fasteners": 720,
-    "massKg": 1592.65,
-    "boughtLines": 220,
+    "massKg": 1593.38,
+    "boughtLines": 222,
     "madeLines": 119,
     "referenceLines": 5
    },
-   "glbSha256": "fe8f81e7df6f3752",
+   "glbSha256": "5d92e71fae0e0143",
    "stepCheck": {
-    "namedParts": 1247,
-    "solids": 1937,
+    "namedParts": 1249,
+    "solids": 1939,
     "invalid": 0
    },
    "subsystems": [

@@ -1,8 +1,8 @@
 {
  "robot": "charge_arm",
- "glbSha256": "fe8f81e7df6f3752",
+ "glbSha256": "5d92e71fae0e0143",
  "heldWithinMm": 1.0,
- "lines": 30,
+ "lines": 31,
  "openEnds": [],
- "seconds": 124.9
+ "seconds": 132.4
 }
