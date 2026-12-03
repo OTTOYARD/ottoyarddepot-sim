@@ -1,0 +1,285 @@
+# OTTO-TIRE v2: two robot arms and a wheel wall (design proposal)
+
+**Status: a proposal for Chase to decide, 2026-12-03. Nothing is built.** No CAD, twin code, engine rule or website image
+has changed. `docs/OTTO-TIRE.md` still describes the machine the twin draws today (v1).
+
+Chase, 2026-12-03: *"when tires are taken off of the vehicle, there's no way to return them to a rack. There's also no
+rack or storage with tires on them for robotic arms to select tires and then place them on the vehicle ... This is
+leading me to think that we need actual arms instead of a full apparatus or arch of some sort. They still need to be
+raised off the ground, and then bolts removed, tire removed, placed on a used rack, new tires put on, and then bolts
+secured back on, and then vehicle lifted back to the ground. ... We will also need to have tires stored for both used
+tires that have been removed and new tires waiting to be placed on the vehicle."*
+
+![Plan of one service bay](otto-tire-v2/plan.png)
+
+![Section at a front axle](otto-tire-v2/section.png)
+
+Both drawings are to scale and come from `cad/studies/tire_cell_v2.py`, which also prints every number in section 4.
+
+## 1. What is wrong with v1
+
+Read from `docs/OTTO-TIRE.md`, `tireSpec.ts` and the yard's screenshots (`docs/pr-shots/otto-tire`):
+
+1. **No wheel is ever drawn off the car.** v1's own open-items list says so: "no wheel is drawn on a head or in a rack
+   yet". The program does carry old wheels to a rack and new ones back, but the viewer sees empty frames and a head
+   that moves with nothing in it.
+2. **The storage is 4 floor cradles a side: 2 NEW and 2 OLD.** That is one car's set. A second replacement the same
+   day needs a person in the bay first. The cradles do not read as storage.
+3. **The portal is a large machine for a small job.** A 7.1 m beam on 2 floor rails (8,059 kg of machine in the parts
+   list) carries 2 heads that each need 4 more axes (trolley, slew, Z, tilt). The head has one camber axis, so it cannot
+   match a wheel that stands steered or toed.
+4. **Every nut is tightened to full torque with the car in the air.** Tesla's Model Y service manual lowers the car first
+   and then tightens the nuts to 175 N m (source 4). A portal's head cannot follow the wheel down without a longer Z axis.
+
+## 2. The decision
+
+**Yes to arms. One six-axis industrial arm each side of the car, on a track set in the floor, with v1's wheel head
+hanging from its wrist, and a wall of stored wheels behind each arm.** The in-ground lift stays as built.
+
+| | v1 (today) | v2 (proposed) |
+|---|---|---|
+| Carrier | portal on 2 floor rails, 2 trolleys, 2 slews, 2 Z axes, 2 tilts | 2 six-axis arms (210 kg, 2.65 m class), each on a 7th-axis track in the floor |
+| Head | 5 nutrunners, 2 grip rollers, cover cups, 2 cameras | the same head, plus a top finger, a force sensor and a tyre-valve radio reader |
+| Storage | 4 floor cradles a side (2 NEW, 2 OLD) | a wheel wall a side: 7 columns x 2 tiers = 14 cells, 28 a bay |
+| Wheel's angle | camber only (±6 degrees) | any: the arm matches camber, toe and steer from the cameras' reading |
+| Final torque | in the air | seat torque in the air, final torque with the car on the floor |
+| Lift | in-ground twin post | unchanged |
+| Floor beside the car | clear (portal parks at the exit end) | track covers flush with the floor; arms park at the exit end for a technician's work |
+
+Why bought arms and not our own: the head and the heaviest wheel are 158 kg at the wrist. An arm of that class is a
+mature bought product (1,090 kg, ±0.05 mm class repeatability, safety-rated position and speed monitoring), and a wheel
+head on an industrial arm is how car plants have fitted wheels for decades (source 3) and how the one company doing
+this in tire shops does it (source 2). We design the head, the wheel wall, the tool station, the track's pit, the cell
+and its electrical design to the last screw. The arm and the track are drawn as the bought machines they are, with their
+true joints, limits and interfaces, as the arrival arch is.
+
+The v1 study rejected "2 arms on floor tracks" for 2 reasons. Both were true of the arm it studied and are not true
+here. (a) *A wheel and its head are past what the OTTO-CHARGE ARM's arm carries*: true, so v2 uses a 210 kg arm.
+(b) *The turn between the car and the racks swept 1.3 to 1.5 m and did not fit 4.21 m*: a six-axis arm does not turn its
+tool round a fixed mast. It folds, and its base's rear swing is 0.80 m (class figure). Section 4 measures the fit.
+
+## 3. The cell, part by part
+
+Frame: v1's (origin at the lift mark on the floor, +X west, +Y up, +Z north, metres). Every bought part's dimension is
+a CLASS dimension, an ASSUMPTION until its maker's drawing sets it.
+
+### 3.1 The lift (kept)
+
+The in-ground twin-post lift, its power unit, its pads, load cells, cameras and locks, as in `docs/OTTO-TIRE.md`. Service
+rise 0.50 m. One addition to its sequence: after the wheels are on, it lowers the car to the floor and **keeps its pads
+touching the sills, unloaded**, while the arms do the final torque. Then the arms clear and the pads go home.
+
+### 3.2 The arms
+
+- **One each side**, a six-axis arm of the 210 kg payload, 2.65 m reach class (source 1: 210 kg, 2,655 mm, 1,090 kg;
+  wrist moments 1,360 / 1,360 / 735 N m). Its base stands on the track's carriage. J2 is 0.79 m above the floor.
+- **The head hangs under the flange**, as v1's hangs under its tilt axis. The flange's axis is vertical, 0.40 m behind
+  the held wheel's outer face and 0.405 m above the spindles' axis. So the head's own weight makes no bending moment at
+  the wrist, J6 turns the head about the vertical (toe and steer), and J4 and J5 set camber.
+- **A 6-axis force and torque sensor** between the flange and the head. The arm puts a wheel onto its hub by force
+  control: it finds the hub's pilot and the studs by feel inside the cameras' reading, and stops on any force it did not
+  expect. This is what makes a 0.1 mm class fit possible with a car that stands where it stopped.
+- **The nutrunner drives** (5 a head) ride on the arm's forearm casing. The head's lines run in the arm's dress pack.
+- **Each arm's controller** stands against the north wall. Safety-rated monitoring limits each arm to its own side of
+  the bay, out of the car's body, under 2.9 m, and to a low speed within 0.5 m of the car.
+
+### 3.3 The tracks
+
+- A bought 7th-axis floor track each side, **set in a pit 0.32 m deep so its covers are flush with the floor**. The
+  carriage's deck is 0.12 m above the floor. Rack and pinion, 1.5 m/s class (ASSUMPTION), ±0.02 mm class (source 5).
+- **Centreline 2.70 m from the drive line.** Working travel −3.57 to +3.57 m. Park at +4.82 m (the exit end). Bed
+  about 10.1 m long.
+- Telescopic steel covers close the pit both sides of the carriage. A person walks on them. A car never crosses them.
+- Each track's energy chain lies in the pit. The floor chain, the 2 rails and the trough of v1 go.
+
+### 3.4 The wheel head (v1's, changed in 5 places)
+
+Kept: the 5 nutrunner spindles on a scroll ring (pitch circle 100 to 130 mm), the cluster's ±40 degree turn to the
+nuts, the magnet sockets that keep each nut from hub to hub, the 2 powered grip rollers that hold the tyre below its
+centre and turn the wheel to the studs, the grip carriage's slide, the 4 cover cups, the 3D camera, the axis camera and
+the light ring.
+
+Changed:
+1. **The tilt actuator goes.** The arm sets camber. A flange adapter and the force sensor take its place.
+2. **A top finger.** A servo finger swings down onto the tread at the top of the tyre once the wheel is 0.15 m off the
+   hub and clear of the wheel arch. With the 2 rollers it is a 3-point hold. The arm may move fast only with the finger
+   closed and its force read. v1 held a wheel by its weight on 2 rollers, which is right for a mast that never tilts and
+   wrong for an arm.
+3. **A tyre-valve radio reader** (a low-frequency trigger and a 315 / 433 MHz receiver). It reads each wheel's pressure
+   sensor: its id and its pressure. A new wheel that is not at the car's pressure is not fitted.
+4. **A brake camera view.** With the wheel off, the 3D camera photographs the brake disc and pads and measures the pad's
+   thickness. It costs 2 s a wheel and gives OTTO-Q a measured brake wear, which today it estimates.
+5. **Seat torque and final torque are 2 programs** (section 5).
+
+Class mass 118 kg (v1's 110 kg, less the tilt actuator, plus the finger, the sensor and the adapter).
+
+### 3.5 The wheel wall (new)
+
+One on each side wall, centred on the lift mark, 6.44 m long, 0.40 m deep, 1.95 m high.
+
+- **7 columns x 2 tiers = 14 cells a side, 28 a bay.** Column pitch 0.92 m. A wheel stands upright with its outer face
+  to the bay, as it will stand on the car. The widest tyre's outer face is 3.81 m from the drive line.
+- **Each cell**: 2 cradle bars at 30 degrees each side of the tyre's lowest point (the head's rollers close at 60
+  degrees, between and outside them), a rubber back stop, a 3 degree lean to the wall, a sensor that sees a wheel, and a
+  light bar on its front edge. Blue is a new wheel, amber a used one, white empty, red held for a person.
+- **Tier 1 (tyres 0.08 m off the floor) is the people's tier.** A person rolls a new wheel up a 0.08 m ramp into any
+  white cell and rolls a used wheel out of any amber cell. Nobody lifts a wheel.
+- **Tier 2 (tyres from 0.93 m) is the arm's tier.** Between cars the arm reads each wheel a person brought (the tyre's
+  size and date code from its sidewall, the pressure sensor's id and pressure, the rim's face for damage, the tread's
+  depth), and moves it up. It moves used wheels down. So the wall holds up to 14 new wheels a side with every used wheel
+  at floor level, and the arm, not a person, knows which wheel is where.
+- **One cell a side is the rotation's park**: the front wheel waits there while the rear wheel moves forward.
+- **Every wheel has a record**: owner, car model, position, tyre, date code, sensor id, tread, pressure, the cell it
+  stands in. A wheel belongs to its car's owner (otto-q-core rule 14). The arm fits a wheel only to a car of that owner
+  and model.
+- **A third tier was studied and is not taken.** The arm reaches it nearly straight up with its full load, 0.08 m
+  inside its working band (section 4). More storage is a longer wall or a wheel room, not a higher one.
+
+### 3.6 The tool station (new, replaces the socket rack and the cover nests)
+
+A stand at the south end of each wall: the 2 socket rings of v1's socket rack (the 21 mm set's home and the 17 mm set),
+2 cover nests (a rotation has 2 covers off at once on a side, v1's one nest forced an extra cover move), a torque
+check post (a calibrated transducer the head runs each spindle against once a day), and a tray for a nut the head
+rejects.
+
+### 3.7 Cabinets and services
+
+The bay cabinet and the lift's power unit stay on the north wall. The 2 arm controllers stand beside them. The portal
+cabinet goes. The bay's 480 V feed from TX-AUX, its 6 AWG conductors and its 50 A breaker are expected to stay: 2 arms
+of this class draw about 2.5 kVA each on average (class figure, ASSUMPTION), less than the portal's drives. The load
+calculation, the one-line, the cable schedule and the conduit fills are redone from the chosen parts in the CAD stage.
+
+## 4. Does it fit: the measured study
+
+`python3 cad/studies/tire_cell_v2.py`, run 2026-12-03, on the bay as the site plan builds it (the narrower half-bay,
+4.211 m from the drive line to the wall) and all 6 fleet cars.
+
+| Check | Result |
+|---|---|
+| Each arm reaches both its wheels on every fleet car, on the lift | yes, standing square to the wheel (carriage within 0.02 m of the axle), wrist 1.20 to 1.30 m from J2 |
+| The same wheels with the car on the floor (final torque) | yes, 1.03 to 1.14 m |
+| Every one of the 14 wall cells | yes, from 0.37 to 1.09 m along the track, turned to the wall |
+| Worst margin inside the arm's working band (0.90 to 2.14 m), over all 38 targets | 0.60 m |
+| The arm's rear swing to the stored wheels, anywhere on the track | 0.31 m clear |
+| Walkway between the widest car and the track's edge | 1.15 m |
+| A car driving through, to the parked arm's base | 1.25 m each side of a 2.00 m car |
+| Load at the wrist | 158 kg of 210 kg (75 %) |
+| Bending moment at the wrist, heaviest wheel, with one spindle at 175 N m | 383 N m of 1,360 N m (28 %) |
+| A third tier | 0.08 m margin: not taken |
+
+The track could lie anywhere from 2.50 to 2.95 m from the drive line. 2.70 m splits the rear swing's clearance and the
+walkway.
+
+**What this study does not show.** It is a reach study on the wrist's centre, not a clash check. It does not test the
+arm's elbow and forearm against the car's body, mirrors and open wheel arches, the head against each model's arch with
+the top finger, the joint limits along each move, or the arm's rated inertia with a 40 kg wheel 0.53 m off the wrist's
+axis. Those are the CAD stage's clash check and the chosen arm's load diagram. The base's rear swing (0.80 m) and the
+wheel's mass (40 kg) are class figures.
+
+## 5. The program
+
+Per-model, made by rule from the car's facts, as v1's is (`tireProgram.ts`, `WHEEL_FACTS`).
+
+**Before the car is lifted.** OTTO-Q has told the bay the car's model, owner, job and each wheel's sensor id. The car
+must report: parked, steering straight and held, and its jack mode on if it has air suspension (source 4; the Lucid
+Gravity's is ASSUMED to need it). The bay refuses a car that has not.
+
+**Replacement, each side at once, front wheel then rear:**
+
+1. The lift's pads find the lift points and raise the car 0.50 m onto the locks.
+2. The arm comes abeam the wheel. The 3D camera reads the wheel's centre, its axis (camber, toe, steer), the nuts and
+   their depth. The arm squares the head to that axis.
+3. Cover off (cups), to a nest at the tool station on the way to the wall.
+4. Rollers close on the tyre. Sockets onto the nuts. Each nut is broken loose in turn, then all 5 run off into their
+   sockets. Each spindle records torque and angle.
+5. The wheel comes straight off along its own axis. At 0.15 m the top finger closes. The camera photographs the hub's
+   face, the studs and the brake.
+6. The arm folds, the carriage runs, and the arm sets the used wheel in a tier-1 cell. The cell's light turns amber.
+7. It takes the new wheel for that position from tier 2, checks its sensor id and pressure, and returns.
+8. The camera finds the studs. The rollers turn the wheel to them. The arm seats the wheel on the hub's pilot by force
+   control. The finger opens as the bore reaches the pilot.
+9. All 5 nuts run down, then each is tightened in star order to the **seat torque** (50 % of the car's torque,
+   ASSUMPTION) against the rollers' hold on the tyre.
+10. After both axles: the lift lowers the car onto its wheels. Each arm goes to each of its wheels again, sockets only,
+    and tightens each nut in star order to the **final torque**, then checks each by angle. Covers on.
+11. The arms fold and park. The pads go home. The bay tells OTTO-Q the 4 new sensor ids, each nut's torque record, the
+    old tyres' tread and the brake readings. The car may leave.
+
+**Rotation** is the same with no trip to tier 2: the front wheel waits in the park cell, the rear wheel goes to the
+front hub, the parked wheel goes to the rear hub. Each wheel keeps its own cover. The bay reports each sensor id's new
+position.
+
+**Time.** Estimated 6 to 7 minutes for 4 wheels (ASSUMPTION: about 100 s a wheel, 2 arms at once, 55 s of lift, 40 s
+of final torque). It is inside OTTO-Q's 12-minute seat. The real figure is the program's, once it is written and
+played.
+
+## 6. Safety
+
+- The bay is a robot cell to ISO 10218-2 with safety functions at PL d, category 3, as v1: 2 floor scanners, the 2 door
+  interlocks, emergency stops at each door, each wall and the cabinet.
+- A person in the bay stops both arms and both tracks (safe torque off, brakes on). A held wheel stays held: the
+  rollers' screw and the finger's gear are self-locking with no power.
+- Each arm's safety-rated position monitoring is the second barrier: it cannot enter the car's body, cross the drive
+  line, or pass the wall's plane, whatever its program says.
+- **Load mode**: both arms parked at the exit end and held by their safe stop, the tracks locked. Only then do the
+  tier-1 lights invite a person to bring or take wheels. A technician's work on a lifted car uses the same mode.
+- The lift's rules stand: the arms start only with all 4 locks in and the 4 pad loads agreeing with the car's weight.
+- A wheel is never released unless the cell's sensor or the hub's seat force confirms where it is.
+
+## 7. What gets rebuilt, in order
+
+Nothing below starts until the questions in section 8 are answered.
+
+1. **Spec** (`src/lib/ottoTire`): `tireSpec.ts` (arms, tracks, wall, tool station; the portal, trolley, slew, Z, tilt,
+   racks and nests go), a new arm kinematics and IK module, `tireProgram.ts` (the program in section 5, with seat and
+   final torque), `tireSession.ts`, `tireGate.ts`, `structurePlan.tireBaySolids`, `siteService.ts`.
+2. **CAD** (`cad/otto_cad/robots/tire_bay.py`): the arms and tracks as bought machines with true joints, the head's 5
+   changes, the wheel wall and tool station to the last screw, the pits and covers, the wheels themselves as parts (in
+   cells, on heads), the dress packs, the cable schedule, conduit fills, the one-line.
+3. **Checks**: `cadSpec` and `cadPoses` rewritten, `cad/build.py tire_bay`, `cad/clash.py tire_bay --baseline` at every
+   step of both jobs for all 6 cars, `cad/line_ends.py`, and the twin's tests (`cad`, `cadYard`, `cadDetail`,
+   `cadFlex`, `cadCables`, `cadEnds`, `tireProgram`, `tireSession`, `tireGate`, `structurePlan`, `siteService`).
+4. **The yard and the plan**: wheels drawn in the wall with their lights, on the heads, off the car's hubs. The 2D plan
+   draws the arms, tracks and walls. A demo run shows a rotation and a replacement end to end.
+5. **Facts and cockpits**: `robot-facts.json` rewritten and copied to OTTO-PULSE and OrchestrAV. The Robotics tab's
+   cycle and steps.
+6. **Website** (`OTTOYARD-SITE`): a new `tire-whole.webp` from the new CAD, the OTTO-TIRE card's text and alt text, the
+   claims file's line and source.
+7. **Engine** (otto-q-core, small): the wall's stock as a fact OTTO-Q reads before it seats a replacement (a car is not
+   seated for a set the wall does not hold), and the bay's report (sensor ids, torque record, tread, brake reading) on
+   the service's record. Each is its own migration, after the machine is drawn.
+
+## 8. Questions for Chase
+
+1. **Whole wheels, or tyres on rims?** This design swaps whole wheels (a tyre already fitted and balanced on a rim), as
+   v1 did. So each owner needs spare rims at the depot, and used wheels leave for a tire shop that fits new tyres and
+   returns them. The other way is a tire-changing and balancing machine at the depot, which is a second machine and a
+   second design. I recommend whole wheels now and the tire room as its own later project.
+2. **28 cells a bay** (up to 14 new wheels a side with the used ones at floor level, so 3 cars' sets ready with room to
+   spare). Enough for now? More means a longer wall or a wheel room beside the bays.
+3. **Tracks in the floor** (a 0.32 m pit each side, flush covers) or on the floor (no pit, a 0.35 m step each side of
+   the car)? I recommend in the floor: the lift is already in the ground, and a technician walks to the car on a flat
+   floor.
+4. **Bought arms drawn as bought machines** (our own head, wall, station and cell to the last screw)? Or do you want the
+   arm itself designed to the last screw, as the charge arm is? I recommend bought: an arm of this size is not where our
+   design effort is worth most.
+
+## 9. Assumptions
+
+- Every arm and track dimension, mass, moment and speed is a class figure until a maker's drawing replaces it.
+- The heaviest wheel is 40 kg. A Model Y 19 in wheel is about 13.4 kg bare (source 6); the fleet's largest wheels are
+  not sourced.
+- The seat torque (50 %), each step's time, and the arms' average draw.
+- Each car reports "parked, steering held, jack mode" to OTTO-Q before the lift moves. No such report exists in the
+  twin's vehicle facts yet.
+- Final torque on the floor is read from Tesla's manual for the Model Y. Each other model's order comes from its
+  maker's service data, as its wheel facts do.
+
+## 10. Sources (read through a web search on 2026-12-03)
+
+1. A 210 kg, 2,655 mm six-axis arm, 1,090 kg, wrist moments: [FANUC America, R-2000iC/210F](https://www.fanucamerica.com/products/robot/r-2000ic-210f). Other listings give 1,370 kg for the same arm ([robots.com](https://www.robots.com/robots/fanuc-r-2000ic-210f)): the maker's drawing settles it.
+2. Robot arms with 3D vision that take wheels off a parked car in tire shops, 4 tyres in under 25 minutes with the tyre fitted on a separate changer by a person: [Photonics, vision-guided robot changes tires](https://www.photonics.com/Articles/Vision-Guided_Robot_Efficiently_Changes_Tires/a69007), [Fox News](https://www.foxnews.com/auto/ai-powered-robotire-change-tires-twice-fast-human).
+3. A robot head that grips the tyre and carries the nutrunners, finds the hub and phases the wheel to the studs, in car assembly: [US 4,942,659](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4942659), [US 4,909,105](https://patents.google.com/patent/US4909105), [US 5,277,085](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5277085).
+4. Model Y: the car is lowered, then the nuts are tightened to 175 N m in a star pattern; jack mode before lifting a car with air suspension; pressure sensor ids relearned after a swap: [Tesla Model Y service manual](https://service.tesla.com/docs/ModelY/ServiceManual/en-us/GUID-0B862D15-7178-4435-AEF2-0B40B8BEE686.html), [Model S, wheel assembly](https://service.tesla.com/docs/ModelS/ServiceManual/Palladium/en-us/GUID-3D4D2E8A-C929-4933-9E63-E72DAF9F5418.html), [Model Y 2025, pressure sensors](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-DA8D48A7-B174-4658-9FD6-B98E10E1949F.html).
+5. A floor track for robots, ±0.02 mm: [Güdel TrackMotion Floor](https://www.gudel.com/products/linear-tracks-for-robots/tmf). Its rating for this arm is not confirmed.
+6. A Model Y 19 in wheel, 29.6 lb bare: [Tesla Motors Club listing](https://teslamotorsclub.com/tmc/threads/19-tesla-gemini-wheels-for-sale.244894/). 38 to 39 lb in two guides, which may include nothing more: unsettled.
