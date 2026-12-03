@@ -25,8 +25,8 @@ Read from `docs/OTTO-TIRE.md`, `tireSpec.ts` and the yard's screenshots (`docs/p
    that moves with nothing in it.
 2. **The storage is 4 floor cradles a side: 2 NEW and 2 OLD.** That is one car's set. A second replacement the same
    day needs a person in the bay first. The cradles do not read as storage.
-3. **The portal is a large machine for a small job.** A 7.1 m beam on 2 floor rails (8,059 kg of machine in the parts
-   list) carries 2 heads that each need 4 more axes (trolley, slew, Z, tilt). The head has one camber axis, so it cannot
+3. **The portal is a large machine for a small job.** A 7.1 m beam on 2 floor rails
+   carries 2 heads that each need 4 more axes (trolley, slew, Z, tilt). The head has one camber axis, so it cannot
    match a wheel that stands steered or toed.
 4. **Every nut is tightened to full torque with the car in the air.** Tesla's Model Y service manual lowers the car first
    and then tightens the nuts to 175 N m (source 4). A portal's head cannot follow the wheel down without a longer Z axis.
@@ -47,7 +47,7 @@ hanging from its wrist, and a wall of stored wheels behind each arm.** The in-gr
 | Floor beside the car | clear (portal parks at the exit end) | track covers flush with the floor; arms park at the exit end for a technician's work |
 
 Why bought arms and not our own: the head and the heaviest wheel are 158 kg at the wrist. An arm of that class is a
-mature bought product (1,090 kg, ±0.05 mm class repeatability, safety-rated position and speed monitoring), and a wheel
+mature bought product (1,090 kg, with safety-rated position and speed monitoring), and a wheel
 head on an industrial arm is how car plants have fitted wheels for decades (source 3) and how the one company doing
 this in tire shops does it (source 2). We design the head, the wheel wall, the tool station, the track's pit, the cell
 and its electrical design to the last screw. The arm and the track are drawn as the bought machines they are, with their
@@ -88,7 +88,7 @@ touching the sills, unloaded**, while the arms do the final torque. Then the arm
 - A bought 7th-axis floor track each side, **set in a pit 0.32 m deep so its covers are flush with the floor**. The
   carriage's deck is 0.12 m above the floor. Rack and pinion, 1.5 m/s class (ASSUMPTION), ±0.02 mm class (source 5).
 - **Centreline 2.70 m from the drive line.** Working travel −3.57 to +3.57 m. Park at +4.82 m (the exit end). Bed
-  about 10.1 m long.
+  about 9.9 m long.
 - Telescopic steel covers close the pit both sides of the carriage. A person walks on them. A car never crosses them.
 - Each track's energy chain lies in the pit. The floor chain, the 2 rails and the trough of v1 go.
 
@@ -126,9 +126,9 @@ One on each side wall, centred on the lift mark, 6.44 m long, 0.40 m deep, 1.95 
   white cell and rolls a used wheel out of any amber cell. Nobody lifts a wheel.
 - **Tier 2 (tyres from 0.93 m) is the arm's tier.** Between cars the arm reads each wheel a person brought (the tyre's
   size and date code from its sidewall, the pressure sensor's id and pressure, the rim's face for damage, the tread's
-  depth), and moves it up. It moves used wheels down. So the wall holds up to 14 new wheels a side with every used wheel
-  at floor level, and the arm, not a person, knows which wheel is where.
-- **One cell a side is the rotation's park**: the front wheel waits there while the rear wheel moves forward.
+  depth), and moves it up. It moves used wheels down. So a wall holds 6 new wheels up high (7 cells less the park
+  cell) with used wheels and wheels just brought at floor level, and the arm, not a person, knows which wheel is where.
+- **One tier-2 cell a side is the rotation's park**: the front wheel waits there while the rear wheel moves forward.
 - **Every wheel has a record**: owner, car model, position, tyre, date code, sensor id, tread, pressure, the cell it
   stands in. A wheel belongs to its car's owner (otto-q-core rule 14). The arm fits a wheel only to a car of that owner
   and model.
@@ -255,8 +255,8 @@ Nothing below starts until the questions in section 8 are answered.
    v1 did. So each owner needs spare rims at the depot, and used wheels leave for a tire shop that fits new tyres and
    returns them. The other way is a tire-changing and balancing machine at the depot, which is a second machine and a
    second design. I recommend whole wheels now and the tire room as its own later project.
-2. **28 cells a bay** (up to 14 new wheels a side with the used ones at floor level, so 3 cars' sets ready with room to
-   spare). Enough for now? More means a longer wall or a wheel room beside the bays.
+2. **28 cells a bay** : 12 new wheels ready up high (3 cars' sets), 14 floor cells for used wheels and wheels just brought,
+   2 park cells. Enough for now? More means a longer wall or a wheel room beside the bays.
 3. **Tracks in the floor** (a 0.32 m pit each side, flush covers) or on the floor (no pit, a 0.35 m step each side of
    the car)? I recommend in the floor: the lift is already in the ground, and a technician walks to the car on a flat
    floor.
@@ -282,4 +282,4 @@ Nothing below starts until the questions in section 8 are answered.
 3. A robot head that grips the tyre and carries the nutrunners, finds the hub and phases the wheel to the studs, in car assembly: [US 4,942,659](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4942659), [US 4,909,105](https://patents.google.com/patent/US4909105), [US 5,277,085](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/5277085).
 4. Model Y: the car is lowered, then the nuts are tightened to 175 N m in a star pattern; jack mode before lifting a car with air suspension; pressure sensor ids relearned after a swap: [Tesla Model Y service manual](https://service.tesla.com/docs/ModelY/ServiceManual/en-us/GUID-0B862D15-7178-4435-AEF2-0B40B8BEE686.html), [Model S, wheel assembly](https://service.tesla.com/docs/ModelS/ServiceManual/Palladium/en-us/GUID-3D4D2E8A-C929-4933-9E63-E72DAF9F5418.html), [Model Y 2025, pressure sensors](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-DA8D48A7-B174-4658-9FD6-B98E10E1949F.html).
 5. A floor track for robots, ±0.02 mm: [Güdel TrackMotion Floor](https://www.gudel.com/products/linear-tracks-for-robots/tmf). Its rating for this arm is not confirmed.
-6. A Model Y 19 in wheel, 29.6 lb bare: [Tesla Motors Club listing](https://teslamotorsclub.com/tmc/threads/19-tesla-gemini-wheels-for-sale.244894/). 38 to 39 lb in two guides, which may include nothing more: unsettled.
+6. A Model Y 19 in wheel, 29.6 lb bare: [Tesla Motors Club listing](https://teslamotorsclub.com/tmc/threads/19-tesla-gemini-wheels-for-sale.244894/). Two guides give 38 to 39 lb for the same wheel: unsettled.
