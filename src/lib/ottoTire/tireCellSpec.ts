@@ -93,8 +93,10 @@ export const HANG = { back: -HEAD.tiltX, up: 0.405, sensorT: 0.045, hangerH: 0.1
  * THE TOP FINGER (new on the v2 head): a pad on a slide over the head's axis that comes down onto the tyre's tread at its
  * top. With the 2 rollers below the wheel's centre it holds the tyre at 3 points, so a wheel cannot tip out of the grip
  * while the arm carries it. `from`/`to`: the pad's face above the head's axis (TB_FING_*), open and at the smallest tyre.
+ * `padL`: the pad's length across the tread. It ends inside the narrowest fleet tyre's inner face (0.225 m wide), so the
+ * finger never reaches behind a tyre into the wheel arch (cadYard.test.ts; it was 0.20 and passed that face by 0.10 m).
  */
-export const FINGER = { to: 0.34, from: 0.43, padHalfW: 0.06, padL: 0.20 } as const;
+export const FINGER = { to: 0.34, from: 0.43, padHalfW: 0.06, padL: 0.09 } as const;
 /** The finger's position on a tyre of radius R (its pad on the tread). */
 export const fingerFor = (R: number): number => Math.min(FINGER.from, Math.max(FINGER.to, R));
 
@@ -161,4 +163,26 @@ export const CABINETS = {
   hpu: { x: 2.96, w: 0.46, d: 0.44, h: 1.15 },
   armW: { x: -3.05, w: 0.72, d: 0.56, h: 1.10 },
   armE: { x: -3.81, w: 0.72, d: 0.56, h: 1.10 },
+} as const;
+
+// ═════════════════════════════════════════════════════════════════════
+/**
+ * What the site plan needs that is not above: where each arm's head hangs at home, and the floor's small standing parts
+ * (structurePlan.tireBaySolids; robotics/cadYard.test.ts holds the CAD inside the plan's rectangles).
+ *   `armPark`: the parked arm's reach about its track's centreline, toward the drive line (`in`) and the wall (`out`),
+ *     and along the bay south and north of the park (the carriage, the base and the folded links).
+ *   `headPark`: the parked head's box: |X| from..to, and Z from..to. It hangs north of the arm, turned to the drive line.
+ *   `toolHalfZ`, `toolX0`: the tool station's extent each way from its middle, and its face toward the drive line.
+ *   `wallX0`, `wallHalfZ`: the wheel wall's face toward the drive line and its half length.
+ */
+export const PLAN = {
+  armPark: { in: 0.72, out: 0.46, south: 0.58, north: 0.60 },
+  headPark: { x0: 1.68, x1: 2.75, z0: 3.60, z1: 5.00 },
+  toolX0: 3.54, toolHalfZ: 0.86,
+  wallX0: 3.74, wallHalfZ: 3.30,
+  /** each wall's junction box on the floor, the 2 safety scanners' pedestals, the south emergency stop's post */
+  wallBox: { x: 4.00, z: 3.44, half: 0.07 },
+  scanners: [{ x: 3.95, z: -6.60 }, { x: -4.00, z: 6.15 }],
+  scannerHalf: 0.09,
+  estopPost: { x: 3.60, z: -6.50, half: 0.10 },
 } as const;

@@ -546,10 +546,10 @@
    },
    "bytes": {
     "glb": 4491576,
-    "stepZip": 3651886,
-    "step": 23591809,
-    "depot": 743772,
-    "near": 2094292
+    "stepZip": 3651766,
+    "step": 23591805,
+    "depot": 743776,
+    "near": 2094296
    },
    "mesh": {
     "vertices": 178186,
@@ -563,24 +563,24 @@
     "meshes": 113,
     "nodes": 756
    },
-   "depotSha256": "787ab2d624002e39",
+   "depotSha256": "390fd359f0314d9e",
    "nearMesh": {
     "vertices": 82500,
     "triangles": 85270,
     "meshes": 124,
     "nodes": 1166
    },
-   "nearSha256": "8b5e1828df166713",
+   "nearSha256": "0c868e0eb14d165d",
    "totals": {
     "parts": 1824,
     "uniqueParts": 188,
     "fasteners": 878,
-    "massKg": 15894.56,
+    "massKg": 15890.82,
     "boughtLines": 125,
     "madeLines": 63,
     "referenceLines": 3
    },
-   "glbSha256": "5ba6afe7e132a319",
+   "glbSha256": "4b9478235506e3f6",
    "stepCheck": {
     "namedParts": 1838,
     "solids": 1840,

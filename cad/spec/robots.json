@@ -801,7 +801,7 @@
       "to": 0.34,
       "from": 0.43,
       "padHalfW": 0.06,
-      "padL": 0.2
+      "padL": 0.09
     },
     "wall": {
       "cols": 7,
