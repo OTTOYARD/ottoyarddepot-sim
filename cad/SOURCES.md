@@ -235,3 +235,6 @@ list with what each was used for.
   the guide for their upper run over 8 m of travel (marked "to confirm" in the model); the force sensor under the flange
   (45 mm thick); the torque check sensors (300 N m, 0.5 % of reading) and their amplifier; the tyre pressure sensor
   reader; the heaviest wheel (40 kg) and the widest tyre the wall takes (0.30 m wide, 0.385 m radius).
+- ASSUMPTION, the bay's feed (`src/lib/siteService.ts`, set 2026-12-04): each arm controller's connected rating (8 kVA, for
+  6 joints and the track's drive) and each nutrunner's drive (1.0 kW). Both are class figures; the maker's data sheet for
+  the chosen arm and spindle replaces them, and the feed is then sized again.

@@ -1,10 +1,12 @@
 # OTTO-TIRE v2: two robot arms and a wheel wall (design proposal)
 
-**Status, 2026-12-03 (evening, CT): accepted, and the machine's CAD is built.** Chase, 2026-12-04 (UTC): *"Stage 1 then
-stage 2, go build the CAD"*. Stage 1 (2 arms, 2 wheel walls, 2 tool stations) is a full CAD model, `tire_cell`
-("OTTO-TIRE v2"), beside v1's `tire_bay`; stage 2's floor recess and duct are in it, covered. Section 12 says what is
-built, what changed from this proposal while building, and what is not built yet. **The yard still draws v1**, and so do
-the website image, the cockpits' facts and the engine. `docs/OTTO-TIRE.md` still describes v1.
+**Status, 2026-12-04 (2:55 PM CT): accepted, built, and the yard runs it.** Chase, 2026-12-04 (UTC): *"Stage 1 then
+stage 2, go build the CAD"*, then *"Go build the next phase: switch the yard to v2"*. Stage 1 (2 arms, 2 wheel walls,
+2 tool stations) is the CAD model `tire_cell`, and it is the one tire machine in the twin: the yard's 3D view, the 2D
+plan, the Robotics tab, the bay's feed and the cockpit facts all use it. The first machine's model (`tire_bay`) is
+retired. Section 12 says what is built, what changed from this proposal while building, and what is not built yet
+(wheels drawn in the yard, the website, the engine, stage 2's turn stand). `docs/OTTO-TIRE.md` still describes the
+first machine and is kept as its record.
 
 Chase, 2026-12-03: *"when tires are taken off of the vehicle, there's no way to return them to a rack. There's also no
 rack or storage with tires on them for robotic arms to select tires and then place them on the vehicle ... This is
@@ -201,7 +203,7 @@ Gravity's is ASSUMED to need it). The bay refuses a car that has not.
 7. It takes the new wheel for that position from tier 2, checks its sensor id and pressure, and returns.
 8. The camera finds the studs. The rollers turn the wheel to them. The arm seats the wheel on the hub's pilot by force
    control. The finger opens as the bore reaches the pilot.
-9. All 5 nuts run down, then each is tightened in star order to the **seat torque** (50 % of the car's torque,
+9. All 5 nuts run down, then each is tightened in star order to the **seat torque** (30 % of the car's torque,
    ASSUMPTION) against the rollers' hold on the tyre.
 10. After both axles: the lift lowers the car onto its wheels. Each arm goes to each of its wheels again, sockets only,
     and tightens each nut in star order to the **final torque**, then checks each by angle. Covers on.
@@ -272,7 +274,7 @@ Nothing below starts until the questions in section 8 are answered.
 - Every arm and track dimension, mass, moment and speed is a class figure until a maker's drawing replaces it.
 - The heaviest wheel is 40 kg. A Model Y 19 in wheel is about 13.4 kg bare (source 6); the fleet's largest wheels are
   not sourced.
-- The seat torque (50 %), each step's time, and the arms' average draw.
+- The seat torque (30 %), each step's time, and the arms' average draw.
 - Each car reports "parked, steering held, jack mode" to OTTO-Q before the lift moves. No such report exists in the
   twin's vehicle facts yet.
 - Final torque on the floor is read from Tesla's manual for the Model Y. Each other model's order comes from its
@@ -436,7 +438,7 @@ Each of these came out of drawing the parts and running the clash check at every
    4 mm. There is no top rail.
 4. **Final torque is in the air, not on the floor.** The head holds the wheel while it tightens, so the tightening
    torque goes round inside the head and the wheel and the hub does not turn. Section 2's table row and section 5's
-   "final torque with the car on the floor" are not what is built. The seat pass (50 %) and the full pass, both in a
+   "final torque with the car on the floor" are not what is built. The seat pass (30 %, `SEAT_SHARE`) and the full pass, both in a
    star order, are.
 5. **No brake-camera step.** The proposal's brake reading is not in the program.
 6. **A daily torque check.** A third ring on the tool station holds 5 torque sensors. Each spindle tightens against one
@@ -445,7 +447,9 @@ Each of these came out of drawing the parts and running the clash check at every
 8. **Tool station.** It stands at 4.40 m north. Its nests are 0.70 m each side of the socket post. The 3 rings are
    0.62 m apart (0.45, 1.07, 1.69 m), and the post stands beside the rings. The first layouts (0.37 to 0.42 m apart,
    post behind) put the head's top finger into the ring above and the head's grip into the ring below.
-9. **Top finger.** Open, its pad is 0.43 m over the head's axis; it closes to 0.34 m for the smallest tyre.
+9. **Top finger.** Open, its pad is 0.43 m over the head's axis; it closes to 0.34 m for the smallest tyre. The pad
+   is 0.09 m long (first drawn 0.20 m): at 0.20 m it reached 0.10 m past the inner face of the fleet's narrowest tyre,
+   into the car's wheel arch. The yard's fit check found it (section 12.5).
 10. **Both arm controllers stand east of the exit door**, the bay cabinet and the lift's power unit west of it.
 
 ### 12.3 What is drawn as a bought machine
@@ -455,13 +459,41 @@ bearings, the cable chains, the torque sensors, the force sensor and the scanner
 until a maker's drawing replaces it (`cad/SOURCES.md`, "OTTO-TIRE v2"). One is marked in the model itself: the cable
 chain's upper run on a 8 m travel needs a guide trough whose design is "to confirm".
 
-### 12.4 Not built yet (the next phase, in order)
+### 12.4 Not built yet (in order)
 
-1. **The yard.** The depot's 3D view and 2D plan still draw v1 in both service bays. Switching them, with wheels drawn
-   in the wall, on the heads and off the hubs, is next, and v1's model is retired in the same change.
-2. **The bay's feed.** `siteService.ts` and the feeder drawn into the model (TB-FEED) are still sized for v1's motors.
-   Two arms change the load, so the feed is re-sized with the yard switch.
-3. **Cockpit facts** (`robot-facts.json`, OTTO-PULSE, OrchestrAV) and **the website image and text** (`OTTOYARD-SITE`).
+1. **Wheels drawn in the yard.** The yard draws the machine and plays its program on the live session, but the wheel
+   walls show no stock, the head carries no wheel and the car keeps its wheels on. A yard car's wheels are part of its
+   body model, and the program gives no wheel positions, so this needs a wheel-position function and the wheels split
+   out of each car model.
+2. **A session that ends early.** The arms go home and the lift lowers in 12 s from any step. Every pose on the way is
+   inside each arm's reach (tested). That a wheel off the hub is put back first is not modeled.
+3. **The website image and text** (`OTTOYARD-SITE`) and the two cockpits' copy of the facts file.
 4. **The engine** (otto-q-core): the wall's stock as a fact OTTO-Q reads before it seats a replacement, and the bay's
    record on the service. The tire jobs' rules (rotation and worn-set replacement, `0842`) do not change.
 5. **Stage 2's turn stand** itself: only its recess, cover and duct are drawn.
+
+### 12.5 The yard switch (2026-12-04)
+
+| | |
+|---|---|
+| Live session | `src/lib/ottoTire/tireSession.ts` plays `tireCellProgram` on the car a service bay holds |
+| 3D | `TireBay.tsx`, `DepotScene3D.tsx` draw `tire_cell` in both service bays |
+| 2D plan | `src/components/canvas/TireCell2D.tsx`: tracks, arms (moving), wheel walls, tool stations, cabinets |
+| Plan solids | `structurePlan.tireBaySolids` from `tireCellSpec.PLAN` |
+| Fit checks | `cadYard.test.ts`: bay walls, drive-through, and the arm against the car at every wheel |
+| Feed | `siteService.ts` |
+| Machine key | `tire_cell` everywhere in the twin. A cockpit link with `robot=tire_bay` opens it. The cockpit facts file keeps the key `tire_bay` |
+
+**The fit of the arm at the car, measured for each of the 6 fleet cars at each wheel:** arm links 0.514 m clear of the
+body at the least; the wrist 0.070 m; the head 0.010 m inside the wheel arch's opening at the least. The rollers pass
+0.065 m behind the tyre's inner face below the rim (the limit in the test is 0.10 m; the first machine's rollers did
+the same).
+
+**The feed.** Loads: 2 arm controllers at 8 kVA each, 2 heads (0.9 kW of small drives and 5 nutrunners of 1.0 kW each,
+one head tightening at a time), the lift's power unit and the bay cabinet. Design current 47.5 A on a 60 A breaker,
+3 x 6 AWG copper, 73.0 m and 81.8 m to the two bays, voltage drop 2.01 % and 2.26 %, fault current 2.87 kA and 2.56 kA
+at the bay against a 10 kA rating. Each arm controller has a 30 A feeder in 10 AWG; each head a 15 A feeder in
+4G2.5 mm2. The 8 kVA and the nutrunner power are class figures (ASSUMPTION, `cad/SOURCES.md`).
+
+**CAD as built after the switch:** 1,824 parts; 381 poses with 0 clashes and 0 floating parts; 24 rigid lines with 0
+open ends.

@@ -1,5 +1,12 @@
 # OTTO-TIRE: the robotic wheel service in each service bay
 
+> **Replaced on 2026-12-04.** The machine below (a portal on floor rails with 2 wheel robots and 2 racks) was the first
+> design. Chase found it could not return a used wheel to a rack or take a new one from stock. The machine the twin
+> draws and runs now is 2 robot arms on floor tracks with a wheel wall each side: `docs/OTTO-TIRE-V2-DESIGN.md`. This
+> file is kept as the record of the first design. Its program and spec files (`tireProgram.ts`, `tireSpec.ts`,
+> `cad/otto_cad/robots/tire_bay.py`) remain because the new machine uses their wheel facts, lift and head parts. Its
+> CAD outputs (`public/cad/tire_bay.*`) are removed.
+
 Chase, 2026-11-17: "I think we need robotic arms for service bays. Maybe just drill and arms to get tire off and on and
 place tires or rack? Arms can probably be on rails again. Places old tires on one rack, grabs new tires from separate
 rack. Sliding back and forth. Need full CAD build out. Make sure to integrate a tool/head that accounts for screws/nuts
