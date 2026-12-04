@@ -92,7 +92,8 @@ the hall itself becomes the first guard, and the scanners watch only people alre
    already inside is not cut short: it completes its charge and then stays in the post until a technician frees the
    door, because a car cannot drive through a door that is down. So a stuck door does hold a finished car, for the
    repair time. That time is an assumption (30 minutes, R-24), and so is whether the door has a manual release that one
-   person can use faster (R-24 question 5).
+   person can use faster (R-24 question 5). Chase accepted this on 2026-12-04: the finished car waits for the repair.
+   0861 also stops a car being sent into a stuck post by a command issued before the door stuck.
 4. **Door time is added to every visit.** The door trade's "high speed" class opens at 32 in/s or more and closes at
    24 in/s or more ([DASMA 403](https://www.dasma.com/wp-content/uploads/2024/01/DASMA403.pdf), read 2026-11-30): about
    4 s up and 5 s down for a 3.0 m door (computed). 4 movements a visit is under 20 s. A common sectional garage door is
