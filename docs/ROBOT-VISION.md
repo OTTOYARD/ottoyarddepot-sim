@@ -231,7 +231,8 @@ Why it is worth more than any single robot camera:
 2. **It does the perimeter walkaround.** Today a technician walks round each car for 12 minutes (`perimeter_walkaround`,
    otto-q-core G86). The arch does it in the time the car takes to drive through.
 3. **Five needs become measured, not drawn.** Tread depth (the tire job), underbody damage and leaks (fault repair),
-   body damage (cosmetic repair), sensor covers dirty (the sensor clean), and exterior soil (the wash).
+   body damage (cosmetic repair), sensor covers dirty (the sensor clean), and exterior soil (the wash). Built in the
+   engine by otto-q-core 0858 (section 8, step 3); body damage marks and does not add, until the owners decide.
 
 ### Overhead cameras on the canopies
 
@@ -317,8 +318,8 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    (otto-q-core 0851, `arrival_arch`, on at the twin depot): the arch does the perimeter walkaround**, a machine's step of
    about 30 seconds with no technician, still required. Checked on night demo run 0c665fe5: 102 walkarounds, all by the
    arch, started a median 75 seconds after the car reached the gate. It found that a walkaround never left a service
-   record, whoever did it; 0852 adds it to the operation catalog. Not built: the tread, underbody and body readings as
-   measured needs (the twin still draws them at arrival).
+   record, whoever did it; 0852 adds it to the operation catalog. Its readings became measured needs on 2026-12-04
+   (0858, below).
    **Kept by Chase on 2026-12-01**, for the record of each car's condition at the gate in a depot that serves several
    owners. **Redrawn the same day as the bought machine it is:** a powder-coated shell with graphite inner faces, light
    strips and camera windows, and its underbody unit and tire plates raised on the deck where every car drives straight
@@ -360,7 +361,19 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    (`ottoq_visit_custody`: condition in and out, damage that appeared in custody, the services done, and whether the car
    left ready), and `ottoq_gate_board` is the cockpits' one read: one owner's cars for OrchestrAV, all owners' for
    OTTO-PULSE. Found on the first run with it: 16 of the twin depot's 116 cars have no plate on record, so their passes
-   read identity unconfirmed.
+   read identity unconfirmed (14 of the 16 passed an arch on that run).
+   **What the arrival arch reads is now what the car needs** (otto-q-core 0858, `arch_measured_needs`, on at the twin
+   depot, applied 2026-12-04). The car's visit is made when it is called home, a mean 6.1 sim-minutes before it reaches
+   the arch, so the arch adds to a visit that is already open. Each need its reading finds goes onto that visit as
+   required work, marked with the pass that found it (`measured_by`), and a step already there is marked and kept
+   required. The thresholds are the engine's own: tread under 3.0 mm is the tire job; soil at 0.35 or more the sensor
+   clean, at 0.75 or more the wash too; any underbody finding a fault repair. Each added step is a signed
+   `gate.need_found` event under the pass. A real arch posts the same way (`ottoq_record_gate_pass`, source `device`).
+   Two readings raise nothing, on purpose. **Body damage** only marks a cosmetic repair already on the visit: which
+   damage must be repaired before a car leaves is its owner's call under its contract, put to Chase. **Sensor health**
+   is not read: in the twin it is set once at the run's start and never moves, so a clean could never clear the need it
+   raised (otto-q-core G559). In the twin the tread and body readings come from the car state the visit was made from,
+   and the underbody reads `not_modeled`, so the arch adds no service-bay work there (rule 15).
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**
