@@ -26,16 +26,19 @@ Object.defineProperty(window, "matchMedia", {
 // unbroken test ran 61 s or more (cadDetail.test.ts, tire_bay's contact measurement, 61 to 83 s) and in none of the
 // six where it ran 60.1 s or less.
 //
-// So no test, hook or import may hold the thread for 60 s. One turn of the event loop after each test (below) keeps
-// short tests from adding up; a single long computation must yield inside itself (cadContact.ts's contactGroupsAsync,
-// cleanInterlock.test.ts's breathe). The real timers are taken here, before any test installs fake ones.
+// So no test or hook may hold the thread for 60 s. One turn of the event loop after each test (below) keeps short
+// tests from adding up; a single long computation must yield inside itself (cadContact.ts's contactGroupsAsync,
+// cleanInterlock.test.ts's breathe). A file's imports and describe bodies are not held to this: a 62 s computation at
+// import or in a describe body does not raise the error (tried on 3.2.6, 2026-12-04).
+// The real timers are taken here, before any test installs fake ones.
 const realSetImmediate = globalThis.setImmediate;
 const realSetTimeout = globalThis.setTimeout;
 
-// The longest the thread was held, per test file: a 50 ms heartbeat on the real timer, and the longest gap between two
-// beats. A file that held it for LOOP_BLOCK_WARN_S says so in the log, with the test it was in or just before, so the
-// next slow computation is seen at 20 s on a fast day and not as a failed run at 60 s on a slow one.
-const LOOP_BLOCK_WARN_S = 20;
+// The longest a test file held its worker's thread once its tests began: a 50 ms heartbeat on the real timer, and the
+// longest gap between two beats. A file that held it for LOOP_BLOCK_WARN_S says so in the log, with the test it was in
+// or just before (a hook's time is counted to the test after it), so the next slow computation is seen at 30 s on a
+// fast runner and not as a failed run at 60 s on a slow one: the hosted runners differ by a factor of two.
+const LOOP_BLOCK_WARN_S = 30;
 const realNow = performance.now.bind(performance);
 let lastBeat = realNow();
 let gapS = 0;
@@ -49,6 +52,9 @@ const readLoopBlock = (at: string) => {
   gapS = 0;
 };
 
+// the file's imports and describe bodies are over: what the thread was held for until here is not counted
+beforeAll(() => { beat(); gapS = 0; });
+
 afterEach(async () => {
   await new Promise<void>((resolve) => { realSetImmediate(resolve); });
   readLoopBlock(expect.getState().currentTestName ?? "");
@@ -60,7 +66,7 @@ afterAll(async () => {
   if (worstBlockS >= LOOP_BLOCK_WARN_S) {
     console.warn(
       `[event-loop] ${expect.getState().testPath ?? "?"} held its worker's thread for ${worstBlockS.toFixed(1)} s without a break ` +
-      `(in or just before: ${worstBlockAt || "its imports and first hooks"}). At 60 s vitest 3 fails the run: src/test/setup.ts.`,
+      `(in or just before: ${worstBlockAt || "its first hooks"}). At 60 s vitest 3 fails the run: src/test/setup.ts.`,
     );
   }
 });
