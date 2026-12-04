@@ -812,12 +812,17 @@ for (const [code, pt, title, dir, controls] of [
 // Lighting poles: 11, from sitePlan.ts. (unreal/sitePlan.json still says 12 — it
 // predates commit ff9c810 "Light poles: canopy SOUTH end-caps". This is the field
 // that proves the seed was built from the TS and not from the stale JSON.)
+//
+// The footprint is the pole's concrete footing (sitePlan.LIGHT_POLE_FOOTING_R), centred on the pole. Until 2026-12-04
+// it was a 1.5 ft square with its corner, not its centre, on the pole, so every row stood 0.75 ft east and 0.75 ft
+// north of the pole it named, and smaller than the footing a car must clear.
 sp.LIGHT_POLES.forEach((p, i) => {
+  const r = sp.LIGHT_POLE_FOOTING_R;
   S({
     structure_code: `LIGHT-${String(i + 1).padStart(2, '0')}`, structure_kind: 'lighting_pole',
     title: `Site Light Pole ${i + 1}`,
-    origin_x_ft: toX(p.x), origin_y_ft: toY(p.y),
-    width_ft: 1.5, length_ft: 1.5, height_ft: toFt(18), rotation_deg: 0, status: 'active',
+    ...rectToDb({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r }),
+    height_ft: toFt(18), rotation_deg: 0, status: 'active',
     properties: { fixture: 'led_area', mount: 'pole' },
   });
 });

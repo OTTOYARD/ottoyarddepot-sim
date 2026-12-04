@@ -4185,10 +4185,10 @@
       "structure_code": "LIGHT-01",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 1",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 229.2027559055118,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 232.8134842519685,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4196,17 +4196,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.1403317383404,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.14034261648784,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-02",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 2",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 135.00984251968504,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 150.39468503937007,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4214,17 +4214,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14007296660033,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.14011619121528,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-03",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 3",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 69.0748031496063,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 81.31988188976375,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4232,17 +4232,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139891826382275,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.13992642527256,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-04",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 4",
-      "origin_x_ft": 357.1481299212598,
-      "origin_y_ft": 195.13631889763778,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 356.0492125984252,
+      "origin_y_ft": 194.0374015748031,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4250,17 +4250,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14023814922774,
-      "absolute_lng": -86.77158249229863
+      "absolute_lat": 36.14023608878818,
+      "absolute_lng": -86.77158504366926
     },
     {
       "structure_code": "LIGHT-05",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 5",
-      "origin_x_ft": 399.53494094488184,
-      "origin_y_ft": 195.13631889763778,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 398.43602362204723,
+      "origin_y_ft": 194.0374015748031,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4268,17 +4268,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14023814922774,
-      "absolute_lng": -86.77143829967916
+      "absolute_lat": 36.14023608878818,
+      "absolute_lng": -86.77144085104979
     },
     {
       "structure_code": "LIGHT-06",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 6",
-      "origin_x_ft": 399.53494094488184,
-      "origin_y_ft": 64.36515748031495,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 398.43602362204723,
+      "origin_y_ft": 63.26624015748028,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4286,17 +4286,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.13987888779528,
-      "absolute_lng": -86.77143829967916
+      "absolute_lat": 36.139876827355714,
+      "absolute_lng": -86.77144085104979
     },
     {
       "structure_code": "LIGHT-07",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 7",
-      "origin_x_ft": 96.54773622047243,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 95.44881889763778,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4304,17 +4304,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77246900988503
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77247156125564
     },
     {
       "structure_code": "LIGHT-08",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 8",
-      "origin_x_ft": 198.5900590551181,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 197.49114173228347,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4322,17 +4322,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77212187950481
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77212443087544
     },
     {
       "structure_code": "LIGHT-09",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 9",
-      "origin_x_ft": 299.84744094488184,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 298.74852362204723,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4340,17 +4340,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77177741935829
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77177997072891
     },
     {
       "structure_code": "LIGHT-10",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 10",
-      "origin_x_ft": 72.21456692913385,
-      "origin_y_ft": 309.26673228346453,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 71.1156496062992,
+      "origin_y_ft": 308.1678149606299,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4358,17 +4358,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.140551694319456,
-      "absolute_lng": -86.77255178712953
+      "absolute_lat": 36.1405496338799,
+      "absolute_lng": -86.77255433850016
     },
     {
       "structure_code": "LIGHT-11",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 11",
-      "origin_x_ft": 332.81496062992125,
-      "origin_y_ft": 277.869094488189,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 331.7160433070866,
+      "origin_y_ft": 276.7701771653543,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4376,8 +4376,8 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14046543707277,
-      "absolute_lng": -86.77166526954315
+      "absolute_lat": 36.14046337663321,
+      "absolute_lng": -86.77166782091378
     },
     {
       "structure_code": "OFFICE-01",

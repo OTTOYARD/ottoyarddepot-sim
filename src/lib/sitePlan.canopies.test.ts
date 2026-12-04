@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { CANOPIES, EGRESS, GAP_LANES, LIGHT_POLES, gapLaneX, generateStallsV2 } from './sitePlan';
+import { CANOPIES, COLLECTOR_PAINT, EGRESS, GAP_LANES, LIGHT_POLES, LIGHT_POLE_FOOTING_R, SOUTH_LANE_Y, gapLaneX, generateStallsV2 } from './sitePlan';
 import { setChargerBuild } from './chargerBuild';
 import { hallRect } from './structurePlan';
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
@@ -87,5 +87,16 @@ describe('the canopies, spread west', () => {
   it('keeps the canopies\' end-cap light poles on their spines', () => {
     for (const c of CANOPIES) expect(LIGHT_POLES.some((p) => p.x === c.cx && p.y > c.y + c.h)).toBe(true);
     expect(LIGHT_POLES).toHaveLength(11); // buildLayoutSeed names them LIGHT-01..11 by index
+  });
+
+  it('stands each end-cap pole outside its hall and off the south collector\'s paint', () => {
+    // At y 165.3 they stood inside the halls (2026-12-04): each footing in its hall's south wall (y 165.6..166.0) and
+    // the 18u pole under the roof the hall carries to y 166.
+    const paint = SOUTH_LANE_Y - COLLECTOR_PAINT.canopySide;
+    for (const c of CANOPIES) {
+      const p = LIGHT_POLES.find((q) => q.x === c.cx && q.y > c.y + c.h)!;
+      expect(p.y - LIGHT_POLE_FOOTING_R, `canopy ${c.id}'s end-cap footing south of its hall`).toBeGreaterThan(hallRect(c).y1 + 0.5);
+      expect(p.y + LIGHT_POLE_FOOTING_R, `canopy ${c.id}'s end-cap footing north of the collector's paint`).toBeLessThan(paint - 1);
+    }
   });
 });

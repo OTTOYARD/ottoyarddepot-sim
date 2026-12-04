@@ -232,7 +232,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     from the N1 lane, 6u elsewhere) and the claim distance moves with the stop (stop + 6u); `joinAhead`
     never joins a lane the car stands at the END of. Layout guard: east-avenue stall clearance 3.87 ->
     2.61 ft; the tightest stall/lane (NASH-L2-STALL-01, 1.27 ft) and structure/lane (LIGHT-07, 2.19 ft)
-    are unchanged; the seed md5 is unchanged (lanes are not in it).
+    are unchanged; the seed md5 is unchanged (lanes are not in it). (Read 2026-12-04, after the halls spread
+    and the poles moved: stall/lane NASH-STG-E001, 2.61 ft; structure/lane LIGHT-02 against gap lane 0, 2.67 ft.)
   - **Waits that used to be collisions.** RailFlow finds a leader by its CENTRE on the follower's
     path, so a body standing ACROSS a lane was invisible to the lane. A committed staging back-out, and
     the car at its cusp for its first 15u, now stand as stopped bodies on every lane their bodies reach
@@ -320,6 +321,16 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   are still the one generic car above, which is also what a car the row does not name is drawn as.
   The models differ from it in size (3.63 to 5.03 m long): do not "fix" that in the renderer. A new
   thing drawn on a car goes in both draw paths (`Vehicle3D.tsx`). `docs/FLEET-MODELS.md`, "In the yard".
+- **A stall's wheel stop stands where the farthest-reaching front tyre meets it (2026-12-03).** Chase: *"The front
+  tires of all vehicles used to pass through them, instead of stopping against or just before them."* Every stop
+  stood 3.4u ahead of the parked car's centre, its depth 3.05 to 3.75u, under every model's front axle.
+  `three/wheelStops.ts` places ONE stop a stall from every front tyre the yard draws (`FRONT_TYRES`: the generic car and
+  each fleet spec's axle and tyre radius): its near face 4.04u (1.93 m) ahead of the car's centre, where the Lucid
+  Gravity's tyre meets the stop's top edge, plus 1 cm (`WHEEL_STOP_TYRE_GAP`). Every other car stops short of it, by
+  5 to 24 cm (`wheelStops.test.ts` prints each). **A parked car is never moved to suit its stop:** it stands at its
+  stall's pose, from which the charge arm mates at the model's own inlet. A fleet model whose tyre reaches further
+  moves every stop, and `wheelStops.test.ts` holds every stop off every solid and every parked car in every charger
+  build.
   **One exception since 2026-11-13: the OTTO-CHARGE ARM works to the vehicle's own inlet** (next entry).
 - **The OTTO-CHARGE ARM mates each vehicle at its own inlet (2026-11-13).** The twin's snapshot row carries
   `model` and `port` (otto-q-core 0824); `ottoChargeArm/vehiclePort.ts` holds them, `mateSolver.solveMate`
@@ -605,13 +616,24 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   cars, into hall A's west wall. **A car leaves a charging lane only at its north end, and only straight on**
   (`LaneGraph.setExitAtEndOnly`, read by `routeOff`): on its own line the west lane came within `OFF_REACH` of the west
   column's turn-ins, and 31 routes on live0922 turned left off it mid-block, across the strip, the west avenue and two
-  light poles (main: 0). `parkDirect.replay.test.ts` holds every staging route to it. **The yard's light poles are not
-  in the structure set** (`sitePlan.LIGHT_POLES`), so no clearance test sees them: on main and now, a car that turns
-  left off the west avenue into a W stall passes up to 0.31 m into the footing of LIGHT-01, 02 or 03 (known open). The
+  light poles (main: 0). `parkDirect.replay.test.ts` holds every staging route to it. The light poles' footings were
+  not in the structure set then; they are since 2026-12-04 (the light-pole entry below). The
   `Canopy` and `Robots` presets and the shot scripts' canopy x values moved with the halls. `TwinMotionDriver.dcfc30.test.ts` plays the layout the twin serves after otto-q-core 0853 moved the canopy A/B
   stalls (`__fixtures__/twinLayout.served1203.json`). Move a canopy and `sitePlan.canopies.test.ts`,
   `lanePaint.test.ts` and the hall tests above must still pass, and the layout seed is regenerated
   (`npm run layout:seed`, then `node scripts/checkLayoutGeometry.mjs`).
+- **Every light pole's footing is a solid (2026-12-04, `docs/CHARGE-HALL.md` section 9).** Chase: *"Go ahead and fix
+  the light pole footings too."* Each pole stands on a round footing `sitePlan.LIGHT_POLE_FOOTING_R` (0.7u) in radius;
+  `structurePlan.lightPoleSolids` puts all 11 in the structure set, so the clearance replay, the motion audit and
+  corner widening see them, and the seed writes each footing as its pole's footprint, centred on the pole. Before,
+  no test saw a pole: replayed cars drove through 3 footings (LIGHT-01 to 03 at x 38, by up to 0.30 m, each the tail of
+  a W stall's back-out at its cusp, not a car turning in as an earlier note said), and the 3 canopy end caps stood in
+  their halls' south walls. The west poles are at x 40 and the end caps at y 167.5: replayed, a car body keeps at
+  least 1.42u (0.68 m, LIGHT-08) from any footing, and the largest fleet model, at the same poses, 1.13u (0.54 m,
+  LIGHT-02). The motion audit's event file was byte for byte the same before and after. `structurePlan.test.ts` holds
+  each footing 1u off a car on any lane's drive line and out of every other solid; `sitePlan.canopies.test.ts` holds
+  the end caps outside their halls and off the south collector's paint. Move a pole, a lane or a hall and both must
+  still pass. otto-q-core 0854 moved the database's poles (LIGHT-03 to 06 had stood in lanes there since 2026-08-06).
 - **The arrival inspection arch (2026-12-01, `sitePlan.ARRIVAL_ARCH`, `docs/ROBOT-VISION.md` section 3):** a drive-through
   camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs and its
   pedestal are in the structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them

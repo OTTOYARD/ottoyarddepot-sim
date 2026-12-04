@@ -25,7 +25,7 @@
  */
 import {
   ARRIVAL_ARCH, arrivalArchPedestal, BUILDING, WASH, CANOPIES, LOT, PARK_RUNS, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y, BESS_YARD, TX_YARD,
-  canopyPlants, generateStallsV2, type CanopyDef, type ParkRun,
+  LIGHT_POLES, LIGHT_POLE_FOOTING_R, canopyPlants, generateStallsV2, type CanopyDef, type ParkRun,
 } from './sitePlan';
 import { CAR_LENGTH, CAR_WIDTH } from '@/engine/motion/traffic';
 import { chargerBed, chargerPad } from '@/lib/ottoChargeArm/depotPlacement';
@@ -754,6 +754,16 @@ export function arrivalArchSolids(): { kind: string; r: Rect }[] {
   ];
 }
 
+/** Each site light pole's footing (sitePlan.LIGHT_POLES): the square that holds its round pier, LIGHT-01 to LIGHT-11
+ *  in the seed's order. */
+export function lightPoleSolids(): { kind: string; r: Rect }[] {
+  const f = LIGHT_POLE_FOOTING_R;
+  return LIGHT_POLES.map((p, i) => ({
+    kind: `light-pole-${String(i + 1).padStart(2, '0')}`,
+    r: { x0: p.x - f, x1: p.x + f, y0: p.y - f, y1: p.y + f },
+  }));
+}
+
 export interface Solid { kind: string; r: Rect; box: OBox }
 
 const solid = (kind: string, r: Rect): Solid => ({ kind, r, box: boxOf(r) });
@@ -788,6 +798,9 @@ export function allStructureSolids(): Solid[] {
     ...rowEndScannerSolids().map((k) => solid(k.kind, k.r)),
     // The arrival inspection arch's legs, over the inbound lane, and its pedestal (2026-12-01).
     ...arrivalArchSolids().map((k) => solid(k.kind, k.r)),
+    // The light poles' concrete footings (2026-12-04). Until they were solids no test drove a car against them, and
+    // the replays' cars passed through three of the eleven, the three on the west strip.
+    ...lightPoleSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

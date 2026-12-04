@@ -202,12 +202,14 @@ Probably need to at least double the space in between them, and then make sure t
   at its north end, and only straight on (`LaneGraph.setExitAtEndOnly`). A charger car reaches its stall by its own
   turn-in, so no car needs to leave a charging lane anywhere else. Replayed again on all 5 captures: no route leaves a
   charging lane between its ends. 7 leave one at its north end, straight on into wash bay 1 or the stall at x 225 north
-  of the collector (main: 2, the second kind). The light poles read as on main (next item). `parkDirect.replay.test.ts`
-  holds every staging stall's route to this, from the gate queue and from two charging lanes.
-- **Pre-existing, not changed: cars clip the west light poles' footings.** `sitePlan.LIGHT_POLES` is not in the
-  structure set, so `structureClearance.replay.test.ts` cannot see a pole. On main and now, a car that turns left off the
-  west avenue into a west-column stall passes up to 0.65u (0.31 m) into the footing of LIGHT-01, 02 or 03 (x 38). To
-  add the poles to the structure set moves every replay, so it is a change of its own.
+  of the collector (main: 2, the second kind). The light poles read as on main (next item; section 9 has since moved
+  them). `parkDirect.replay.test.ts` holds every staging stall's route to this, from the gate queue and from two
+  charging lanes.
+- **Pre-existing, closed 2026-12-04 (section 9): cars clipped the west light poles' footings.** `sitePlan.LIGHT_POLES`
+  was not in the structure set, so `structureClearance.replay.test.ts` could not see a pole. On main and here, cars
+  passed up to 0.65u (0.31 m) into the footing of LIGHT-01, 02 or 03 (x 38). This item said those were cars that turn
+  left off the west avenue into a west-column stall. They were not: read in the replay, each was a west-column
+  back-out's tail at its cusp (section 9).
 - **The motion audit, main against the spread halls with the lanes on their centre line** (all 7 replays,
   `motionAudit.measure.test.ts`, 2026-12-04 01:10 UTC, and again at 01:54 UTC with the fix above: every figure below
   the same; totals count the long chase1006 replay once, not its 30-minute start as well):
@@ -246,5 +248,56 @@ Probably need to at least double the space in between them, and then make sure t
 - **The engine knows:** otto-q-core 0853 moved the 20 stalls, the 2 canopy structures, their 2 end-cap poles and the
   56 build-out entries on canopy B's columns. Checked on demo run a8138998: every fast charger seated a car at its new
   place, with no stall overlap and no car outside the fence.
-- **Pre-existing, not changed:** each canopy's end-cap light pole (LIGHT-07, 08, 09) stands at the south end of its
-  spine, its centre 0.7u (0.33 m) inside the outer face of the hall's south wall. It moved with its canopy.
+- **Pre-existing, closed 2026-12-04 (section 9):** each canopy's end-cap light pole (LIGHT-07, 08, 09) stood at the
+  south end of its spine, its centre 0.7u (0.33 m) inside the outer face of the hall's south wall. It moved with its
+  canopy.
+
+## 9. The light poles' footings (2026-12-04)
+
+Chase, 2026-12-03: "Go ahead and fix the light pole footings too."
+
+- **What was wrong.** Each pole stands on a round concrete footing 0.7u (0.33 m) in radius, its top 0.50 m above the
+  deck. No solid set held the footings, so no test drove a car against them. Replayed on all 5 captures with the halls
+  spread (section 8), cars drove through 3 of the 11: LIGHT-01, 02 and 03 (x 38), by 0.40u, 0.56u and 0.63u (0.19,
+  0.27, 0.30 m). Each was a west-column staging car's back-out: it reverses east to a cusp near (33.8, y - 6.8), and
+  its tail corner reaches x 37.6 to 37.9, past the footing's west edge at 37.3. No moving car came within 3.6u of a
+  canopy end cap (y 165.3), but each end cap's footing stood in its hall's south wall (y 165.6 to 166.0), and its pole
+  under the hall's roof.
+- **What changed.** The footings are solids (`structurePlan.lightPoleSolids`, in `allStructureSolids`), so the
+  clearance replay, the motion audit and corner widening see them. The west poles move to x 40, on the strip between
+  the west avenue's paint (x 37.2) and gap lane 0's (41.3), at y 57, 109.5 and 153.5, between canopy A's west-column
+  rows: a car that turns off gap lane 0 into one of those stalls swings its tail over the lane's paint about 2u south
+  of its row. The end caps move to y 167.5: the footing is 0.8u (0.38 m) off the wall's outer face and 2.1u inside the
+  south collector's paint (y 170.3). The seed writes each pole's footprint as its footing, centred on the pole (it was
+  a 1.5 ft square with its corner on the pole).
+- **Measured, replayed on all 5 captures:** the least gap from a car body to each footing, for the one body the
+  traffic model drives (9.8 x 4.0u) and, at the same poses, for the largest fleet model the yard draws (Lucid Gravity,
+  5.03 x 2.0 m):
+
+  | Pole | Where | Car body | Largest model |
+  |---|---|---|---|
+  | LIGHT-01 | west strip, y 57 | 2.36u (1.13 m) | 2.03u |
+  | LIGHT-02 | west strip, y 109.5 | 1.46u (0.70 m) | 1.13u (0.54 m) |
+  | LIGHT-03 | west strip, y 153.5 | 1.46u (0.70 m) | 1.21u |
+  | LIGHT-04, 05 | temp block, north caps | 1.75u (0.84 m) | 1.66u |
+  | LIGHT-06 | temp block, south cap | 2.45u (1.17 m) | 2.36u |
+  | LIGHT-07 | canopy A end cap | 3.30u (1.58 m) | 3.12u |
+  | LIGHT-08 | canopy B end cap | 1.42u (0.68 m) | 1.14u |
+  | LIGHT-09 | canopy C end cap | 1.83u (0.87 m) | 1.55u |
+  | LIGHT-10 | battery yard | no car within 12u | |
+  | LIGHT-11 | north-east corner | 4.73u (2.26 m) | 4.51u |
+
+  The clearance replay counts no car body inside any footing (`structureClearance.replay.test.ts`). The motion audit
+  read the same on all 7 captures before and after, with 0 structure contacts, and its event file came out byte for
+  byte the same (md5 373ea0274ee96899cfa6c1ccf9d95fd4): no recorded movement changed when the footings became solids.
+- **The layout guard.** Its tightest structure against a lane body is now LIGHT-02 against gap lane 0, 2.67 ft, where
+  it was LIGHT-02 against the west avenue, 2.98 ft. A lane body is a design vehicle's width about the drive line, not
+  a car's path; the replays measure the cars. The east poles did not move, but their footprints grew and are now
+  centred: LIGHT-04 and 05 stand 0.89 ft from stall 1's painted box (was 1.99 ft), and LIGHT-06 1.99 ft from stall 12
+  (was 1.58 ft).
+- **Held by** `structurePlan.test.ts` (each footing 1u off the body of a car on any lane's drive line, and in no other
+  solid; LIGHT-10 stands 0.3u outside the battery yard's fence, which it lights) and `sitePlan.canopies.test.ts` (each
+  end cap outside its hall and off the collector's paint).
+- **The engine knows:** otto-q-core 0854 wrote the 11 rows from the seed. The database had drifted further than the
+  twin: LIGHT-03 still stood in the south collector and LIGHT-04 to 06 in the east avenue, where they were seeded on
+  2026-08-06. Nothing a run calls reads those rows, so no demo run can show the change; the replay is the check.
