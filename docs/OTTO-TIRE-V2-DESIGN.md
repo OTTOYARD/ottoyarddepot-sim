@@ -466,7 +466,9 @@ chain's upper run on a 8 m travel needs a guide trough whose design is "to confi
    inside each arm's reach (tested). That a wheel off the hub is put back first is not modeled.
 3. **The website image and text** (`OTTOYARD-SITE`) and the two cockpits' copy of the facts file.
 4. **The engine** (otto-q-core): the wall's stock as a fact OTTO-Q reads before it seats a replacement, and the bay's
-   record on the service. The tire jobs' rules (rotation and worn-set replacement, `0842`) do not change.
+   record on the service. **Built 2026-12-04, section 12.7.** The tire jobs' rules (rotation and worn-set replacement,
+   `0842`) do not change. Still open here: the twin's snapshot does not carry the walls, so the yard draws the stand-in
+   stock of 12.6.
 5. **Stage 2's turn stand** itself: only its recess, cover and duct are drawn.
 
 ### 12.5 The yard switch (2026-12-04)
@@ -536,3 +538,24 @@ wall as it was; a carried wheel is above the floor and between the car and the w
 - The 2D plan does not draw the wheels on the hubs.
 - A wheel on the lift hangs 0.06 m (`WHEEL_DROOP`, an ASSUMPTION for suspension droop, not a figure of any car).
 
+
+### 12.7 The wall's stock in the engine (2026-12-04)
+
+Built in otto-q-core by migrations `0862` and `0863` (applied 4:19 PM and 4:27 PM CT), checked on two demo runs
+(`db/checks/0503` there). It is 12.4 item 4.
+
+- **The walls.** `public.ottoq_wheel_walls`: one row for each service bay with wheel walls. The twin depot's 2 bays
+  hold 3 new sets (upper tier, 12 wheels; one column a side stays free as the waiting cell of a rotation) and 3 worn
+  sets (floor tier) each.
+- **The sets.** `public.ottoq_wheel_sets`: a set of 4 wheels for a named car and its owner. A new set is ordered, on
+  site, in a wall, then fitted. The 4 wheels that come off are a worn set in the same bay until a person collects them.
+- **Order from the tread.** A set is ordered when a car's tread is under 3.5 mm (ASSUMPTION; due is under 3.0 mm). A
+  car that starts a run due has its set on site, in a wall. No supplier lead time and no wear rate are modeled.
+- **The gate.** A car whose replacement is due is sent to a service bay only when its own set is in a wall, and to the
+  bay whose wall holds it (3.5: an arm reaches only its own bay's walls). Until then it waits in parking and does not
+  leave. The planner's hold ahead follows the same rule.
+- **The record.** The set's row has the wall it came from, the bay the car stood in and the time it was fitted.
+- **On the runs.** A car whose set was held back waited 18 sim-minutes with a bay free, and was sent to its wall's bay
+  one tick after the set arrived; 12 minutes later the set read fitted and a worn set was in that bay's floor tier.
+
+**Not built:** the twin's snapshot does not carry the walls, so the yard still draws the stand-in stock of 12.6.
