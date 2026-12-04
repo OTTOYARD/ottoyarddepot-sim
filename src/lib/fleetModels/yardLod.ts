@@ -6,6 +6,8 @@
 //   - everything that does not move merged BY KIND OF FINISH into at most five geometries, coloured per vertex, so a
 //     model's static body is at most five draw calls for every car of that model together;
 //   - each door kept as its own part in its own node's frame, with its rig, so doorPose() still moves it;
+//   - ONE wheel kept as its own part in its own frame, with each of the 4 wheels' places, so a service bay's lift can
+//     let the wheels hang and the tire machine can take one off its hub (2 more draw calls a model, not 8);
 //   - a status light strip and a coarse closed body for the shadow pass.
 // Pure: no React, no renderer. Everything is in the model's own frame (metres, +X nose, +Y up, +Z right) until
 // toYardFrame / YARD_FROM_MODEL turn it into the yard's.
@@ -48,8 +50,12 @@ export interface YardDoor {
 export interface YardModel {
   key: string;
   finish: 'solid' | 'metallic' | 'satin';
-  /** Everything that does not move, doors shut or open: at most one part per kind. */
+  /** Everything that does not move, doors shut or open, without the wheels: at most one part per kind. */
   body: YardPart[];
+  /** One wheel in its own frame: its centre at the origin, its outer face to +Z. */
+  wheel: YardPart[];
+  /** Each of the 4 wheels' node in the model's frame, and its axle (0 front, 1 rear). */
+  wheels: { name: string; axle: 0 | 1; local: THREE.Matrix4 }[];
   doors: YardDoor[];
   /** Light strips along both sills and both roof edges, clear of every door. Position and normal only. */
   status: THREE.BufferGeometry;
@@ -57,7 +63,7 @@ export interface YardModel {
   shadow: THREE.BufferGeometry;
   /** Bounds of the body skin and the shut doors, without wheels, mirrors or sensors. */
   bodyBox: THREE.Box3;
-  /** Triangles drawn per car: body, doors and status strips. */
+  /** Triangles drawn per car: body, 4 wheels, doors and status strips. */
   triangles: number;
 }
 
@@ -211,7 +217,14 @@ export function bakeYardModel(spec: VehicleSpec, opts: YardBakeOptions = {}): Ya
   const doorSet = new Set(doorNodes(car));
 
   const identity = new THREE.Matrix4();
-  const body = collect(meshesUnder(car, (o) => doorSet.has(o)), identity, (k) => k);
+  const isWheel = (o: THREE.Object3D) => o.name.startsWith('wheel_');
+  const body = collect(meshesUnder(car, (o) => doorSet.has(o) || isWheel(o)), identity, (k) => k);
+
+  // The 4 wheels are one wheel in 4 places (build.ts turns the left ones half round), so one is baked.
+  const wheelNodes = car.children.filter(isWheel);
+  if (wheelNodes.length !== 4) throw new Error(`yardLod: ${spec.key} has ${wheelNodes.length} wheels, not 4`);
+  const wheel = collect(meshesUnder(wheelNodes[0]), new THREE.Matrix4().copy(wheelNodes[0].matrixWorld).invert(), (k) => k);
+  const wheels = wheelNodes.map((n) => ({ name: n.name, axle: (n.name.charAt(6) === 'F' ? 0 : 1) as 0 | 1, local: n.matrixWorld.clone() }));
 
   const doors: YardDoor[] = [];
   const inv = new THREE.Matrix4();
@@ -234,10 +247,11 @@ export function bakeYardModel(spec: VehicleSpec, opts: YardBakeOptions = {}): Ya
   shadow.computeBoundingSphere();
 
   const triangles = body.reduce((n, p) => n + triangleCount(p.geometry), 0)
+    + 4 * wheel.reduce((n, p) => n + triangleCount(p.geometry), 0)
     + doors.reduce((n, dr) => n + dr.parts.reduce((k, p) => k + triangleCount(p.geometry), 0), 0)
     + triangleCount(status);
 
-  return { key: spec.key, finish: spec.finish ?? 'solid', body, doors, status, shadow, bodyBox, triangles };
+  return { key: spec.key, finish: spec.finish ?? 'solid', body, wheel, wheels, doors, status, shadow, bodyBox, triangles };
 }
 
 const baked = new Map<string, YardModel>();

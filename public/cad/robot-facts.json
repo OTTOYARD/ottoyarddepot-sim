@@ -602,7 +602,7 @@
     {
      "id": "f_cover_go",
      "label": "The arms carry the covers to the tool stations",
-     "seconds": 4
+     "seconds": 3
     },
     {
      "id": "f_cover_nest",
@@ -617,7 +617,7 @@
     {
      "id": "f_cover_return",
      "label": "The arms go back to the front wheels",
-     "seconds": 4
+     "seconds": 3
     },
     {
      "id": "f_cover_back",
@@ -792,7 +792,7 @@
     {
      "id": "f_cover_get",
      "label": "The arms go to the tool stations",
-     "seconds": 4
+     "seconds": 3
     },
     {
      "id": "f_cups_reach",
@@ -807,7 +807,7 @@
     {
      "id": "f_cover_bring",
      "label": "The arms carry the covers to the front wheels",
-     "seconds": 4
+     "seconds": 3
     },
     {
      "id": "f_cover_return",
@@ -1137,7 +1137,7 @@
     },
     {
      "label": "Rotation",
-     "value": "About 8.4 min. Each front wheel waits in a cell of the wall. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover."
+     "value": "About 8.3 min. Each front wheel waits in a cell of the wall. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover."
     },
     {
      "label": "Arms",

@@ -5,7 +5,9 @@ import { TIRE_VEHICLES } from '@/lib/ottoTire/tireProgram';
 import { cellCycle, cellHome, SIDES } from '@/lib/ottoTire/tireCellProgram';
 import { TRACK } from '@/lib/ottoTire/tireCellSpec';
 import { METRES_PER_PLAN_UNIT as M } from '@/lib/ottoChargeArm/cobotSpec';
-import { paintTireCell2D, tireArm2D, tirePlanX, tirePlanY, TIRE_STATUS_FILL, TireCells2D } from './TireCell2D';
+import { paintTireCell2D, paintTireWheels2D, tireArm2D, tirePlanX, tirePlanY, tireWheels2D, TIRE_STATUS_FILL, TireCells2D, WHEELS_2D_MAX } from './TireCell2D';
+import { IDLE_TIRE, type TireSession } from '@/lib/ottoTire/tireSession';
+import { WALL } from '@/lib/ottoTire/tireCellSpec';
 
 const BAYS = OPS_SHELL.bays.filter((b) => b.kind === 'service');
 const mount = () => render(<svg><TireCells2D /></svg>).container;
@@ -79,5 +81,43 @@ describe('the wheel machines on the 2D plan', () => {
     expect(nearWall).toBeGreaterThan(3.5);
     expect(g.getAttribute('data-phase')).toBe('working');
     expect(part(g, 'beacon').getAttribute('fill')).toBe(TIRE_STATUS_FILL.working);
+  });
+
+  it('draws the wall\'s stock, and each wheel of a job that is off its hub, where the 3D view has them', () => {
+    const bay = OPS_SHELL.bays.find((b) => b.kind === 'service')!;
+    // at home: 6 stock wheels each side, in the wall's band, none of the job's
+    const home = tireWheels2D(bay.x, IDLE_TIRE);
+    expect(home).toHaveLength(12);
+    expect(home.every((w) => !w.job)).toBe(true);
+    for (const w of home) {
+      const X = Math.abs(bay.x - w.x) * M;
+      expect(X - (w.w * M) / 2).toBeGreaterThan(WALL.faceX - 1e-6);
+      expect(X + (w.w * M) / 2).toBeLessThan(WALL.frameX0);
+    }
+    const v = TIRE_VEHICLES.find((x) => x.key === 'tesla_model_y')!;
+    const c = cellCycle(v, 'replacement');
+    const at = (id: string, u: number): TireSession => {
+      const i = c.steps.findIndex((st) => st.id === id);
+      const t = c.steps.slice(0, i).reduce((n, st) => n + st.seconds, 0) + c.steps[i].seconds * u;
+      return { ...IDLE_TIRE, phase: 'working', vehicleId: 'car', job: 'replacement', model: v.key, t };
+    };
+    // a replacement: 4 stock columns a side stay, and the job's 2 new wheels a side stand in the 2 it takes from
+    const start = tireWheels2D(bay.x, at('lift_up', 0.5));
+    expect(start.filter((w) => !w.job)).toHaveLength(8);
+    expect(start.filter((w) => w.job)).toHaveLength(4);
+    // an old front wheel on its way to the wall: on each head, between the car and the wall, with the 2 new ones waiting
+    const carry = tireWheels2D(bay.x, at('f_to_cell', 0.5)).filter((w) => w.job);
+    expect(carry).toHaveLength(6);
+    // never more than the pool
+    let most = 0;
+    c.steps.forEach((st) => { most = Math.max(most, tireWheels2D(bay.x, at(st.id, 0.5)).length); });
+    expect(most).toBeLessThanOrEqual(WHEELS_2D_MAX);
+    // and the pool takes them: one rectangle a wheel, the rest hidden
+    const { container } = render(<svg><TireCells2D /></svg>);
+    const g = container.querySelector<SVGGElement>(`[data-tire-cell="${bay.id}"]`)!;
+    paintTireWheels2D(g, bay.x, at('f_to_cell', 0.5));
+    const rects = [...g.querySelectorAll('[data-part="wheel"]')];
+    expect(rects).toHaveLength(WHEELS_2D_MAX);
+    expect(rects.filter((r) => r.getAttribute('visibility') === 'visible')).toHaveLength(8 + 6);
   });
 });

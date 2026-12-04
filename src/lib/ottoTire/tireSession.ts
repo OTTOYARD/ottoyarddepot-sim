@@ -20,6 +20,7 @@
  */
 import { CYCLE_MODEL, TIRE_VEHICLES, type TireJob, type TireVehicle } from './tireProgram';
 import { cellAngles, cellCycle, cellHome, lerpCell, type CellCycle, type CellState } from './tireCellProgram';
+import { wheelDrop, wheelPlaces, type WheelPlace } from './tireWheels';
 
 /** The machine's state: OTTO-TIRE v2's (2 arms on tracks, the lift), since the yard draws v2 (2026-12-04). */
 type BayState = CellState;
@@ -136,6 +137,27 @@ export function carRise(s: TireSession): number {
   const v = tireVehicleForModel(s.model);
   const q = tireStateOf(s);
   return Math.max(0, (Math.max(0, q.liftF - v.sillFront) + Math.max(0, q.liftR - v.sillRear)) / 2);
+}
+
+/**
+ * Every wheel of the job the session plays, in the bay's frame (tireWheels.ts), or null when no program is playing: at
+ * home, and on the way home from a seat that ended early, the car stands on all 4 of its wheels and none is loose.
+ */
+export function tireWheelsOf(s: TireSession): { vehicle: TireVehicle; job: TireJob; places: WheelPlace[] } | null {
+  if (s.phase !== 'working' || !s.job) return null;
+  const c = tireCycleFor(s.model, s.job);
+  const { i, u } = locate(c, s.t);
+  return { vehicle: c.vehicle, job: s.job, places: wheelPlaces(c.vehicle, c.steps[i].wheels, c.stateAt(i, u), carRise(s)) };
+}
+
+/** What the car on the lift shows of its own wheels: how far they hang below the lifted body (metres), and whether each
+ *  axle's hubs are bare (front, rear). The hubs carry a wheel again as soon as one is on them, the car's or a new one. */
+export function carWheelsOf(s: TireSession): { drop: number; bare: readonly [boolean, boolean] } {
+  const drop = wheelDrop(carRise(s));
+  if (s.phase !== 'working' || !s.job) return { drop, bare: [false, false] };
+  const c = tireCycleFor(s.model, s.job);
+  const book = c.steps[locate(c, s.t).i].wheels;
+  return { drop, bare: [book.hub[0] === null, book.hub[1] === null] };
 }
 
 /** The car may move only while the machine is at home. */

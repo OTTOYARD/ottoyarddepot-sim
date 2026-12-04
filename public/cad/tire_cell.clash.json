@@ -383,8 +383,8 @@
   "rotation:w_cups_in:mid",
   "rotation:w_cups_in:end"
  ],
- "pairsChecked": 422867,
- "pairsMeasured": 49266,
+ "pairsChecked": 426586,
+ "pairsMeasured": 50210,
  "contactPairs": 3114,
  "counts": {
   "thread": 734,
@@ -4047,6 +4047,6 @@
    ]
   }
  ],
- "seconds": 300.4,
+ "seconds": 373.1,
  "glbSha256": "4b9478235506e3f6"
 }

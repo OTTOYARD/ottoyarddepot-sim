@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
 import { OPS_SHELL } from '@/lib/structurePlan';
 import { BAY_STALL_Y } from '@/lib/sitePlan';
-import { IDLE_TIRE, tireStateOf, type TirePhase } from '@/lib/ottoTire/tireSession';
+import { IDLE_TIRE, tireStateOf, tireVehicleForModel, tireWheelsOf, type TirePhase, type TireSession } from '@/lib/ottoTire/tireSession';
+import { CYCLE_MODEL } from '@/lib/ottoTire/tireProgram';
+import { cellPlace, stockCols, STOCK_COLS, type WheelPlace } from '@/lib/ottoTire/tireWheels';
 import { cellHome, SIDES, type CellState, type Side } from '@/lib/ottoTire/tireCellProgram';
 import { CABINETS, PLAN, TOOLS, TRACK, WALL } from '@/lib/ottoTire/tireCellSpec';
 import { METRES_PER_PLAN_UNIT as M } from '@/lib/ottoChargeArm/cobotSpec';
@@ -15,6 +17,9 @@ import { METRES_PER_PLAN_UNIT as M } from '@/lib/ottoChargeArm/cobotSpec';
  * carriage to the head, and the head turned to the car or to the wall. It reads the same session the 3D view draws
  * (TwinMotionDriver.tireSessionAt) and the same state (tireSession.tireStateOf), so the plan and the 3D view show the
  * machine in the same place doing the same thing. The lift is in the floor under the car and is not drawn.
+ *
+ * The wheels (tireWheels.ts), as the 3D view draws them: the stand-in stock in the wall's upper tier, and each wheel of
+ * the job that is off its hub, on a head or in a cell. A wheel on a hub is under the car and is not drawn.
  *
  * Driven imperatively once a frame, like the wash machines: a React render a frame for two machines would be waste.
  * Clicks go through to the stalls and cars.
@@ -43,6 +48,41 @@ export function tireArm2D(bayX: number, side: Side, s: CellState) {
   };
 }
 
+/** The most wheels the plan draws in one bay: the stock columns each side, and 3 loose wheels a side. */
+export const WHEELS_2D_MAX = STOCK_COLS.length * 2 + 6;
+export interface Wheel2D { x: number; y: number; deg: number; w: number; l: number; job: boolean }
+const wheel2D = (bayX: number, p: WheelPlace, R: number, W: number): Wheel2D => ({
+  x: tirePlanX(bayX, p.x), y: tirePlanY(p.z),
+  // on the plan the outer face looks along (-nx, -nz): west and north are the smaller plan x and y
+  deg: (Math.atan2(-p.nz, -p.nx) * 180) / Math.PI,
+  w: W / M, l: (2 * R) / M, job: p.id !== 'stock',
+});
+/** Every wheel the plan draws in a bay for a session: the stand-in stock, then the job's wheels that are off their hubs. */
+export function tireWheels2D(bayX: number, s: TireSession): Wheel2D[] {
+  const job = tireWheelsOf(s);
+  const sv = tireVehicleForModel(CYCLE_MODEL);
+  const out: Wheel2D[] = [];
+  for (const side of SIDES) {
+    for (const col of stockCols(job ? job.job : null)) out.push(wheel2D(bayX, cellPlace(side, 1, col, sv.tyreR, sv.tyreW, 'stock'), sv.tyreR, sv.tyreW));
+  }
+  if (job) for (const p of job.places) if (p.on !== 'hub') out.push(wheel2D(bayX, p, job.vehicle.tyreR, job.vehicle.tyreW));
+  return out;
+}
+/** Write a bay's wheels onto its pool of plan rectangles. */
+export function paintTireWheels2D(g: SVGGElement, bayX: number, s: TireSession): void {
+  const ws = tireWheels2D(bayX, s);
+  g.querySelectorAll<SVGElement>('[data-part="wheel"]').forEach((el, i) => {
+    const w = ws[i];
+    if (!w) { el.setAttribute('visibility', 'hidden'); return; }
+    el.setAttribute('visibility', 'visible');
+    el.setAttribute('transform', `translate(${w.x.toFixed(3)} ${w.y.toFixed(3)}) rotate(${w.deg.toFixed(2)})`);
+    el.setAttribute('x', (-w.w / 2).toFixed(3)); el.setAttribute('y', (-w.l / 2).toFixed(3));
+    el.setAttribute('width', w.w.toFixed(3)); el.setAttribute('height', w.l.toFixed(3));
+    el.setAttribute('fill', w.job ? '#15171b' : '#1f2228');
+    el.setAttribute('stroke', w.job ? '#e8eaee' : '#6b7380');
+  });
+}
+
 /** Write one bay's machine onto its plan group. */
 export function paintTireCell2D(g: SVGGElement, bayX: number, s: CellState, phase: TirePhase): void {
   const q = (k: string) => g.querySelector<SVGElement>(`[data-part="${k}"]`);
@@ -65,11 +105,14 @@ function TireCellBay2D({ bayId, bayX }: { bayId: string; bayX: number }) {
   const ref = useRef<SVGGElement | null>(null);
   useEffect(() => {
     let raf = 0;
+    let painted: TireSession | null = null;
     const step = () => {
       const g = ref.current;
       if (g) {
         const s = twinMotionDriver.tireSessionAt(bayId) ?? IDLE_TIRE;
         paintTireCell2D(g, bayX, tireStateOf(s), s.phase);
+        // the wheels move only when the session does
+        if (s !== painted) { paintTireWheels2D(g, bayX, s); painted = s; }
       }
       raf = requestAnimationFrame(step);
     };
@@ -110,6 +153,10 @@ function TireCellBay2D({ bayId, bayX }: { bayId: string; bayX: number }) {
           </g>
         );
       })}
+      {/* the wheels: a pool, placed once a frame's change (paintTireWheels2D) */}
+      {Array.from({ length: WHEELS_2D_MAX }, (_, i) => (
+        <rect key={`wheel-${i}`} data-part="wheel" visibility="hidden" rx={0.08} strokeWidth={0.06} />
+      ))}
       {/* the bay's cabinet on the north wall carries the status light */}
       <circle data-part="beacon" cx={tirePlanX(bayX, CABINETS.bay.x)} cy={tirePlanY(TRACK.pitTo) - 1.6} r={0.4} fill={TIRE_STATUS_FILL.home} />
     </g>

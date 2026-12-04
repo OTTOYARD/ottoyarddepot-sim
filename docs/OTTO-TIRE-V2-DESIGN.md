@@ -461,10 +461,7 @@ chain's upper run on a 8 m travel needs a guide trough whose design is "to confi
 
 ### 12.4 Not built yet (in order)
 
-1. **Wheels drawn in the yard.** The yard draws the machine and plays its program on the live session, but the wheel
-   walls show no stock, the head carries no wheel and the car keeps its wheels on. A yard car's wheels are part of its
-   body model, and the program gives no wheel positions, so this needs a wheel-position function and the wheels split
-   out of each car model.
+1. ~~Wheels drawn in the yard.~~ Built 2026-12-04, section 12.6.
 2. **A session that ends early.** The arms go home and the lift lowers in 12 s from any step. Every pose on the way is
    inside each arm's reach (tested). That a wheel off the hub is put back first is not modeled.
 3. **The website image and text** (`OTTOYARD-SITE`) and the two cockpits' copy of the facts file.
@@ -497,3 +494,45 @@ at the bay against a 10 kA rating. Each arm controller has a 30 A feeder in 10 A
 
 **CAD as built after the switch:** 1,824 parts; 381 poses with 0 clashes and 0 floating parts; 24 rigid lines with 0
 open ends.
+
+### 12.6 Wheels drawn in the yard (2026-12-04)
+
+The yard now shows where every wheel of a tire job is: on its hub, on an arm's head, or in a cell of the wheel wall.
+
+| | |
+|---|---|
+| Where each wheel is | `tireCellProgram.ts`: each step carries a `WheelBook` (the wheel on the head, the wheel on each hub, the wheel in each cell). It changes at 4 moments: the head pulls a wheel off its hub, opens its fingers in a cell, lifts a wheel out of a cell, and the first nuts go in |
+| The wheel's position | `src/lib/ottoTire/tireWheels.ts`: `wheelPlaces(vehicle, book, state, rise)` in the bay's frame |
+| Live session | `tireSession.tireWheelsOf` (the loose wheels) and `carWheelsOf` (the car's wheels: how far they hang, which axle is bare) |
+| The car's wheels | `yardLod.ts` bakes one wheel of each fleet model as its own part; `fleetYard.ts` draws it 4 times a car. A model is now at most 16 draw calls (was 15) |
+| 3D | `TireBay.tsx` `BayWheels`: the wall's stock and the job's loose wheels, each drawn with the car's own model's wheel |
+| 2D plan | `TireCell2D.tsx`: a rectangle for each wheel in the wall or on a head |
+| Lift | `liftStore` carries the car's wheel state with its rise; `Vehicle3D.tsx` gives it to `writeModelCar` |
+
+**The program now works where the car stands.** The yard puts the middle of a car's BODY on the bay's lift mark. The
+first program put the middle of the WHEELBASE there. The two differ by 0 to 0.095 m for the 6 fleet cars, so an arm
+would have gone to a place up to 0.095 m from the hub. `tireProgram.tireVehicle` now puts each axle where the yard's
+car has it (`off = length/2 - frontAxle - wheelbase/2`). `poses.json` was written again; the parts did not change, so
+the CAD was not built again. Clash check on the moved poses: 381 poses, 0 clashes, 0 floating parts; 24 rigid lines,
+0 open ends. Each travel is a little shorter or longer, so 4 steps changed from 4 s to 3 s and a rotation is about
+8.3 min (was 8.4).
+
+**Tests** (`tireWheels.test.ts`, 6 cars x 2 jobs): at every change of the book the wheel is in the same place before
+and after (less than 0.001 mm), so no wheel jumps; no wheel is lost or drawn twice; a replacement ends with the 2 new
+wheels on each side's hubs and the 2 old ones in the floor tier; a rotation ends with front and rear exchanged and the
+wall as it was; a carried wheel is above the floor and between the car and the wall's frame.
+
+**What is a stand-in, and the limits:**
+
+- **The wall's stock is a stand-in.** OTTO-Q has no record of what a wall holds (12.4 item 4). The yard draws 6 wheels
+  of one model (the Model Y's) in the upper tier of each wall. In a replacement the 2 columns the job takes from show
+  the job's own new wheels. After the job the wall is drawn full again and the old wheels are gone: nothing models who
+  takes them away or brings new ones.
+- At the start of a replacement, 2 stock wheels change to the car's model in one frame.
+- When a seat ends before the program does, the car is drawn with 4 wheels at once (12.4 item 2).
+- A car with no fleet model keeps its wheels, and no loose wheel is drawn for it.
+- The carried wheel is not a part in the CAD clash check. The test holds it above the floor and in front of the wall's
+  frame; it does not measure it against the lift's arms or the car's body on the way.
+- The 2D plan does not draw the wheels on the hubs.
+- A wheel on the lift hangs 0.06 m (`WHEEL_DROOP`, an ASSUMPTION for suspension droop, not a figure of any car).
+
