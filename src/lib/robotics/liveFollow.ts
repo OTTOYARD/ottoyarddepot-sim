@@ -43,7 +43,7 @@ export function isAtRest(robot: RobotKey, phase: string): boolean {
   return robot === 'charge_arm' ? isArmHome(phase as ArmSession['phase']) : phase === 'home';
 }
 
-const REST_WORD: Record<RobotKey, string> = { charge_arm: 'Stowed', clean_arm: 'Home', wash_gantry: 'Home', tire_bay: 'Home' };
+const REST_WORD: Record<RobotKey, string> = { charge_arm: 'Stowed', clean_arm: 'Home', wash_gantry: 'Home', tire_bay: 'Home', tire_cell: 'Home' };
 
 /** A phase in the words the tab's step list uses (catalog.cycleSteps), so the live line and the list agree. */
 export function phaseLabel(robot: RobotKey, phase: string): string {

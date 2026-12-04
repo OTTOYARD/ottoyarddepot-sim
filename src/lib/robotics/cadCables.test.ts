@@ -22,7 +22,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { PUBLIC_CAD, depotSceneFromDisk } from '@/test/cadDisk';
 import { flexDefs } from './flexLines';
-import { ROBOT_KEYS, type Bom, type Manifest, type RobotKey } from './catalog';
+import { CAD_KEYS, type Bom, type Manifest, type RobotKey } from './catalog';
 import { SERVICE_ONE_LINE, serviceBayFeeds } from '@/lib/siteService';
 
 const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8')) as Manifest;
@@ -30,14 +30,14 @@ const bomOf = (k: RobotKey) => JSON.parse(readFileSync(`${PUBLIC_CAD}/${k}.bom.j
 const flexIds = new Map<RobotKey, Set<string>>();
 const contents = new Map<RobotKey, { chain: string; id: string }[]>();
 beforeAll(async () => {
-  for (const k of ROBOT_KEYS) {
+  for (const k of CAD_KEYS) {
     const defs = flexDefs(await depotSceneFromDisk(k));
     flexIds.set(k, new Set(defs.map((d) => d.id)));
     contents.set(k, defs.flatMap((d) => (d.contents ?? []).map((c) => ({ chain: d.id, id: c.id }))));
   }
 });
 
-describe.each(ROBOT_KEYS)('%s: the cable schedule', (k) => {
+describe.each(CAD_KEYS)('%s: the cable schedule', (k) => {
   const bom = bomOf(k);
   const cables = bom.cables ?? [];
   const ids = new Set(bom.lines.map((l) => l.id));
@@ -269,7 +269,7 @@ describe('OTTO-CLEAN ARM: its supply and network from the canopy\'s board (2026-
 });
 
 describe('every robot\'s cable schedule (2026-11-16)', () => {
-  it.each(ROBOT_KEYS)('%s has no open line', (k) => {
+  it.each(CAD_KEYS)('%s has no open line', (k) => {
     expect((bomOf(k).cables ?? []).filter((c) => c.open.length > 0).map((c) => c.id)).toEqual([]);
   });
 });

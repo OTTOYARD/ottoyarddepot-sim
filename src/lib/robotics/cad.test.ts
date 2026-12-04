@@ -32,7 +32,7 @@ import { WASH_GANTRY, WASH_HOME_DY } from '@/lib/ottoWash/washSpec';
 import { WASH_SHELL } from '@/lib/structurePlan';
 import { HEAD as TIRE_HEAD, LIFT as TIRE_LIFT, PORTAL as TIRE_PORTAL, SLEW, TROLLEY, ZAXIS } from '@/lib/ottoTire/tireSpec';
 import { homeState, tireAngles } from '@/lib/ottoTire/tireProgram';
-import { cleanAngles, cycleScript, posePresets, type Bom, type Manifest, type RobotKey } from './catalog';
+import { CAD_KEYS, cleanAngles, cycleScript, posePresets, type Bom, type Manifest, type RobotKey } from './catalog';
 
 const PUB = resolve(__dirname, '../../../public/cad');
 const manifest = JSON.parse(readFileSync(`${PUB}/manifest.json`, 'utf8')) as Manifest;
@@ -53,7 +53,7 @@ const byName = (g: Gltf, name: string) => g.nodes.find((n) => n.name === name ||
 const t = (n: GNode | undefined) => n?.translation ?? [0, 0, 0];
 const jointOf = (n: GNode | undefined) => n?.extras?.joint as { name: string; axis: number[]; stowed: number; kind: string; limits: number[] } | undefined;
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: files', (k) => {
+describe.each([...CAD_KEYS])('%s: files', (k) => {
   const bom = bomOf(k);
   const g = glbOf(k);
   const entry = manifest.robots.find((r) => r.key === k)!;
@@ -226,7 +226,7 @@ describe('tire bay: the twin\'s machine', () => {
   });
 });
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: the twin\'s moves fit the CAD\'s joints', (k) => {
+describe.each([...CAD_KEYS])('%s: the twin\'s moves fit the CAD\'s joints', (k) => {
   const g = glbOf(k);
   const joints = new Map(g.nodes.map(jointOf).filter((j): j is NonNullable<typeof j> => !!j).map((j) => [j.name, j as typeof j & { limits: [number, number] }]));
   const inside = (where: string, angles: Record<string, number>) => {
@@ -269,7 +269,7 @@ const baseline = JSON.parse(readFileSync(resolve(__dirname, '../../../cad/clash_
 const posesFile = JSON.parse(readFileSync(resolve(__dirname, '../../../cad/spec/poses.json'), 'utf8')) as
   { robots: Record<RobotKey, { id: string }[]> };
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: clash check', (k) => {
+describe.each([...CAD_KEYS])('%s: clash check', (k) => {
   const rep = JSON.parse(readFileSync(`${PUB}/${k}.clash.json`, 'utf8')) as {
     glbSha256: string; poses: string[]; clashes: unknown[]; floating: unknown[]; counts: Record<string, number>;
   };

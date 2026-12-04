@@ -10,15 +10,15 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { PUBLIC_CAD } from '@/test/cadDisk';
-import { ROBOT_KEYS, type Manifest } from './catalog';
+import { CAD_KEYS, type Manifest } from './catalog';
 
 interface EndsReport { robot: string; glbSha256: string | null; heldWithinMm: number; lines: number; openEnds: { item: string; end: string; gapMm: number | null }[] }
 
 const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8')) as Manifest;
 /** the rigid lines each robot has at least (its drawn cables, hoses, tubes and conduits), so a report that checks none fails */
-const MIN_LINES: Record<string, number> = { charge_arm: 18, clean_arm: 14, wash_gantry: 40, tire_bay: 18 };
+const MIN_LINES: Record<string, number> = { charge_arm: 18, clean_arm: 14, wash_gantry: 40, tire_bay: 18, tire_cell: 20 };
 
-describe.each(ROBOT_KEYS)('%s: every rigid line\'s ends are held', (k) => {
+describe.each(CAD_KEYS)('%s: every rigid line\'s ends are held', (k) => {
   it('has a line-ends report for the GLB it ships, and the report names no open end', () => {
     const file = `${PUBLIC_CAD}/${k}.ends.json`;
     expect(existsSync(file), 'run cad/line_ends.py after cad/build.py').toBe(true);

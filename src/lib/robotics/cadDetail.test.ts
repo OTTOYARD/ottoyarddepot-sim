@@ -27,7 +27,7 @@ import { measureVisibility } from './cadVisibility';
 import { contactGroups } from './cadContact';
 import { contentPolyline, contentSamples, flexDefs, polylineLength, solveFlex, type FlexDefJson } from './flexLines';
 import { DETAIL_RULES, DetailDirector } from './cadDetail';
-import { ROBOT_KEYS, type Manifest, type RobotKey } from './catalog';
+import { CAD_KEYS, type Manifest, type RobotKey } from './catalog';
 import { MOUNT_HEIGHT_M } from '@/lib/ottoChargeArm/cobotSpec';
 
 const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8')) as Manifest & {
@@ -35,9 +35,9 @@ const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8'))
 };
 const poses = JSON.parse(readFileSync('cad/spec/poses.json', 'utf8')).robots as Record<string, { id: string; angles: Record<string, number> }[]>;
 /** the yard's deck in each robot's own frame, metres (the charge arm's J1 is MOUNT_HEIGHT_M over it) */
-const DECK: Record<RobotKey, number> = { charge_arm: -MOUNT_HEIGHT_M, clean_arm: 0, wash_gantry: 0, tire_bay: 0 };
+const DECK: Record<RobotKey, number> = { charge_arm: -MOUNT_HEIGHT_M, clean_arm: 0, wash_gantry: 0, tire_bay: 0, tire_cell: 0 };
 /** what a robot hangs from in the yard, drawn by the site: the clean arm's canopy steel */
-const SITE: Record<RobotKey, readonly string[]> = { charge_arm: [], clean_arm: ['CLN-HDR', 'CLN-COL', 'CLN-CLP'], wash_gantry: [], tire_bay: [] };
+const SITE: Record<RobotKey, readonly string[]> = { charge_arm: [], clean_arm: ['CLN-HDR', 'CLN-COL', 'CLN-CLP'], wash_gantry: [], tire_bay: [], tire_cell: [] };
 /** site works the yard models draw with the robot (glb.py DEPOT_SITE_KEEP) */
 const SITE_KEEP = new Set(['CHG-BGB']);
 /** a few of each robot's twin poses, spread over its cycle: the stowed pose, its first tab poses, its cycle */
@@ -80,7 +80,7 @@ function pose(scene: THREE.Object3D, angles: Record<string, number>): void {
   scene.updateMatrixWorld(true);
 }
 
-describe.each([...ROBOT_KEYS])('%s: the detail model the yard draws near the camera', (k) => {
+describe.each([...CAD_KEYS])('%s: the detail model the yard draws near the camera', (k) => {
   let near: THREE.Group;
   let full: THREE.Group;
   beforeAll(async () => {
@@ -125,7 +125,8 @@ describe.each([...ROBOT_KEYS])('%s: the detail model the yard draws near the cam
     for (const name of pn.keys()) expect(pf.has(name), name).toBe(true);
     // every screw, washer and nut you can see is drawn: the detail model keeps most of the full CAD's fasteners
     const fasteners = (m: Map<string, PlacementInfo>) => [...m.values()].filter((p) => bom.get(p.part)?.category === 'fastener').length;
-    expect(fasteners(pn)).toBeGreaterThan(fasteners(pf) * 0.6);
+    // OTTO-TIRE v2's tracks are in covered pits: their rails' and beds' screws are under the covers, so its share is lower
+    expect(fasteners(pn)).toBeGreaterThan(fasteners(pf) * (k === 'tire_cell' ? 0.45 : 0.6));
   });
 
   it('leaves out only what no line of sight reaches: every sealed placement is unseen at the twin\'s poses', () => {
@@ -153,7 +154,7 @@ describe.each([...ROBOT_KEYS])('%s: the detail model the yard draws near the cam
   }, 300_000);
 });
 
-describe.each([...ROBOT_KEYS])('%s: the depot model holds together within its meshing', (k) => {
+describe.each([...CAD_KEYS])('%s: the depot model holds together within its meshing', (k) => {
   it('every part touches another within 10 mm, its coarsest facet (glb.py _depot_tolerance)', async () => {
     const depot = await load(k, 'depot');
     pose(depot, {});
@@ -194,7 +195,7 @@ function nodeMatrix(scene: THREE.Object3D): (name: string) => THREE.Matrix4 {
   return (n) => byName.get(n)!.matrixWorld;
 }
 
-describe.each([...ROBOT_KEYS])('%s: every line\'s end is seated in what holds it', (k) => {
+describe.each([...CAD_KEYS])('%s: every line\'s end is seated in what holds it', (k) => {
   it.each(['full', 'near', 'depot'] as const)('in the %s model, at the twin\'s poses', async (which) => {
     const scene = await load(k, which);
     const defs = flexDefs(scene).filter((d) => d.kind !== 'chain');
@@ -235,12 +236,12 @@ describe.each([...ROBOT_KEYS])('%s: every line\'s end is seated in what holds it
 describe('every line a chain carries lies inside its links, the same length at every pose', () => {
   const chains: [RobotKey, FlexDefJson][] = [];
   beforeAll(async () => {
-    for (const k of ROBOT_KEYS) for (const d of flexDefs(await load(k, 'full'))) if (d.kind === 'chain' && d.contents?.length) chains.push([k, d]);
+    for (const k of CAD_KEYS) for (const d of flexDefs(await load(k, 'full'))) if (d.kind === 'chain' && d.contents?.length) chains.push([k, d]);
   });
-  it('the charge arm\'s 2 chains, the wash machine\'s 3 and the tire bay\'s 5 carry their lines', () => {
+  it('the charge arm\'s 2 chains, the wash machine\'s 3 the tire bay\'s 5 and the tire cell\'s 2 carry their lines', () => {
     expect(chains.map(([k, d]) => `${k}:${d.id}`).sort()).toEqual(
       ['charge_arm:CHG-BCN', 'charge_arm:CHG-BZN', 'tire_bay:TB-FCN', 'tire_bay:TB-TCNE', 'tire_bay:TB-TCNW', 'tire_bay:TB-ZCNE',
-        'tire_bay:TB-ZCNW', 'wash_gantry:WSH-DCH', 'wash_gantry:WSH-DCHL', 'wash_gantry:WSH-DCHR']);
+        'tire_bay:TB-ZCNW', 'tire_cell:TB-TCNE', 'tire_cell:TB-TCNW', 'wash_gantry:WSH-DCH', 'wash_gantry:WSH-DCHL', 'wash_gantry:WSH-DCHR']);
   });
   it('each line keeps clear of its links (resting on a crossbar at most) and keeps its length', async () => {
     const bad: string[] = [];

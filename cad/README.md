@@ -9,6 +9,7 @@ from the SAME numbers the twin draws them with.
 | OTTO-CLEAN ARM | overhead SCARA with a telescoping mast and vacuum wand that cleans the cabin while the car charges | `otto_cad/robots/clean_arm.py` |
 | OTTO-WASH | rollover gantry in each wash bay: spray arch, top and side brushes, air knives, detail vacuum wands | `otto_cad/robots/wash_gantry.py` |
 | OTTO-TIRE | wheel change in each service bay: in-ground lift, portal on floor rails, 2 wheel robots with nutrunner heads, wheel racks, its cabinets and feed (docs/OTTO-TIRE.md) | `otto_cad/robots/tire_bay.py` |
+| OTTO-TIRE v2 | the accepted redesign, built beside v1 and not yet in the yard: the same lift, a 6-axis arm each side on a track in the floor, v1's wheel head on each wrist with a top finger, a wheel wall each side (14 cells), a tool station each side, stage 2's covered recess (docs/OTTO-TIRE-V2-DESIGN.md, section 12) | `otto_cad/robots/tire_cell.py` |
 
 ## Build
 

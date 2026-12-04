@@ -24,7 +24,7 @@ import { programPoseAt } from '@/lib/ottoWash/washPose';
 import { DETAIL_SPEC, TRACK_X_M } from '@/lib/ottoWash/detailArm';
 import { WASH_GANTRY as G } from '@/lib/ottoWash/washSpec';
 import { METRES_PER_PLAN_UNIT } from '@/lib/ottoChargeArm/cobotSpec';
-import { cleanAngles, washJoints, ROBOT_KEYS, type Manifest, type RobotKey } from './catalog';
+import { cleanAngles, washJoints, CAD_KEYS, type Manifest, type RobotKey } from './catalog';
 
 const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8')) as Manifest;
 const M = METRES_PER_PLAN_UNIT;
@@ -32,7 +32,7 @@ const M = METRES_PER_PLAN_UNIT;
 const cads = new Map<RobotKey, DepotCad>();
 const scenes = new Map<RobotKey, THREE.Group>();
 beforeAll(async () => {
-  for (const k of ROBOT_KEYS) {
+  for (const k of CAD_KEYS) {
     const scene = await depotSceneFromDisk(k);
     scenes.set(k, scene);
     cads.set(k, buildDepotCad(k, scene, DEPOT_CAD_OPTIONS[k]));
@@ -49,7 +49,7 @@ function placed(root: THREE.Object3D): Map<string, number> {
   return out;
 }
 
-describe.each([...ROBOT_KEYS])('%s: the depot model', (k) => {
+describe.each([...CAD_KEYS])('%s: the depot model', (k) => {
   it('is in the manifest with its own digest', () => {
     const entry = manifest.robots.find((r) => r.key === k)!;
     expect(entry.files.depot).toBe(`${k}.depot.glb`);
@@ -125,7 +125,8 @@ describe.each([...ROBOT_KEYS])('%s: the depot model', (k) => {
     // bulkhead its pure water leaves the forearm by (stainless, on J3; design finding 21), so 136. The tire bay's machine
     // (2026-11-17) has 40 segments, the most of any robot (each wheel robot carries 15 joints, 5 of them its spindles'
     // pitch circle), and draws in 190: one set for both service bays, standing still at its program's home
-    expect(cad.stats.draws).toBeLessThanOrEqual(k === 'wash_gantry' ? 136 : k === 'tire_bay' ? 190 : 90);
+    // OTTO-TIRE v2 (2026-12-03) has 2 six-axis arms on tracks with the same head, and draws in 157
+    expect(cad.stats.draws).toBeLessThanOrEqual(k === 'wash_gantry' ? 136 : k === 'tire_bay' ? 190 : k === 'tire_cell' ? 160 : 90);
   });
 });
 

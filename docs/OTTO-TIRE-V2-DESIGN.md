@@ -1,7 +1,10 @@
 # OTTO-TIRE v2: two robot arms and a wheel wall (design proposal)
 
-**Status: a proposal for Chase to decide, 2026-12-03. Nothing is built.** No CAD, twin code, engine rule or website image
-has changed. `docs/OTTO-TIRE.md` still describes the machine the twin draws today (v1).
+**Status, 2026-12-03 (evening, CT): accepted, and the machine's CAD is built.** Chase, 2026-12-04 (UTC): *"Stage 1 then
+stage 2, go build the CAD"*. Stage 1 (2 arms, 2 wheel walls, 2 tool stations) is a full CAD model, `tire_cell`
+("OTTO-TIRE v2"), beside v1's `tire_bay`; stage 2's floor recess and duct are in it, covered. Section 12 says what is
+built, what changed from this proposal while building, and what is not built yet. **The yard still draws v1**, and so do
+the website image, the cockpits' facts and the engine. `docs/OTTO-TIRE.md` still describes v1.
 
 Chase, 2026-12-03: *"when tires are taken off of the vehicle, there's no way to return them to a rack. There's also no
 rack or storage with tires on them for robotic arms to select tires and then place them on the vehicle ... This is
@@ -404,3 +407,61 @@ around the car was rejected: it is a second mobile machine for a job one motor d
   https://www.bridgestoneamericas.com/en/company/safety/maintaining-tires/tire-rotation
 - Waymo's 2018 fleet distance (25,000 miles a day across about 600 cars; too old to use):
   https://techcrunch.com/2018/07/20/waymos-autonomous-vehicles-are-driving-25000-miles-every-day
+
+## 12. What is built (2026-12-03, evening CT)
+
+### 12.1 The files
+
+| | |
+|---|---|
+| Numbers | `src/lib/ottoTire/tireCellSpec.ts` (arm, track, hanger, finger, wall, tool station, recess, cabinets) |
+| Arm kinematics | `src/lib/ottoTire/tireArm.ts`: forward and inverse kinematics of the 6-axis arm, elbow up |
+| Program | `src/lib/ottoTire/tireCellProgram.ts`: the replacement and the same-side rotation for each of the 6 fleet cars, the daily torque check, every wall cell |
+| CAD | `cad/otto_cad/robots/tire_cell.py`, drawn from `cad/spec/robots.json` (written from the numbers above) |
+| Outputs | `public/cad/tire_cell.glb`, `.near.glb`, `.depot.glb`, `.step.zip`, `.bom.json`, `.bom.csv`, `.cables.csv`, `.clash.json` |
+| Where to see it | the twin's Robotics tab: "OTTO-TIRE v2" in the machine picker, with its poses and both programs' steps |
+
+The checks it passes are listed in the pull request, with their counts as run.
+
+### 12.2 What changed from the proposal while building, and why
+
+Each of these came out of drawing the parts and running the clash check at every step of both jobs.
+
+1. **Track.** Travel is 4.00 m each way from the lift mark (proposed: the bay's length). The carriage waits at 3.20 m
+   north for a car. The pit is 9.50 m long, 1.00 m wide and 0.33 m deep, with size-45 rails 0.80 m apart.
+2. **The carriage stands 1.20 m south of what it works at**, car wheel, wall cell or tool. The arm then reaches the car
+   and the wall from one place, and J1 turns between about 40 and 120 degrees, never through its 180.
+3. **Wheel wall.** The upper tier's lowest tyre point is 1.00 m (0.07 m over the largest floor-tier tyre). The cradle is
+   v1's frame with its rails across the wall, because bars along the wall met the head's rollers. The rubbing strip is
+   4 mm. There is no top rail.
+4. **Final torque is in the air, not on the floor.** The head holds the wheel while it tightens, so the tightening
+   torque goes round inside the head and the wheel and the hub does not turn. Section 2's table row and section 5's
+   "final torque with the car on the floor" are not what is built. The seat pass (50 %) and the full pass, both in a
+   star order, are.
+5. **No brake-camera step.** The proposal's brake reading is not in the program.
+6. **A daily torque check.** A third ring on the tool station holds 5 torque sensors. Each spindle tightens against one
+   once a day, and a spindle that reads out is not used.
+7. **2 cover nests a side**, so in a rotation each axle's cover has its own.
+8. **Tool station.** It stands at 4.40 m north. Its nests are 0.70 m each side of the socket post. The 3 rings are
+   0.62 m apart (0.45, 1.07, 1.69 m), and the post stands beside the rings. The first layouts (0.37 to 0.42 m apart,
+   post behind) put the head's top finger into the ring above and the head's grip into the ring below.
+9. **Top finger.** Open, its pad is 0.43 m over the head's axis; it closes to 0.34 m for the smallest tyre.
+10. **Both arm controllers stand east of the exit door**, the bay cabinet and the lift's power unit west of it.
+
+### 12.3 What is drawn as a bought machine
+
+The arm (6 links as their envelopes, true joints and limits of its class), its controller, the track's rails and
+bearings, the cable chains, the torque sensors, the force sensor and the scanners. Every class figure is an ASSUMPTION
+until a maker's drawing replaces it (`cad/SOURCES.md`, "OTTO-TIRE v2"). One is marked in the model itself: the cable
+chain's upper run on a 8 m travel needs a guide trough whose design is "to confirm".
+
+### 12.4 Not built yet (the next phase, in order)
+
+1. **The yard.** The depot's 3D view and 2D plan still draw v1 in both service bays. Switching them, with wheels drawn
+   in the wall, on the heads and off the hubs, is next, and v1's model is retired in the same change.
+2. **The bay's feed.** `siteService.ts` and the feeder drawn into the model (TB-FEED) are still sized for v1's motors.
+   Two arms change the load, so the feed is re-sized with the yard switch.
+3. **Cockpit facts** (`robot-facts.json`, OTTO-PULSE, OrchestrAV) and **the website image and text** (`OTTOYARD-SITE`).
+4. **The engine** (otto-q-core): the wall's stock as a fact OTTO-Q reads before it seats a replacement, and the bay's
+   record on the service. The tire jobs' rules (rotation and worn-set replacement, `0842`) do not change.
+5. **Stage 2's turn stand** itself: only its recess, cover and duct are drawn.

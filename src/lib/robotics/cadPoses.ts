@@ -7,7 +7,8 @@
 // The tire bay has a second program, the quarterly rotation (otto-q-core 0842): the middle and end of each of its steps
 // the replacement cycle does not already make are tested too (`rotation:`), on the same model.
 // ============================================================================
-import { cycleScript, posePresets, type RobotKey } from './catalog';
+import { CAD_KEYS, cycleScript, posePresets, type RobotKey } from './catalog';
+import { cellAngles, cellCycle } from '@/lib/ottoTire/tireCellProgram';
 import { CYCLE_MODEL, TIRE_VEHICLES, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
 
 export interface CadPose { id: string; angles: Record<string, number> }
@@ -17,7 +18,7 @@ const clean = (a: Record<string, number>) => Object.fromEntries(Object.entries(a
 
 export function cadPoses(): { version: 1; robots: Record<RobotKey, CadPose[]> } {
   const robots = {} as Record<RobotKey, CadPose[]>;
-  for (const k of ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[]) {
+  for (const k of CAD_KEYS) {
     const out: CadPose[] = posePresets(k).map((p) => ({ id: `pose:${p.id}`, angles: clean(p.angles) }));
     const s = cycleScript(k);
     let t0 = 0;
@@ -36,6 +37,17 @@ export function cadPoses(): { version: 1; robots: Record<RobotKey, CadPose[]> } 
         if (made.has(st.id)) return;
         for (const [tag, u] of [['mid', 0.5], ['end', 0.999]] as const) {
           out.push({ id: `rotation:${st.id}:${tag}`, angles: clean(tireAngles(rot.stateAt(i, u))) });
+        }
+      });
+    }
+    if (k === 'tire_cell') {
+      const v = TIRE_VEHICLES.find((x) => x.key === CYCLE_MODEL)!;
+      const made = new Set(cellCycle(v, 'replacement').steps.map((st) => st.id));
+      const rot = cellCycle(v, 'rotation');
+      rot.steps.forEach((st, i) => {
+        if (made.has(st.id)) return;
+        for (const [tag, u] of [['mid', 0.5], ['end', 0.999]] as const) {
+          out.push({ id: `rotation:${st.id}:${tag}`, angles: clean(cellAngles(rot.stateAt(i, u))) });
         }
       });
     }

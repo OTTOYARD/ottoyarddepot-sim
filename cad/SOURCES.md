@@ -213,3 +213,25 @@ finding 26). docs/ROBOT-VISION.md explains the design.
 - ASSUMPTION, class sizes without a product source: the radar's housing (100 x 100 x 45 mm on a 140 mm plate; no size was
   found), its height (1.15 m), the station box (300 x 300 x 160 mm, IP69K), the overview camera (110 x 110 x 100 mm, IP69K,
   3.95 m up), the guard cable (9 mm) and its leads, and the 300 mm and 500 mm tails.
+
+## OTTO-TIRE v2: two arms and a wheel wall (read 2026-12-03 and 2026-12-04)
+
+Read through a web search on those dates. The code carries each beside the value it sets (`src/lib/ottoTire/tireCellSpec.ts`,
+`tireArm.ts`, `tireCellProgram.ts`, `robots/tire_cell.py`); docs/OTTO-TIRE-V2-DESIGN.md sections 10 and 11.7 hold the full
+list with what each was used for.
+
+- The arm's class (**used** by `ARM.payloadKg`, `massKg`, `j5Nm`, `j6Nm` and the 2.65 m reach): a 210 kg, 2,655 mm
+  six-axis arm of 1,090 kg, https://www.fanucamerica.com/products/robot/r-2000ic-210f (read 2026-12-03). Another listing
+  gives 1,370 kg for the same arm, https://www.robots.com/robots/fanuc-r-2000ic-210f : the maker's drawing settles it.
+- Wheels taken off a parked car by vision-guided arms in tire shops (**used** as evidence the method works, no dimension):
+  https://www.photonics.com/Articles/Vision-Guided_Robot_Efficiently_Changes_Tires/a69007 (read 2026-12-03).
+- A head that grips the tyre and carries the nutrunners (**used** by the head staying as v1's):
+  https://patents.google.com/patent/US4909105 (read 2026-12-03).
+- The fleet's wheel fastenings, torques and covers are v1's sources, in the section "OTTO-TIRE: the service bay's wheel
+  change" above.
+- ASSUMPTION, class sizes without a maker's drawing: the arm's link lengths (`ARM.a1`, `d1`, `a2`, `a3`, `d4`, `d6`) and
+  its joint limits; the envelope each link is drawn as; the arm controller's cabinet (720 x 560 x 1,100 mm); the track
+  (size-45 rails 0.80 m apart, 1.5 m/s, its rack and drive, the pit 1.00 m wide and 0.33 m deep); the cable chains and
+  the guide for their upper run over 8 m of travel (marked "to confirm" in the model); the force sensor under the flange
+  (45 mm thick); the torque check sensors (300 N m, 0.5 % of reading) and their amplifier; the tyre pressure sensor
+  reader; the heaviest wheel (40 kg) and the widest tyre the wall takes (0.30 m wide, 0.385 m radius).

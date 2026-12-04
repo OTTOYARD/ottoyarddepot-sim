@@ -1227,7 +1227,8 @@ YOKE_SCREWS = [(x, 133.0) for x in (-70, -25, 25, 70)]
 FJB_Z = -190.0                   # the foot junction box's outer face (Z frame z): clear of the tilt actuator's gland
 
 
-def _head_body(m: Model, hd: Node, side: str, H: dict) -> None:
+def _head_body(m: Model, hd: Node, side: str, H: dict, top_holes: tuple = ()) -> None:
+    """`top_holes`: more M10 holes in the housing's top (head frame x, z), for OTTO-TIRE v2's hanger (tire_cell.py)."""
     # the housing: a cast aluminium box, its front plate 30 thick with the cluster's bore and the 4 cup bores
     hsg = bx(HB, 0, -HS, HS, -HS, HS).cut(bx(HB + 15, -HF, -HS + 8, HS - 15, -HS + 8, HS - 8))
     hsg = hsg.cut(cyl_x(CL_BORE, -HF - 1, 1))
@@ -1238,7 +1239,10 @@ def _head_body(m: Model, hd: Node, side: str, H: dict) -> None:
     hsg = hsg.cut(cyl_x(21, HB - 1, HB + 16, y=A_MOT[0], z=A_MOT[1]))                    # the A motor's pinion shaft
     for (x, z) in YOKE_SCREWS:
         hsg = hsg.cut(cyl_y(4.25, HS - 15, HS + 1, x=-200 - x, z=-z))
-    hsg = hsg.cut(bx(-380, -310, HS - 16, HS + 1, 60, 150))                              # the lines' way in, under the junction box
+    for (x, z) in top_holes:
+        hsg = hsg.cut(cyl_y(4.25, HS - 15, HS + 1, x=x, z=z))
+    if not top_holes:               # v2's cable comes to the junction box from outside, so its housing's top stays closed
+        hsg = hsg.cut(bx(-380, -310, HS - 16, HS + 1, 60, 150))                          # the lines' way in, under the junction box
     m.place(hd, mk(m, 'TB-HSG', 'Head housing, cast aluminium', hsg, 'a356_dark', 'structure', 'sand casting, machined',
                    '420 x 370 x 370', 'A356-T6, bores to H7', 'Carries the spindle cluster on its bearings, the cover cups, the grip '
                    'carriage\'s rails and the cameras.', {'IP rating': 'IP54 (the front is open round the sockets)'}),

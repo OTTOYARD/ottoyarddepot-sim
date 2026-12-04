@@ -27,7 +27,7 @@ import { carSolidInArmFrame, clearanceToCar } from '@/lib/ottoChargeArm/vehicleE
 import { cabinetSolidInArmFrame } from '@/lib/ottoChargeArm/cabinetEnvelope';
 import { cleanJointsAt, sidesFor } from '@/lib/ottoCleanArm/cleanArmPose';
 import type { CleanPhase } from '@/lib/ottoCleanArm/cleanArmSpec';
-import { cleanAngles, cycleSteps, posePresets, washAngles, ROBOT_KEYS, type RobotKey } from './catalog';
+import { cleanAngles, cycleSteps, posePresets, washAngles, CAD_KEYS, type RobotKey } from './catalog';
 import type { WashPhase } from '@/lib/ottoWash/washSpec';
 import { TIRE_VEHICLES, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
 
@@ -35,7 +35,7 @@ interface FlexSample { id: string; angles: Record<string, number>; lines: Record
 
 const cads = new Map<RobotKey, DepotCad>();
 beforeAll(async () => {
-  for (const k of ROBOT_KEYS) cads.set(k, buildDepotCad(k, await depotSceneFromDisk(k), DEPOT_CAD_OPTIONS[k]));
+  for (const k of CAD_KEYS) cads.set(k, buildDepotCad(k, await depotSceneFromDisk(k), DEPOT_CAD_OPTIONS[k]));
 });
 
 /** Solve every line of a posed skeleton (world matrices current, root at rest). */
@@ -64,7 +64,7 @@ function sweepLines(cad: DepotCad, poses: Iterable<{ label: string; angles: Reco
   return { n, worst };
 }
 
-describe.each(ROBOT_KEYS)('%s: the flexible lines', (k) => {
+describe.each(CAD_KEYS)('%s: the flexible lines', (k) => {
   it('solves every line as the CAD did, point for point', async () => {
     const scene = await fullSceneFromDisk(k);
     const model = indexCad(scene);
