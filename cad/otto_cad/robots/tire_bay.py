@@ -1277,7 +1277,9 @@ def _head_body(m: Model, hd: Node, side: str, H: dict, top_holes: tuple = ()) ->
 A_MOT = (-58.0, -58.0)           # the cluster drive's pinion (y, z): on the back wall, in mesh with the cluster's ring gear
 
 
-def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
+def _cluster(m: Model, hd: Node, side: str, H: dict, sealed: bool = True) -> None:
+    # `sealed`: v1 leaves the cluster drive out of its yard models. On OTTO-TIRE v2's head the visibility test saw its pinion
+    # at the cover-nest pose (2026-12-04, cause not found), so v2 draws these 3 parts
     cl = hd.child(f'Cluster{side}', Location(), sub='NUTS',
                   joint={'name': f'TB_ACLU_{side}', 'axis': [1, 0, 0], 'limits': [-H['aRange'], H['aRange']], 'kind': 'revolute', 'stowed': 0.0})
     disc = cyl_x(CL_R, -25, -5).cut(cyl_x(16, -26, -4))
@@ -1299,10 +1301,10 @@ def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
     py, pz = A_MOT
     it = m.place(hd, pinion(m, 'TB-PIN-CLU', 2, 20, 15, 10, 'x', 'Turns the spindle cluster to the nut pattern.'), loc(-352.5, py, pz),
                  (-40, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     it = m.place(hd, mk(m, 'TB-CLS', 'Cluster drive shaft', cyl_x(5, HB + 18, -339, y=py, z=pz), 'steel', 'drive', 'machined', 'D 10',
                         '42CrMo4', 'Carries the cluster pinion from the motor\'s shaft.', {}), Location(), (-60, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     it = m.place(hd, mk(m, 'TB-CSB', 'Cluster drive bearing 6200', cyl_x(21, HB + 4, HB + 15, y=py, z=pz, ri=5), 'bearing', 'drive', 'ISO 15',
                         '10 x 42 x 12 (class)', 'C3', 'Carries the drive shaft in the housing\'s back wall.', {}, 'buy'), Location(), (-60, 0, 0), 'NUTS')
     m.place(hd, servo_motor(m, 'TB-CLM', 40, 70, 0.1, 'Turns the spindle cluster, through a 50:1 gear in its body, to the nuts\' angle '
@@ -1316,7 +1318,7 @@ def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
     it = m.place(cl, mk(m, 'TB-SCM', 'Scroll gearmotor, 24 V, with encoder', sm, 'al6061_blk', 'drive', 'catalogue part', 'D 30 x 80', 'IP54',
                         'Turns the scroll ring to set the pitch circle.', {'class size': 'ASSUMPTION'}, 'buy', mass_override=0.4),
                  Location(), (-40, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     cam = cyl_x(20, -5, 25)
     m.place(cl, mk(m, 'TB-CAX', 'Axis camera with its lens, IP67', cam, 'al6061_blk', 'sensor', 'catalogue part', 'D 40 x 30', 'IP67',
                         'Looks out along the spindles\' axis between the sockets: it centres the head on the hub and checks each '

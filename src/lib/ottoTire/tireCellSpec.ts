@@ -46,9 +46,9 @@ export const ARM = {
     [-3.2289, 3.2289],     // J1: +/- 185 degrees
     [-1.0472, 1.3265],     // J2: 60 back, 76 forward
     [-1.3963, 2.3562],     // J3: the forearm 80 up to 135 down from square to the upper arm
-    [-6.2832, 6.2832],     // J4
+    [-6.2831, 6.2831],     // J4
     [-2.1817, 2.1817],     // J5: +/- 125 degrees
-    [-6.2832, 6.2832],     // J6
+    [-6.2831, 6.2831],     // J6
   ] as readonly (readonly [number, number])[],
 } as const;
 

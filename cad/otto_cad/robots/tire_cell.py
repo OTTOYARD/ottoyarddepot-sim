@@ -441,7 +441,7 @@ def build_arm(m: Model, car: Node, side: str, T: dict, C: dict) -> None:
     hd = j6.child(f'Head{side}', loc(d6 + G['up'] * M, G['back'] * M, 0, rz=90), sub='HEAD')
     _hanger(m, hd, side, C)
     tb._head_body(m, hd, side, H, top_holes=tuple((x, 133.0) for x in HANG_X))
-    tb._cluster(m, hd, side, H)
+    tb._cluster(m, hd, side, H, sealed=False)
     tb._cover(m, hd, side, H)
     tb._grip(m, hd, side, H)
 
