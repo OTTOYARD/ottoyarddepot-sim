@@ -308,9 +308,10 @@ const LANE_RUNS = (() => {
     // converted, so it cannot drift from the motion. Each lane takes ITS OWN offset
     // (LaneGraph.offsetOf): a divided road's two streams sit DIVIDED_SPAN apart, and
     // not always symmetrically about the centreline (the collectors' canopy-side
-    // stream keeps rightOffset and the other takes the rest).
+    // stream keeps rightOffset and the other takes the rest). A gap lane's is 0 since
+    // 2026-12-03: its charger cars drive on the lane's own line (LaneGraph.setDriveOffset).
     const off = g.offsetOf(lane.id);
-    if (!Number.isFinite(off) || off <= 0) throw new Error(`lane ${lane.id} has no usable offset: ${off}`);
+    if (!Number.isFinite(off) || off < 0) throw new Error(`lane ${lane.id} has no usable offset: ${off}`);
     const m = Math.hypot(dx, dy) || 1;
     const ox = -(dy / m) * off, oy = (dx / m) * off;
     const xs = [toX(a.x + ox), toX(b.x + ox)];

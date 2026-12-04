@@ -36,7 +36,9 @@
 import { describe, expect, it } from "vitest";
 import { probeArrivals, summarize, OVERSHOOT_TOL } from "./__fixtures__/arrivalProbe";
 import { buildDepotLanes } from "./motion/LaneGraph";
-import { TEMP_LANE_X, WEST_AISLE_X, SOUTH_LANE_Y, NORTH_LANE_Y } from "@/lib/sitePlan";
+import type { Pt } from "./motion/PathTracker";
+import { APPROACH_BACK_U, parkedHeading } from "./TwinMotionDriver";
+import { GAP_LANES, TEMP_LANE_X, WEST_AISLE_X, SOUTH_LANE_Y, NORTH_LANE_Y, generateStallsV2 } from "@/lib/sitePlan";
 
 const RUNS = [
   ["busyday", "busyday", {}, 10],
@@ -110,5 +112,62 @@ describe("LaneGraph.routeOff — leave the road abreast of the turn-in", () => {
 
   it("returns null when no lane runs abreast of the point", () => {
     expect(g.routeOff({ x: 200, y: SOUTH_EB }, 0, { x: 150, y: 120 }, NORTH)).toBeNull(); // the middle of a canopy
+  });
+
+  // A CAR LEAVES A CHARGING LANE ONLY AT ITS NORTH END (2026-12-03). With the gap lanes driven on their own line, the
+  // west one (x 44.5) came within reach of the west column's turn-ins (x 24.5): replayed on live0922, 31 arrivals rode
+  // it north and turned left off it mid-block, across the strip, both streams of the west avenue and two light poles.
+  // Every staging stall's turn-in, from the gate queue and from two charger cars backing onto their lanes.
+  it("no staging route leaves a charging lane between its ends, or turns off across its north junction", () => {
+    const gapXs = Object.values(GAP_LANES);
+    const starts: [Pt, number | undefined][] = [
+      [{ x: 217, y: 213 }, undefined], [{ x: 239, y: 213 }, undefined],
+      [{ x: GAP_LANES.westOfA, y: 150 }, NORTH], [{ x: GAP_LANES.AB, y: 140 }, NORTH],
+    ];
+    const staging = generateStallsV2().filter((s) => s.type === "staging");
+    expect(staging.length).toBe(113);
+    const bad: string[] = [];
+    let routed = 0;
+    for (const s of staging) {
+      const facing = parkedHeading("staging", s.position.angle, s.position.x, s.position.y);
+      const to = { x: s.position.x - Math.cos(facing) * APPROACH_BACK_U, y: s.position.y - Math.sin(facing) * APPROACH_BACK_U };
+      for (const [from, hd] of starts) {
+        const r = g.routeOff(from, hd, to, facing);
+        if (!r) continue;
+        routed++;
+        for (let i = 0; i < r.length - 1; i++) {
+          const p = r[i], q = r[i + 1];
+          for (const x of gapXs) {
+            const between = p.y > NORTH_LANE_Y + 6 && p.y < SOUTH_LANE_Y - 6;
+            if (Math.abs(p.x - x) < 1e-6 && between && Math.abs(q.x - x) > 1e-6) {
+              bad.push(`${s.id} from (${from.x},${from.y}): leaves the lane at x ${x} at y ${p.y.toFixed(1)}`);
+            }
+          }
+        }
+        const exit = r[r.length - 2];
+        for (const x of gapXs) {
+          if (Math.abs(exit.x - x) > 1e-6 || Math.abs(exit.y - NORTH_LANE_Y) > 1e-6) continue;
+          const off = Math.atan2(to.x - exit.x, exit.y - to.y); // 0: due north, the lane's own way
+          if (Math.abs(off) > (50 * Math.PI) / 180) bad.push(`${s.id}: turns ${(off * 180 / Math.PI).toFixed(0)} deg off at x ${x}'s end`);
+        }
+      }
+    }
+    expect(routed).toBeGreaterThan(300);
+    expect(bad).toEqual([]);
+  });
+
+  it("a mid-column W stall reached from the gate queue is turned into off the west avenue, as before the halls moved", () => {
+    const avenueNorthbound = WEST_AISLE_X + g.offsetOf("SW>NW");
+    const west = generateStallsV2().filter((s) => s.type === "staging" && s.position.x < WEST_AISLE_X
+      && s.position.y > NORTH_LANE_Y + 12 && s.position.y < SOUTH_LANE_Y - 12);
+    expect(west.length).toBeGreaterThanOrEqual(14);
+    for (const s of west) {
+      const to = { x: s.position.x + APPROACH_BACK_U, y: s.position.y }; // the W column parks facing west
+      const r = g.routeOff({ x: 217, y: 213 }, undefined, to, Math.PI)!;
+      expect(r, s.id).not.toBeNull();
+      const exit = r[r.length - 2];
+      expect(exit.x, s.id).toBeCloseTo(avenueNorthbound, 6);
+      expect(exit.y, s.id).toBeCloseTo(to.y, 6);
+    }
   });
 });

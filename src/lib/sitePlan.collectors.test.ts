@@ -41,7 +41,8 @@ describe('the collectors are centred between what they run between', () => {
       expect(reach(`${a}>${b}`)).toBeCloseTo(COLLECTOR_PAINT.canopySide, 9);
       expect(reach(`${b}>${a}`)).toBeCloseTo(COLLECTOR_PAINT.farSide, 9);
     }
-    for (const [a, b] of [['Sg1', 'Sg2'], ['Ts', 'SE']]) {
+    // (the lane between canopies A and B starts at the exit's junction S_eg since the canopies were spread, 2026-12-03)
+    for (const [a, b] of [['S_eg', 'Sg2'], ['Ts', 'SE']]) {
       expect(reach(`${b}>${a}`)).toBeCloseTo(COLLECTOR_PAINT.canopySide, 9);
       expect(reach(`${a}>${b}`)).toBeCloseTo(COLLECTOR_PAINT.farSide, 9);
     }

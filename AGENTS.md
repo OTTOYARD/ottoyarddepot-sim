@@ -131,7 +131,9 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     neighbour's back-out under way, (b) a car standing anywhere its swing sweeps
     (`CHARGER_BACKOUT_SWEEP_AHEAD`), (c) a moving car near its finish, (d) a car about to merge there,
     and (e) south-collector traffic if the tail would reach the collector. No stall's does any more
-    (worst 1.0u short of the westbound stream); (e) stays, tested with a hand-moved finish. Once
+    (measured with the canopies spread, 2026-12-03: the nearest tail stops 1.24u short of the westbound stream at the
+    30-post build and 0.54u short as built, with L2, against 6.43u and 5.73u on main before the spread: a back-out
+    into a widened gap reverses 11u further); (e) stays, tested with a hand-moved finish. Once
     committed it is published where it will finish (`backOutClaims`). At the cusp the centreline lead
     stops ONE LANE OFFSET short of the north collector's junction: ending on the node, the graph route
     dropped it as a duplicate and drew a 3.2u drift across ~47u of collector (test E: 227 contacts → 0).
@@ -165,9 +167,10 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     tests' 40-stall back-out finish check and south-collector case.
   - **Measured worse, do not re-propose:** a GLOBAL corner cut of 3.6 (fresh-start overlap 49 → 70,
     all in the temp-staging aisle and SE ring corner) · a right-turn cap above 2.4 (R < 5u share flat,
-    overlap +7%) · routing a finished charger back-out by the graph (`routeFacing`): graph lanes run
+    overlap +7%) · routing a finished charger back-out by the graph (`routeFacing`): graph lanes ran
     3.2u right of centre, so it drove beside the charger cars on the centreline (test E 0 → 51
-    contacts) · ending that centreline lead ON the north collector's junction node (see above).
+    contacts; the gap lanes run on their centre line since 2026-12-03, and this was not measured again)
+    · ending that centreline lead ON the north collector's junction node (see above).
     (Historical, the DCFC pull-alongside layout: a 7u straight pull-in tail put the rear 0.17u into
     the next stall's car, and publishing a lean-out at its merge point cost +53 stuck samples.)
     · perpendicular (90°) head-in charger stalls — founder rejected the look, see above.
@@ -216,7 +219,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     opening still > 30° off) with `swingHits`. Cusp rails starting > 60° off the car: 83 -> 2 on the
     founder's whole run.
   - **The ring is DIVIDED (founder's call):** every lane has its own offset (`LaneGraph.offsetOf`;
-    aisles and one-way lanes keep `rightOffset` 3.2u); the ring's two drive lines are `DIVIDED_SPAN` =
+    aisles and one-way lanes keep `rightOffset` 3.2u, except the four gap lanes, which are driven ON their line, offset
+    0, since 2026-12-03: `LaneGraph.setDriveOffset`, see the charging halls entry); the ring's two drive lines are `DIVIDED_SPAN` =
     8u apart (opposing bodies 4.0u = 1.91 m apart, was 2.4u), and `lanePaint` draws the 1.6u between
     the 6.4u lanes as a flush median (solid yellow edge lines, light hatching) ending 8u short of every
     junction, for the 2D overlay and the 3D decals alike. Avenues split 4.0/4.0. Collectors split
@@ -590,6 +594,24 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   must be seen by a safety scanner, through every cabinet, column, wall and parked car (`canopyGuard.test.ts`). Its
   first run found that no riser scanner sees a car's far side, so the 24 cabinet-back scanners exist. Move a stall, a
   cabinet or a scanner and that test must still pass.
+- **The halls stand twice as far apart (2026-12-03, `docs/CHARGE-HALL.md` section 8):** Chase: "the charging columns
+  are too close together". Canopy A's roof is at x 52.5..82.5 and B's at 117.5..147.5 (were 88..118 and 135..165); C
+  did not move. Hall wall to hall wall is 30.0u (14.4 m) A-B and 29.5u (14.1 m) B-C, was 12.0u (5.7 m) in both gaps.
+  `sitePlan.GAP_LANES` is derived from `CANOPIES`: each inner lane on the middle of its gap, the two outer lanes 8u
+  outside the outer roofs. The lane between A and B is on the exit's line, so it starts at the exit's own junction,
+  `S_eg` (there is no `Sg1`), and `lanePaint` reads `S_eg>Ng1` as a gap lane so it keeps its stop bar. **The gap lanes
+  are driven and painted on their own line** (`LaneGraph.setDriveOffset(…, 0)`): a charger car turns in from that line
+  and backs out onto it (`chargerTurnIn`, `chargerBackOut`), and until 2026-12-03 the paint stood 3.2u east of the
+  cars, into hall A's west wall. **A car leaves a charging lane only at its north end, and only straight on**
+  (`LaneGraph.setExitAtEndOnly`, read by `routeOff`): on its own line the west lane came within `OFF_REACH` of the west
+  column's turn-ins, and 31 routes on live0922 turned left off it mid-block, across the strip, the west avenue and two
+  light poles (main: 0). `parkDirect.replay.test.ts` holds every staging route to it. **The yard's light poles are not
+  in the structure set** (`sitePlan.LIGHT_POLES`), so no clearance test sees them: on main and now, a car that turns
+  left off the west avenue into a W stall passes up to 0.31 m into the footing of LIGHT-01, 02 or 03 (known open). The
+  `Canopy` and `Robots` presets and the shot scripts' canopy x values moved with the halls. `TwinMotionDriver.dcfc30.test.ts` plays the layout the twin serves after otto-q-core 0853 moved the canopy A/B
+  stalls (`__fixtures__/twinLayout.served1203.json`). Move a canopy and `sitePlan.canopies.test.ts`,
+  `lanePaint.test.ts` and the hall tests above must still pass, and the layout seed is regenerated
+  (`npm run layout:seed`, then `node scripts/checkLayoutGeometry.mjs`).
 - **The arrival inspection arch (2026-12-01, `sitePlan.ARRIVAL_ARCH`, `docs/ROBOT-VISION.md` section 3):** a drive-through
   camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs and its
   pedestal are in the structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them

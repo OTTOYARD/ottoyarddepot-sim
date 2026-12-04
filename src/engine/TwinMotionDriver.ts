@@ -1165,7 +1165,7 @@ class TwinMotionDriver {
     const out: DoorCar[] = [];
     for (const [id, e] of this.entries) {
       const p = poseStore.get(id) ?? e.car;
-      out.push({ x: p.x, y: p.y, moving: !!e.tracker || !!e.reverse, stallId: e.stallId });
+      out.push({ x: p.x, y: p.y, heading: p.heading, moving: !!e.tracker || !!e.reverse, stallId: e.stallId });
     }
     return out;
   }
