@@ -283,3 +283,124 @@ Nothing below starts until the questions in section 8 are answered.
 4. Model Y: the car is lowered, then the nuts are tightened to 175 N m in a star pattern; jack mode before lifting a car with air suspension; pressure sensor ids relearned after a swap: [Tesla Model Y service manual](https://service.tesla.com/docs/ModelY/ServiceManual/en-us/GUID-0B862D15-7178-4435-AEF2-0B40B8BEE686.html), [Model S, wheel assembly](https://service.tesla.com/docs/ModelS/ServiceManual/Palladium/en-us/GUID-3D4D2E8A-C929-4933-9E63-E72DAF9F5418.html), [Model Y 2025, pressure sensors](https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-DA8D48A7-B174-4658-9FD6-B98E10E1949F.html).
 5. A floor track for robots, ±0.02 mm: [Güdel TrackMotion Floor](https://www.gudel.com/products/linear-tracks-for-robots/tmf). Its rating for this arm is not confirmed.
 6. A Model Y 19 in wheel, 29.6 lb bare: [Tesla Motors Club listing](https://teslamotorsclub.com/tmc/threads/19-tesla-gemini-wheels-for-sale.244894/). Two guides give 38 to 39 lb for the same wheel: unsettled.
+
+## 11. Service mix, wheel supply and side-to-side rotation (added 2026-12-04)
+
+Chase asked three things on 2026-12-04: is the work mostly rotations with a few replacements; how do we supply wheels
+when we cannot mount a tyre on a rim and cannot stock every model; and can a wheel go from one side of the car to the
+other with no person. This section is the answer. It also answers question 1 of section 8: **the cell handles whole
+wheels only** (tyre on rim, balanced, with its pressure sensor).
+
+### 11.1 One motion, three jobs
+
+The arm does one thing: wheel off the hub to a cell, wheel from a cell to the hub. A replacement, a same-side rotation
+and a side swap are that motion with a different source and destination. So the service mix does not change the
+machine. It changes only how many cells hold new wheels and how many stay empty.
+
+### 11.2 The mix
+
+| Job | Rate at 116 cars | Basis |
+|---|---|---|
+| Rotation, calendar | 1.27 a day | the engine's quarter (2,190 h), docs/OTTO-TIRE.md |
+| Rotation, by the maker's distance | 1.9 to 3.7 a day | Tesla's 6,250 miles, at 100 to 200 miles a car a day (ASSUMPTION) |
+| Replacement, a set of four | 0.4 to 0.8 a day | a 30,000 mile set (ASSUMPTION) at the same 100 to 200 miles a day |
+
+No source gives a robotaxi's daily distance or its tyre life (searched 2026-12-04; the only figure found is Waymo's
+2018 fleet total). The two distance rows are therefore arithmetic on assumptions, not findings. What they show: rotations
+are the larger count, but a replacement is not rare. Expect about 1 replacement for each 2 to 5 rotations.
+
+Two things follow.
+
+- **Rotate on the tread, not on the calendar.** Tesla's own trigger is a tread difference of 1.5 mm or 6,250 miles,
+  whichever is first. The head's 3D camera measures tread on each bay visit. A drive-over tread scanner at the gate
+  (a bought item; not yet sourced) would measure each car each day. Then a car comes to the bay when its tread says so.
+- **The count is Chase's.** Rule 15 bounds the service bays at 2 to 3 cars a day. Rotation by the maker's distance could
+  exceed that alone. The calendar quarter stays until Chase decides.
+
+### 11.3 Which rotation each car can have
+
+| Fitment | Rotation the industry permits | Needs a side transfer |
+|---|---|---|
+| Same size on both axles, any tread | front to rear, same side | no |
+| Different sizes front and rear (staggered), non-directional tread | left to right, same axle | **yes** |
+| Staggered and directional | none without taking the tyre off the rim | no rotation; replace by axle |
+
+In this fleet the Lucid Gravity is staggered (20/21, 21/22 or 22/23 in). Our specs hold one tyre size for each other
+car, so they are treated as same-size (ASSUMPTION; each owner's fitment sheet settles it). Tesla's Model Y service
+procedure appears to specify a left-to-right swap for non-directional tyres. That was read in the Spanish text only; the
+English wording is not verified. If it holds, Tesla cars need the side transfer too.
+
+**A car that cannot be rotated is not a problem.** It gets its tyres replaced by axle (a pair) when the tread reaches
+the limit. Rotation saves the owner tyre cost; it is not a safety need. So a side transfer is an addition, not a gate.
+
+### 11.4 The side transfer: a geometry problem, not a training problem
+
+Nothing in a side swap needs a learned skill. The cameras find the wheel, the arm moves in position control, and the
+force sensor guides the wheel onto the hub, as in every other job. The difficulty is physical:
+
+1. The two arms are on opposite sides of the car, 5.4 m apart. The car is between them.
+2. The head holds a wheel by its outer face. A wheel that changes sides must also turn 180 degrees about the vertical
+   axis, because the outer face points away from the car on each side.
+
+One simple machine solves both: a **turn stand**. It is a turntable on the bay's centre line, 3.6 m from the lift's
+centre, with 2 cradles back to back. Its program for one axle:
+
+1. Each arm removes its wheel and puts it in the cradle on its side, outer face toward the arm. The 2 arms work at the
+   same time.
+2. The table turns 180 degrees (1 motor, 1 axis).
+3. Each arm takes the wheel that now faces it and fits it. That wheel came from the other side, and its outer face
+   points the correct way.
+
+Measured with `cad/studies/tire_cell_v2.py` (same arm, same track at X = 2.70 m, wheel face at X = 0.35 m):
+
+| Stand position from the lift centre | Wheel centre height | Margin inside the arm's working band |
+|---|---|---|
+| 3.2 m | 0.55 m / 0.90 m | 0.46 m / 0.34 m |
+| 3.6 m | 0.55 m / 0.90 m | 0.46 m / 0.34 m |
+| 4.0 m | 0.55 m / 0.90 m | 0.41 m / 0.30 m |
+
+The longest car's end (Lucid Gravity) is 2.61 m from the lift centre, so a stand at 3.6 m is 1.0 m clear of it. This is
+a wrist-centre reach study, not a clash check. The stand is on the car's path at one end of the bay, so it goes at the
+end the car does not drive through, or it lowers flush into the floor.
+
+A direct hand-over from arm to arm was rejected: both heads need the same face of the wheel. A wheel carrier that drives
+around the car was rejected: it is a second mobile machine for a job one motor does.
+
+### 11.5 Wheel supply with no tyre mounting on site
+
+- **The owner's wheels, the owner's specification.** A wheel is its owner's property (rule 14). The owner or its tyre
+  supplier mounts and balances the tyre and fits the sensor off site. OTTO stores, fits and returns wheels.
+- **Order from the measured tread, for a named car.** Each tread measurement gives each car's wear rate, so the day its
+  tread reaches 3.0 mm is known weeks ahead. A set is ordered for that car and arrives a few days before. The wall never
+  holds stock "for a model"; it holds sets for cars that are due.
+- **The wall is large enough.** 12 new-wheel cells a bay is 3 sets. At 0.4 to 0.8 replacements a day that is 4 to 7 days
+  of work.
+- **Rims circulate.** The worn wheel leaves by the lower tier, gets a new tyre off site and comes back as a future set.
+  Each owner needs spare rims for each model: (sets replaced a day) x (days at the tyre shop). At 0.8 a day and 4 days
+  (ASSUMPTION) that is about 3 sets across the whole depot, not a set for each car.
+- **If no set is on site,** rule 9 applies: the car does not leave with a tyre under the limit. It waits in parking. The
+  forecast exists so that this does not occur.
+
+### 11.6 Recommendation
+
+1. **Stage 1 (build now):** whole wheels only; replacement by set or by axle; front-to-rear rotation on the same side.
+   No transfer hardware. This serves each same-size car completely and keeps each staggered car safe.
+2. **Stage 2 (add when an owner's manual requires it):** the turn stand, for left-to-right rotation. The floor recess
+   and the cable duct for it are put in at stage 1 so that it is a bolt-in addition.
+3. **Not built:** tyre mounting, a per-model wheel stock, a mobile wheel carrier, a learned hand-over.
+
+### 11.7 Sources (web search, 2026-12-04)
+
+- Tesla Model Y rotation interval (6,250 miles / 10,000 km, or a tread difference of 2/32 in / 1.5 mm) and the
+  procedure's pattern: https://service.tesla.com/docs/ModelY/ServiceManual/2025/en-us/GUID-5C853B76-71A4-4D7D-A7EC-8002D1B51EE4.html
+  (pattern read in the es-es version of the same page; English wording not verified) and
+  https://www.tesla.com/OWNERSMANUAL/modely/en_cl/GUID-94F63B13-EA2C-45D9-83AB-5DCA6295D587.html
+- Lucid Gravity staggered sizes and the manual's warning on different front and rear sizes (owner forum quoting the
+  manual; not read in the manual itself): https://lucidowners.com/threads/changing-wheel-size.16997/latest ,
+  https://lucidmotors.com/media/document/Lucid-Gravity-Owners-Manual_en-US.pdf
+- Rotation patterns by fitment: https://tirerack.com/tires/tiretech/techpage.jsp?techid=229 (same-size directional:
+  front to rear; directional with different sizes: dismount), https://www.discounttire.com/learn/tire-rotations
+  (staggered: side to side only, if not directional),
+  https://www.bridgestoneamericas.com/en/company/safety/maintaining-tires/tire-rotation
+- Waymo's 2018 fleet distance (25,000 miles a day across about 600 cars; too old to use):
+  https://techcrunch.com/2018/07/20/waymos-autonomous-vehicles-are-driving-25000-miles-every-day
