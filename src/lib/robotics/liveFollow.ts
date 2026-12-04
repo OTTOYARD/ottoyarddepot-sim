@@ -10,6 +10,7 @@
 // model's frame with its own car's port (how far along the car, how high), so every joint moves as that arm's does and
 // a mirrored arm reads as its mirror. The 3D yard also limits how fast a drawn joint may turn. The model does not: it
 // shows the solved pose.
+import { tireSessionAngles, tireStepOf, type TireSession } from '@/lib/ottoTire/tireSession';
 import { STOWED } from '@/lib/ottoChargeArm/cobotIK';
 import { portInArmFrame } from '@/lib/ottoChargeArm/depotPlacement';
 import { isArmHome, type ArmSession } from '@/lib/ottoChargeArm/roboticService';
@@ -37,13 +38,15 @@ export function chargeLiveAngles(s: Pick<ArmSession, 'phase' | 't'>, port: PortA
 
 export const cleanLiveAngles = (s: CleanSession): Record<string, number> => cleanAngles(cleanSessionJoints(s, MODEL_SIDES));
 export const washLiveAngles = (s: WashSession): Record<string, number> => washJoints(washPoseAt(s));
+/** The service bay's machine: the joints of the session the yard draws (tireSession.tireSessionAngles). */
+export const tireLiveAngles = (s: TireSession): Record<string, number> => tireSessionAngles(s);
 
 /** A robot at rest: the charge arm stowed (or clear of a car that left), the other two at home. */
 export function isAtRest(robot: RobotKey, phase: string): boolean {
   return robot === 'charge_arm' ? isArmHome(phase as ArmSession['phase']) : phase === 'home';
 }
 
-const REST_WORD: Record<RobotKey, string> = { charge_arm: 'Stowed', clean_arm: 'Home', wash_gantry: 'Home', tire_bay: 'Home', tire_cell: 'Home' };
+const REST_WORD: Record<RobotKey, string> = { charge_arm: 'Stowed', clean_arm: 'Home', wash_gantry: 'Home', tire_cell: 'Home' };
 
 /** A phase in the words the tab's step list uses (catalog.cycleSteps), so the live line and the list agree. */
 export function phaseLabel(robot: RobotKey, phase: string): string {
@@ -61,7 +64,7 @@ export function phaseLabel(robot: RobotKey, phase: string): string {
 /** "Fast charger 07", "Wash bay 02": the renderer's stall id, in words. */
 export function unitLabel(robot: RobotKey, id: string): string {
   const n = id.match(/(\d+)\s*$/)?.[1];
-  const what = robot === 'wash_gantry' ? 'Wash bay' : robot === 'tire_bay' ? 'Service bay' : 'Fast charger';
+  const what = robot === 'wash_gantry' ? 'Wash bay' : robot === 'tire_cell' ? 'Service bay' : 'Fast charger';
   return n ? `${what} ${n.padStart(2, '0')}` : `${what} ${id}`;
 }
 
@@ -82,6 +85,16 @@ export function liveUnit(robot: RobotKey, id: string, s: Pick<LiveSession, 'phas
     // a cleaning arm that found an item in the cabin stands still until an attendant secures it (otto-q-core 0814)
     id, label: unitLabel(robot, id), phase: s.phase, phaseLabel: s.held ? 'Stopped. An item is in the cabin' : phaseLabel(robot, s.phase),
     working: !isAtRest(robot, s.phase), car: s.vehicleId ? carName(s.vehicleId) : null,
+  };
+}
+
+/** The service bay's machine as a unit: its session has a phase and, while it works, the step of the car's own program. */
+export function tireLiveUnit(id: string, s: TireSession, carName: (vehicleId: string) => string | null): LiveUnit {
+  const step = tireStepOf(s);
+  return {
+    id, label: unitLabel('tire_cell', id), phase: step?.id ?? s.phase,
+    phaseLabel: step?.label ?? (s.phase === 'finishing' ? 'The arms go back to their parks' : REST_WORD.tire_cell),
+    working: s.phase !== 'home', car: s.vehicleId ? carName(s.vehicleId) : null,
   };
 }
 

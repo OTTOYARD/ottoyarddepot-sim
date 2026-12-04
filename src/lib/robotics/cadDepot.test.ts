@@ -126,7 +126,7 @@ describe.each([...CAD_KEYS])('%s: the depot model', (k) => {
     // (2026-11-17) has 40 segments, the most of any robot (each wheel robot carries 15 joints, 5 of them its spindles'
     // pitch circle), and draws in 190: one set for both service bays, standing still at its program's home
     // OTTO-TIRE v2 (2026-12-03) has 2 six-axis arms on tracks with the same head, and draws in 157
-    expect(cad.stats.draws).toBeLessThanOrEqual(k === 'wash_gantry' ? 136 : k === 'tire_bay' ? 190 : k === 'tire_cell' ? 160 : 90);
+    expect(cad.stats.draws).toBeLessThanOrEqual(k === 'wash_gantry' ? 136 : k === 'tire_cell' ? 160 : 90);
   });
 });
 

@@ -30,7 +30,6 @@ export const DEPOT_CAD_OPTIONS: Readonly<Record<RobotKey, DepotCadOptions>> = {
   // y = 0: the drag chain's trench cover and the supply pit's cover lie flush in it
   wash_gantry: { lights: { led: 0, led_red: 1, led_green: 2 }, deckY: 0 },
   // the bay's floor is the CAD's y = 0: the lift's casings, its recess pans' undersides and the floor ducts lie under it
-  tire_bay: { deckY: 0 },
   // OTTO-TIRE v2: the Robotics tab shows it; the yard still draws v1 (catalog.CAD_KEYS)
   tire_cell: { deckY: 0 },
 };
@@ -46,14 +45,12 @@ export const FAR_FLEX_OPTIONS: Readonly<Record<RobotKey, FlexFleetOptions>> = {
   charge_arm: { radial: 8, seat: 0.003, under: -MOUNT_HEIGHT_M },
   clean_arm: { radial: 8, seat: 0.003 },
   wash_gantry: { radial: 8, seat: 0.003, under: 0 },
-  tire_bay: { radial: 8, seat: 0.003, under: 0 },
   tire_cell: { radial: 8, seat: 0.003, under: 0 },
 };
 export const NEAR_FLEX_OPTIONS: Readonly<Record<RobotKey, FlexFleetOptions>> = {
   charge_arm: { radial: 16, coilPerTurn: 16, seat: 0.004, contents: true, under: -MOUNT_HEIGHT_M },
   clean_arm: { radial: 16, coilPerTurn: 16, seat: 0.004, contents: true },
   wash_gantry: { radial: 16, coilPerTurn: 16, seat: 0.004, contents: true, under: 0 },
-  tire_bay: { radial: 16, coilPerTurn: 16, seat: 0.004, contents: true, under: 0 },
   tire_cell: { radial: 16, coilPerTurn: 16, seat: 0.004, contents: true, under: 0 },
 };
 

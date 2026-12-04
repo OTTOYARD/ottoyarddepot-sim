@@ -42,6 +42,8 @@ describe('cockpit links', () => {
     expect(tabFromSearch('')).toBeNull();
     expect(robotFromSearch('?tab=robotics')).toBeNull();
     for (const k of ROBOT_KEYS) expect(robotFromSearch(`?robot=${k}`)).toBe(k);
+    // the cockpits still link with the first tire machine's key: it opens the machine that replaced it
+    expect(robotFromSearch('?tab=robotics&robot=tire_bay')).toBe('tire_cell');
     // the link's tabs and machines are the store's and the catalog's, both ways (a compile error when they part)
     const tabs: [LinkTab] extends [CockpitTab] ? ([CockpitTab] extends [LinkTab] ? true : never) : never = true;
     const robots: [LinkRobot] extends [RobotKey] ? ([RobotKey] extends [LinkRobot] ? true : never) : never = true;

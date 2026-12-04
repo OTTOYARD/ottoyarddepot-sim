@@ -166,7 +166,7 @@
    "name": "Wheel head",
    "function": "Takes a wheel off its hub and puts one on: it carries the nutrunners, the grip and the cameras.",
    "how": [
-    "It is v1's head. It hangs level under the arm's flange.",
+    "It hangs level under the arm's flange, on a hanger and a force sensor.",
     "The arm turns it to the car or to the wall and sets the wheel's camber and toe.",
     "The tightening torque stays inside the head: the grip holds the wheel while the nutrunners turn."
    ],
@@ -5411,7 +5411,7 @@
    "kind": "power",
    "od": 22.0,
    "spec": "3 x 6 AWG copper and an equipment ground, THHN/THWN-2 in conduit and duct bank (siteService.ts)",
-   "from": "TX-AUX's low-voltage board",
+   "from": "TX-AUX's low-voltage board, a 60 A 3-pole breaker",
    "to": "the bay cabinet's main switch (TB-BCB)",
    "sub": "CONTROL",
    "runs": [
@@ -5454,7 +5454,7 @@
     "TB-CFD"
    ],
    "notes": [
-    "siteService.ts sizes this feed for v1's portal machine. The cell's load (2 arms of about 8 kVA, 2 head drive boxes, the lift's pump) is larger: the feed is re-sized with the yard switch (docs/OTTO-TIRE-V2-DESIGN.md, what is next)",
+    "design current 47.5 A by NEC 670.4(A) with each arm controller at 8 kVA (class, ASSUMPTION), drop 2.26 % to the farther bay, fault current at the cabinet 2.56 kA or less: the cabinet's short-circuit rating is 10 kA (siteService.ts)",
     "site length bay 1: 73.0 m; bay 2: 81.8 m"
    ],
    "open": []

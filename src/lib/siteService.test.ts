@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { AUX_TRANSFORMER, BESS_YARD, BUILDING, SERVICE_BAY_XS, TX_YARD } from './sitePlan';
 import { OPS_SHELL } from './structurePlan';
 import {
-  AMPACITY_75C, SERVICE_LOADS, SERVICE_ONE_LINE, SERVICE_TRAY, TX_AUX, dropPctAmps, faultKa, loadAmps, portalSupplyAmps,
-  robotSupplyAmps, serviceBayFeeds, serviceDesignAmps,
+  AMPACITY_75C, SERVICE_LOADS, SERVICE_ONE_LINE, SERVICE_TRAY, TX_AUX, dropPctAmps, faultKa, loadAmps, armSupplyAmps,
+  headSupplyAmps, serviceBayFeeds, serviceDesignAmps,
 } from './siteService';
 import { awgMm2 } from './siteCanopy';
 import { CABINETS } from './ottoTire/tireSpec';
@@ -43,7 +43,8 @@ describe('siteService: each service bay\'s feed from TX-AUX', () => {
   it('sizes the supply by NEC 670.4(A): 125 % of the pump motor\'s 7.6 A plus every other load', () => {
     const others = SERVICE_LOADS.filter((l) => l.kind !== 'motor').map(loadAmps).reduce((s, a) => s + a, 0);
     expect(serviceDesignAmps()).toBeCloseTo(1.25 * 7.6 + others, 9);
-    expect(serviceDesignAmps()).toBeGreaterThan(35);
+    // 2 arm controllers of 8 kVA (9.6 A each), 2 heads (about 8 A each), the pump and the controls
+    expect(serviceDesignAmps()).toBeGreaterThan(45);
     expect(serviceDesignAmps()).toBeLessThan(50);
   });
 
@@ -68,7 +69,7 @@ describe('siteService: each service bay\'s feed from TX-AUX', () => {
     }
   });
 
-  it('protects the feed and the machine\'s two feeders within their conductors, each above the load it carries', () => {
+  it('protects the feed and the machine\'s feeders within their conductors, each above the load it carries', () => {
     const L = SERVICE_ONE_LINE;
     const ampacity = (n: number) => AMPACITY_75C.find(([m]) => m === n)![1];
     // the feed: the breaker carries the bay's design current, its conductor carries the breaker, the main switch both
@@ -78,18 +79,18 @@ describe('siteService: each service bay\'s feed from TX-AUX', () => {
       expect(L.mainSwitchA).toBeGreaterThanOrEqual(L.feedBreakerA);
       expect(L.sccrKa).toBeGreaterThan(f.faultKa);
     }
-    // the portal's feeder (about 30 A of drives): 10 mm2 is more copper than 8 AWG, which carries 50 A at 75 °C
-    expect(portalSupplyAmps()).toBeGreaterThan(25);
-    expect(L.portalFeederA).toBeGreaterThanOrEqual(portalSupplyAmps());
-    expect(L.portalFeederMm2).toBeGreaterThanOrEqual(awgMm2(8));
-    expect(ampacity(8)).toBeGreaterThanOrEqual(L.portalFeederA);
-    // each robot's feeder (about 11 A behind its slip ring): 2.5 mm2 is more copper than 14 AWG, protected at 15 A
-    expect(robotSupplyAmps()).toBeGreaterThan(10);
-    expect(L.robotFeederA).toBeGreaterThanOrEqual(robotSupplyAmps());
-    expect(L.robotFeederMm2).toBeGreaterThanOrEqual(awgMm2(14));
-    expect(L.robotFeederA).toBeLessThanOrEqual(15);
-    // the bay's whole machine is more than either feeder: the portal and the pump and the cabinets
-    expect(serviceDesignAmps()).toBeGreaterThan(portalSupplyAmps());
+    // each arm controller's feeder (9.6 A at 8 kVA): 10 AWG carries 35 A at 75 °C and is protected at 30 A
+    expect(armSupplyAmps()).toBeCloseTo(9.62, 2);
+    expect(L.armFeederA).toBeGreaterThanOrEqual(1.25 * armSupplyAmps());
+    expect(ampacity(L.armFeederAwg)).toBeGreaterThanOrEqual(L.armFeederA);
+    expect(L.armFeederA).toBeLessThanOrEqual(30);
+    // each head drive box's feeder (about 8.5 A of drives): 2.5 mm2 is more copper than 14 AWG, protected at 15 A
+    expect(headSupplyAmps()).toBeGreaterThan(8);
+    expect(L.headFeederA).toBeGreaterThanOrEqual(headSupplyAmps());
+    expect(L.headFeederMm2).toBeGreaterThanOrEqual(awgMm2(14));
+    expect(L.headFeederA).toBeLessThanOrEqual(15);
+    // the bay's whole machine is more than its 4 feeders' loads: the pump and the cabinet's controls
+    expect(serviceDesignAmps()).toBeGreaterThan(2 * armSupplyAmps() + 2 * headSupplyAmps());
   });
 });
 

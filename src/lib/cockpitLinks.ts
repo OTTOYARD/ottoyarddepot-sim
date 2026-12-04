@@ -9,7 +9,8 @@
 // A cockpit without these parameters behaves exactly as before. Pure: no fetch, no store.
 //
 // The other way, a cockpit opens the twin at  /?run=<sim_run_id>  ("Back to the twin") or at
-// /?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_bay>  (a machine's engineering model).
+// /?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_bay>  (a machine's engineering model; `tire_bay` is the
+// service bays' wheel machine, whichever design the yard has: since 2026-12-04 it opens OTTO-TIRE v2, `tire_cell`).
 // The Robotics tab links back to PULSE's Robots tab (&tab=robots) for what each machine is doing now.
 // ============================================================================
 
@@ -77,7 +78,9 @@ export function runFromSearch(search: string): string | null {
 /** The twin's tabs a link may open (simulationStore's CockpitTab). */
 const LINK_TABS = ['background', 'controls', 'ottoq', 'agent', 'kpis', 'history', 'world', 'copilot', 'value', 'research', 'robotics', 'power'] as const;
 export type LinkTab = (typeof LINK_TABS)[number];
-const LINK_ROBOTS = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay', 'tire_cell'] as const;
+const LINK_ROBOTS = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_cell'] as const;
+/** Keys older links carry, and the machine each one opens now. The cockpits' links name `tire_bay`: keep it working. */
+const LINK_ROBOT_ALIAS: Record<string, LinkRobot> = { tire_bay: 'tire_cell' };
 export type LinkRobot = (typeof LINK_ROBOTS)[number];
 
 /**
@@ -91,8 +94,8 @@ export function tabFromSearch(search: string): LinkTab | null {
 
 /** The machine a link asks the Robotics tab to show (?robot=clean_arm), or null. */
 export function robotFromSearch(search: string): LinkRobot | null {
-  const robot = new URLSearchParams(search).get('robot');
-  return (LINK_ROBOTS as readonly string[]).includes(robot ?? '') ? (robot as LinkRobot) : null;
+  const robot = new URLSearchParams(search).get('robot') ?? '';
+  return (LINK_ROBOTS as readonly string[]).includes(robot) ? (robot as LinkRobot) : LINK_ROBOT_ALIAS[robot] ?? null;
 }
 
 /** `?step=`: the step of the machine's cycle a cockpit asks the Robotics tab to show (the tab checks it is one). */

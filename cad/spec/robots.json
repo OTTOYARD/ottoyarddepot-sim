@@ -1217,8 +1217,8 @@
         "feedM": 73,
         "fibreM": 33.5,
         "conductor": "3 x 6 AWG copper and an equipment ground",
-        "designAmps": 41.2,
-        "dropPct": 1.74,
+        "designAmps": 47.5,
+        "dropPct": 2.01,
         "faultKa": 2.87
       },
       {
@@ -1226,8 +1226,8 @@
         "feedM": 81.8,
         "fibreM": 42.4,
         "conductor": "3 x 6 AWG copper and an equipment ground",
-        "designAmps": 41.2,
-        "dropPct": 1.96,
+        "designAmps": 47.5,
+        "dropPct": 2.26,
         "faultKa": 2.56
       }
     ]

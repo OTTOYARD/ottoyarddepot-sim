@@ -35,9 +35,9 @@ const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8'))
 };
 const poses = JSON.parse(readFileSync('cad/spec/poses.json', 'utf8')).robots as Record<string, { id: string; angles: Record<string, number> }[]>;
 /** the yard's deck in each robot's own frame, metres (the charge arm's J1 is MOUNT_HEIGHT_M over it) */
-const DECK: Record<RobotKey, number> = { charge_arm: -MOUNT_HEIGHT_M, clean_arm: 0, wash_gantry: 0, tire_bay: 0, tire_cell: 0 };
+const DECK: Record<RobotKey, number> = { charge_arm: -MOUNT_HEIGHT_M, clean_arm: 0, wash_gantry: 0, tire_cell: 0 };
 /** what a robot hangs from in the yard, drawn by the site: the clean arm's canopy steel */
-const SITE: Record<RobotKey, readonly string[]> = { charge_arm: [], clean_arm: ['CLN-HDR', 'CLN-COL', 'CLN-CLP'], wash_gantry: [], tire_bay: [], tire_cell: [] };
+const SITE: Record<RobotKey, readonly string[]> = { charge_arm: [], clean_arm: ['CLN-HDR', 'CLN-COL', 'CLN-CLP'], wash_gantry: [], tire_cell: [] };
 /** site works the yard models draw with the robot (glb.py DEPOT_SITE_KEEP) */
 const SITE_KEEP = new Set(['CHG-BGB']);
 /** a few of each robot's twin poses, spread over its cycle: the stowed pose, its first tab poses, its cycle */
@@ -240,8 +240,7 @@ describe('every line a chain carries lies inside its links, the same length at e
   });
   it('the charge arm\'s 2 chains, the wash machine\'s 3 the tire bay\'s 5 and the tire cell\'s 2 carry their lines', () => {
     expect(chains.map(([k, d]) => `${k}:${d.id}`).sort()).toEqual(
-      ['charge_arm:CHG-BCN', 'charge_arm:CHG-BZN', 'tire_bay:TB-FCN', 'tire_bay:TB-TCNE', 'tire_bay:TB-TCNW', 'tire_bay:TB-ZCNE',
-        'tire_bay:TB-ZCNW', 'tire_cell:TB-TCNE', 'tire_cell:TB-TCNW', 'wash_gantry:WSH-DCH', 'wash_gantry:WSH-DCHL', 'wash_gantry:WSH-DCHR']);
+      ['charge_arm:CHG-BCN', 'charge_arm:CHG-BZN', 'tire_cell:TB-TCNE', 'tire_cell:TB-TCNW', 'wash_gantry:WSH-DCH', 'wash_gantry:WSH-DCHL', 'wash_gantry:WSH-DCHR']);
   });
   it('each line keeps clear of its links (resting on a crossbar at most) and keeps its length', async () => {
     const bad: string[] = [];

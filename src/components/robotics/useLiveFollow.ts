@@ -14,16 +14,18 @@ import { IDLE_SESSION } from '@/lib/ottoChargeArm/roboticService';
 import { placeCleanArm } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import { IDLE_CLEAN } from '@/lib/ottoCleanArm/cleanSession';
 import { IDLE_WASH } from '@/lib/ottoWash/washSession';
+import { IDLE_TIRE } from '@/lib/ottoTire/tireSession';
 import { OPS_SHELL, WASH_SHELL } from '@/lib/structurePlan';
 import { DECK_Y } from '@/components/canvas/three/coordUtils';
 import type { RobotKey } from '@/lib/robotics/catalog';
 import {
-  MODEL_TOWARD, chargeLiveAngles, cleanLiveAngles, liveUnit, sortUnits, washLiveAngles, type LiveSession, type LiveUnit, type PortAt,
+  MODEL_TOWARD, chargeLiveAngles, cleanLiveAngles, liveUnit, sortUnits, tireLiveAngles, tireLiveUnit, washLiveAngles, type LiveSession,
+  type LiveUnit, type PortAt,
 } from '@/lib/robotics/liveFollow';
 
-// The service bays' wheel machine has no session in the motion driver yet: the yard draws it at home, so it is never live.
+// The service bays' wheel machine has its own session (tireGate): useLiveFollow reads it apart from the other three.
 const sessionAt = (robot: RobotKey, id: string): LiveSession | null =>
-  robot === 'tire_bay' || robot === 'tire_cell' ? null
+  robot === 'tire_cell' ? null
     : robot === 'charge_arm' ? twinMotionDriver.armSessionAt(id)
     : robot === 'clean_arm' ? twinMotionDriver.cleanSessionAt(id) : twinMotionDriver.washSessionAt(id);
 
@@ -54,9 +56,7 @@ export function useLiveFollow(robot: RobotKey): LiveFollow {
   const ids = useMemo(
     () => (robot === 'wash_gantry'
       ? WASH_SHELL.bays.slice(0, Math.max(0, washBayCount)).map((b) => b.id)
-      // OTTO-TIRE v2 is not in the yard yet (catalog.CAD_KEYS): nothing to follow
-      : robot === 'tire_cell' ? []
-      : robot === 'tire_bay' ? OPS_SHELL.bays.filter((b) => b.kind === 'service').map((b) => b.id)
+      : robot === 'tire_cell' ? OPS_SHELL.bays.filter((b) => b.kind === 'service').map((b) => b.id)
         : stalls.filter((s) => s.type === 'dcfc').map((s) => s.id)),
     [robot, stalls, washBayCount],
   );
@@ -68,7 +68,8 @@ export function useLiveFollow(robot: RobotKey): LiveFollow {
   const port = useRef<{ for: string | null; at: PortAt | null }>({ for: null, at: null });
   useEffect(() => { port.current = { for: null, at: null }; }, [robot, id]);
   const anglesNow = useCallback((): Record<string, number> | null => {
-    if (!id || robot === 'tire_bay' || robot === 'tire_cell') return null;
+    if (!id) return null;
+    if (robot === 'tire_cell') return tireLiveAngles(twinMotionDriver.tireSessionAt(id) ?? IDLE_TIRE);
     if (robot === 'clean_arm') return cleanLiveAngles(twinMotionDriver.cleanSessionAt(id) ?? IDLE_CLEAN);
     if (robot === 'wash_gantry') return washLiveAngles(twinMotionDriver.washSessionAt(id) ?? IDLE_WASH);
     const s = twinMotionDriver.armSessionAt(id) ?? IDLE_SESSION;
@@ -84,6 +85,11 @@ export function useLiveFollow(robot: RobotKey): LiveFollow {
     const look = () => {
       let live = false;
       const units = sortUnits(ids.map((u) => {
+        if (robot === 'tire_cell') {
+          const t = twinMotionDriver.tireSessionAt(u);
+          if (t) live = true;
+          return tireLiveUnit(u, t ?? IDLE_TIRE, carName);
+        }
         const s = sessionAt(robot, u);
         if (s) live = true;
         return liveUnit(robot, u, s ?? (robot === 'charge_arm' ? IDLE_SESSION : robot === 'clean_arm' ? IDLE_CLEAN : IDLE_WASH), carName);
@@ -96,7 +102,7 @@ export function useLiveFollow(robot: RobotKey): LiveFollow {
   }, [robot, ids, anglesNow]);
 
   const mirrored = useMemo(() => {
-    const stall = id && robot !== 'wash_gantry' && robot !== 'tire_bay' && robot !== 'tire_cell' ? stalls.find((s) => s.id === id) : null;
+    const stall = id && robot !== 'wash_gantry' && robot !== 'tire_cell' ? stalls.find((s) => s.id === id) : null;
     if (!stall) return false;
     const { x, y, angle } = stall.position;
     return robot === 'charge_arm'

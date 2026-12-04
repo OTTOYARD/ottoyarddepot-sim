@@ -4,7 +4,8 @@ Chase, 2026-12-03: "when tires are taken off of the vehicle, there's no way to r
 or storage with tires on them for robotic arms to select tires ... we need actual arms instead of a full apparatus or
 arch". And 2026-12-04: "Stage 1 then stage 2, go build the CAD".
 
-It is drawn BESIDE v1 (tire_bay.py, the portal machine the yard still draws) as its own model, `tire_cell`. It keeps v1's
+It replaced v1 (tire_bay.py, the portal machine) in the yard on 2026-12-04; tire_bay.py stays as the library of the parts
+it shares. It keeps v1's
 lift and v1's wheel head and draws everything else new:
 
   THE LIFT      v1's in-ground twin-post lift, unchanged (tire_bay.build_lift).
@@ -106,7 +107,7 @@ def _subsystems(m: Model, T: dict, C: dict) -> None:
                 specs={'sensor': '6 axes, 190 mm, hollow (class, ASSUMPTION)'}, group='Head')
     for sid in ('HEAD', 'NUTS', 'COVER', 'GRIP', 'VISION'):
         keep(sid)
-    m.subsystems['HEAD']['how'] = ['It is v1\'s head. It hangs level under the arm\'s flange.',
+    m.subsystems['HEAD']['how'] = ['It hangs level under the arm\'s flange, on a hanger and a force sensor.',
                                    'The arm turns it to the car or to the wall and sets the wheel\'s camber and toe.',
                                    'The tightening torque stays inside the head: the grip holds the wheel while the nutrunners turn.']
     m.subsystem('FINGER', 'Top finger', 'Holds the tyre at its top, so a wheel cannot tip out of the grip while the arm carries it.',
@@ -993,11 +994,12 @@ def build_cables(m: Model, T: dict, C: dict, site: dict) -> None:
 
     # ── 1. the site: the bay's feed and its network, the doors ───────────────────────────────────────────────────
     ln = L('TB-FEED', 'Bay feed 480 V, 3 phase', 'power', 22.0, f"{sb['conductor']}, THHN/THWN-2 in conduit and duct bank (siteService.ts)",
-           'TX-AUX\'s low-voltage board', 'the bay cabinet\'s main switch (TB-BCB)', 'CONTROL', 135.0, 135.0, 2000.0, 1000.0,
+           'TX-AUX\'s low-voltage board, a 60 A 3-pole breaker', 'the bay cabinet\'s main switch (TB-BCB)', 'CONTROL', 135.0, 135.0, 2000.0, 1000.0,
            'TX-AUX\'s cable compartment and the make-off there (siteService.SERVICE_FEED_ALLOWANCE); about 1 m inside the cabinet to the '
            'main switch (ASSUMPTION)',
-           ['siteService.ts sizes this feed for v1\'s portal machine. The cell\'s load (2 arms of about 8 kVA, 2 head drive boxes, the '
-            'lift\'s pump) is larger: the feed is re-sized with the yard switch (docs/OTTO-TIRE-V2-DESIGN.md, what is next)', f'site length {sb_txt}'])
+           [f"design current {sb['designAmps']:.1f} A by NEC 670.4(A) with each arm controller at 8 kVA (class, ASSUMPTION), drop "
+            f"{sb['dropPct']:.2f} % to the farther bay, fault current at the cabinet {sb['faultKa']:.2f} kA or less: the cabinet's "
+            'short-circuit rating is 10 kA (siteService.ts)', f'site length {sb_txt}'])
     ln.run('site', '', 'from TX-AUX out of the battery yard, up the strip west of the office, in through the building\'s west wall and along '
            'its cable tray on the north wall (siteService.ts: the longer bay\'s)', sb['feedM'] * M)
     ln.run('conduit', 'TB-CFD', 'down the bay\'s north wall from the tray to the cabinet\'s top', cd('TB-CFD'), bend=cb('TB-CFD'))

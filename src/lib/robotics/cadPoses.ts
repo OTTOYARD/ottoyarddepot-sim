@@ -9,7 +9,7 @@
 // ============================================================================
 import { CAD_KEYS, cycleScript, posePresets, type RobotKey } from './catalog';
 import { cellAngles, cellCycle } from '@/lib/ottoTire/tireCellProgram';
-import { CYCLE_MODEL, TIRE_VEHICLES, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
+import { CYCLE_MODEL, TIRE_VEHICLES } from '@/lib/ottoTire/tireProgram';
 
 export interface CadPose { id: string; angles: Record<string, number> }
 
@@ -28,17 +28,6 @@ export function cadPoses(): { version: 1; robots: Record<RobotKey, CadPose[]> } 
         out.push({ id: `cycle:${step.id}:${tag}`, angles: clean(at.angles) });
       }
       t0 += step.seconds;
-    }
-    if (k === 'tire_bay') {
-      const v = TIRE_VEHICLES.find((x) => x.key === CYCLE_MODEL)!;
-      const made = new Set(tireCycle(v, 'replacement').steps.map((st) => st.id));
-      const rot = tireCycle(v, 'rotation');
-      rot.steps.forEach((st, i) => {
-        if (made.has(st.id)) return;
-        for (const [tag, u] of [['mid', 0.5], ['end', 0.999]] as const) {
-          out.push({ id: `rotation:${st.id}:${tag}`, angles: clean(tireAngles(rot.stateAt(i, u))) });
-        }
-      });
     }
     if (k === 'tire_cell') {
       const v = TIRE_VEHICLES.find((x) => x.key === CYCLE_MODEL)!;
