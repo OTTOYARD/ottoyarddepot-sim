@@ -203,7 +203,7 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
   const chargeCad = useDepotCad('charge_arm');
   const cleanCad = useDepotCad('clean_arm');
   const washCad = useDepotCad('wash_gantry');
-  const tireCad = useDepotCad('tire_bay');
+  const tireCad = useDepotCad('tire_cell');
   const armFleet = useMemo(() => makeArmFleet(armCapacity, chargeCad?.parts), [armCapacity, chargeCad]);
   useEffect(() => () => armFleet.dispose(), [armFleet]);
   // draw only the slots in use (the rest of the capacity costs no vertices)
@@ -224,7 +224,7 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
   const chargeDetail = useDetailFleets('charge_arm', chargeCad, wanted.charge_arm, director);
   const cleanDetail = useDetailFleets('clean_arm', cleanCad, wanted.clean_arm, director);
   const washDetail = useDetailFleets('wash_gantry', washCad, wanted.wash_gantry, director);
-  const tireDetail = useDetailFleets('tire_bay', tireCad, wanted.tire_bay, director);
+  const tireDetail = useDetailFleets('tire_cell', tireCad, wanted.tire_cell, director);
   const armStalls = useMemo(() => roboticStalls.map((s) => s.position), [roboticStalls]);
   const armKey = armStallsKey(armStalls);
   const controlsRef = useRef<OrbitControlsImpl>(null);

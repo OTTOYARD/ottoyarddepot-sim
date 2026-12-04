@@ -6,22 +6,28 @@
  * THE TWIN OWNS THE SEAT, THE RENDERER OWNS THE CHOREOGRAPHY. OTTO-Q seats a car in a service bay for its tire work
  * (otto-q-core 0842: a worn set replaced, or the quarterly rotation) and times the seat, and the snapshot says when the
  * seat started, when it ends and what work it is for (0762 `bay_seat`, 0843 `work`). This reducer plays the machine's
- * program for the car's own model (tireProgram.ts) inside that window:
+ * program for the car's own model (tireCellProgram.ts, OTTO-TIRE v2) inside that window:
  *   · it STARTS when the car stands on the bay's pose, its seat is on, and the seat's work is a tire job; a seat for any
  *     other work (a fault repair, preventive maintenance) leaves the machine at home;
  *   · its PACE is fixed as it starts: the program is played to end WORK_END_MARGIN_S before the seat does, no slower than
  *     RATE_MIN and no faster than RATE_MAX times its nominal speed. A page that opens part way through a seat joins the
  *     program where it would be;
  *   · when the seat ends first, or the car is not the one it started on, it FINISHES from wherever it is: every axis goes
- *     home in FINISH_S along a straight line in the machine's state, and the lift lowers the car as it does.
+ *     home in FINISH_S along a straight line of each head in the bay, and the lift lowers the car as it does.
  *
  * The car on the lift: carRise() is how far the lift has raised the car's body above the floor's rest, read from the
  * rams against the car's own sills (a pad touches its sill when the ram's rise equals the sill's height).
  */
-import {
-  CYCLE_MODEL, TIRE_VEHICLES, homeState, lerpState, tireAngles, tireCycle,
-  type BayState, type TireCycle, type TireJob, type TireVehicle,
-} from './tireProgram';
+import { CYCLE_MODEL, TIRE_VEHICLES, type TireJob, type TireVehicle } from './tireProgram';
+import { cellAngles, cellCycle, cellHome, lerpCell, type CellCycle, type CellState } from './tireCellProgram';
+
+/** The machine's state: OTTO-TIRE v2's (2 arms on tracks, the lift), since the yard draws v2 (2026-12-04). */
+type BayState = CellState;
+type TireCycle = CellCycle;
+const homeState = cellHome;
+const lerpState = lerpCell;
+const tireAngles = cellAngles;
+const tireCycle = cellCycle;
 
 /** The program ends this long before the twin's seat does, sim seconds: the car drives off a lowered lift. */
 export const WORK_END_MARGIN_S = 20;
@@ -111,7 +117,7 @@ export function tireStateOf(s: TireSession): BayState {
   return homeState();
 }
 
-/** The machine's joints for a session (tireProgram.tireAngles), what TireBay.tsx draws. */
+/** The machine's joints for a session (tireCellProgram.cellAngles), what TireBay.tsx draws. */
 export function tireSessionAngles(s: TireSession): Record<string, number> {
   return tireAngles(tireStateOf(s));
 }

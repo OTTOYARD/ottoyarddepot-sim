@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OPS_SHELL } from '@/lib/structurePlan';
 import { BAY_STALL_Y } from '@/lib/sitePlan';
 import { PLAN_UNITS_PER_METRE } from '@/lib/ottoChargeArm/cobotSpec';
-import { homeState, tireAngles } from '@/lib/ottoTire/tireProgram';
+import { cellAngles, cellHome } from '@/lib/ottoTire/tireCellProgram';
 import { IDLE_TIRE, tireSessionAngles, type TireSession } from '@/lib/ottoTire/tireSession';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
 import { poseSkeleton, type DepotCad } from '@/lib/robotics/cadDepot';
@@ -16,18 +16,18 @@ import { drawRobot, type DetailFleets } from './detailDraw';
 import { FAR_FLEX_OPTIONS } from './cadFleet';
 
 /**
- * OTTO-TIRE — the robotic wheel service in each service bay (docs/OTTO-TIRE.md), as the engineering CAD
- * (cad/ tire_bay.py, robotics/cadDepot.ts): the portal on its 2 floor rails with its 2 wheel robots, the lift's saddles
- * and arms flush in the floor, the wheel racks, socket racks and cover nests, the bay cabinet and the lift's power unit on
+ * OTTO-TIRE v2: the robotic wheel service in each service bay (docs/OTTO-TIRE-V2-DESIGN.md), as the engineering CAD
+ * (cad/ tire_cell.py, robotics/cadDepot.ts): an arm each side of the car on its track in the floor, the wheel head on
+ * each wrist, the lift's saddles and arms flush in the floor, a wheel wall and a tool station each side, the cabinets on
  * the north wall, and their lines.
  *
  * This component DRAWS; it decides nothing. OTTO-Q seats a car in a service bay for its tire work (otto-q-core 0842: a
  * worn set replaced, or the quarterly rotation), and the motion driver plays the bay's machine inside the seat
  * (engine/motion/tireGate.ts, the one evaluation): this draws exactly that session's pose each frame, and the lift's
- * rise under the car is drawn on the car (liftStore, Vehicle3D). At home, as for a seat for other work, the portal is
- * parked over the OLD racks at the exit end, the robots raised and turned to the car, the lift down, and a car drives in
- * under nothing. Every bay's machine is one instance of one set of meshes (instancedFleet.ts), and near the camera the
- * detail model (cadDetail.ts). robotics/cadYard.test.ts holds it inside the bay and clear of a car driving through;
+ * rise under the car is drawn on the car (liftStore, Vehicle3D). At home, as for a seat for other work, both arms are
+ * parked at the exit end beside the tool stations, the lift down, and a car drives in between the tracks' covers.
+ * Every bay's machine is one instance of one set of meshes (instancedFleet.ts), and near the camera the detail model
+ * (cadDetail.ts). robotics/cadYard.test.ts holds it inside the bay and clear of a car driving through;
  * structurePlan.tireBaySolids carries its footprint into the site plan's solids.
  *
  * FRAME: each bay's group stands on the bay's drive line at its lift mark (plan y BAY_STALL_Y), on the deck. The CAD's
@@ -35,7 +35,7 @@ import { FAR_FLEX_OPTIONS } from './cadFleet';
  * scaled to plan units. Until the CAD has loaded the bays stand empty: the machine has no simple stand-in.
  */
 
-const HOME = tireAngles(homeState());
+const HOME = cellAngles(cellHome());
 /** The status beacon: ready for a car at home, working, and on its way home (OTTO-WASH's colours). */
 const READY = 0x00e5ff;
 const WORKING = 0x35d07f;
@@ -64,8 +64,8 @@ function CadTireBay({ bayId, planX, cad, fleet, flex, slot, detail, director }: 
   // where it stands, for the detail choice: the bay's middle, 2 m up, 6 m round (rails, portal, racks and cabinets)
   useEffect(() => {
     if (!director) return;
-    director.place('tire_bay', slot, 150 - planX, DECK_Y + 2 * PLAN_UNITS_PER_METRE, 110 - BAY_STALL_Y, 6 * PLAN_UNITS_PER_METRE);
-    return () => director.remove('tire_bay', slot);
+    director.place('tire_cell', slot, 150 - planX, DECK_Y + 2 * PLAN_UNITS_PER_METRE, 110 - BAY_STALL_Y, 6 * PLAN_UNITS_PER_METRE);
+    return () => director.remove('tire_cell', slot);
   }, [director, planX, slot]);
   const seen = useRef({ detail: false });
   const posed = useRef<TireSession>(IDLE_TIRE);
@@ -101,7 +101,7 @@ function CadTireBays({ cad, bays, detail, director }: {
   const fleet = useMemo(() => makeInstancedFleet(cad.parts, bays.length, { receiveShadow: true }), [cad, bays.length]);
   useEffect(() => () => fleet.dispose(), [fleet]);
   // the depot model's lines: round tubes seated in their fittings, the chains as boxes
-  const flex = useMemo(() => (cad.flex.length ? makeFlexFleet(cad.flex, bays.length, FAR_FLEX_OPTIONS.tire_bay) : null), [cad, bays.length]);
+  const flex = useMemo(() => (cad.flex.length ? makeFlexFleet(cad.flex, bays.length, FAR_FLEX_OPTIONS.tire_cell) : null), [cad, bays.length]);
   useEffect(() => () => flex?.dispose(), [flex]);
   useEffect(() => { for (const m of fleet.meshes) m.count = bays.length; }, [fleet, bays.length]);
   return (
