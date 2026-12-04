@@ -557,5 +557,8 @@ Built in otto-q-core by migrations `0862` and `0863` (applied 4:19 PM and 4:27 P
 - **The record.** The set's row has the wall it came from, the bay the car stood in and the time it was fitted.
 - **On the runs.** A car whose set was held back waited 18 sim-minutes with a bay free, and was sent to its wall's bay
   one tick after the set arrived; 12 minutes later the set read fitted and a worn set was in that bay's floor tier.
+- **A cost seen on the second run (open).** A car waited about 44 sim-minutes for the bay whose wall held its set,
+  with the other bay free: a car with no tire job had been seated in the bay it needed. The engine does not yet seat
+  such a car in the other bay.
 
 **Not built:** the twin's snapshot does not carry the walls, so the yard still draws the stand-in stock of 12.6.
