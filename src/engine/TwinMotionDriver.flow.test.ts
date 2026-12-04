@@ -120,7 +120,7 @@
 // reason only; the overlap and on-screen budgets moved DOWN to it.
 // ============================================================================
 import { describe, it, expect, beforeAll } from "vitest";
-import { replayFlow, formatFlow, type FlowReport } from "./__fixtures__/flowReplay";
+import { replayFlowAsync, formatFlow, type FlowReport } from "./__fixtures__/flowReplay";
 
 /** A macrotask turn: the worker's pending messages (Vitest's RPC replies) are read before the next block. */
 const yieldToEventLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
@@ -137,14 +137,15 @@ describe("traffic flow — the 2026-09-22 live run, replayed on the cockpit's ca
   // fails with every test green. The four replays in one block took 41.7 s on a CI runner and 69 s on
   // a slower one (2026-10-21, Verify runs 276 and 278-279); with the timeout lowered to 20 s, the block
   // fails the same way on a fast machine. Each replay alone stays well under it.
+  //
+  // AND WITHIN EACH REPLAY (2026-12-04). One replay alone held the worker 33 to 36 s on a fast CI runner (Verify
+  // runs 432 and 434), and the runners differ by a factor of two. replayFlowAsync runs the same steps and gives the
+  // event loop a turn between polls.
   beforeAll(async () => {
-    burst = replayFlow("live0922", { maxWallMs: 900_000 });
-    await yieldToEventLoop();
-    rec = replayFlow("live0922rec", { maxWallMs: 600_000 });
-    await yieldToEventLoop();
-    fresh8 = replayFlow("fresh0922", { maxWallMs: 420_000 });
-    await yieldToEventLoop();
-    fresh3 = replayFlow("fresh0922", { playAt: 3, maxWallMs: 1_120_000 });
+    burst = await replayFlowAsync("live0922", { maxWallMs: 900_000 }, yieldToEventLoop);
+    rec = await replayFlowAsync("live0922rec", { maxWallMs: 600_000 }, yieldToEventLoop);
+    fresh8 = await replayFlowAsync("fresh0922", { maxWallMs: 420_000 }, yieldToEventLoop);
+    fresh3 = await replayFlowAsync("fresh0922", { playAt: 3, maxWallMs: 1_120_000 }, yieldToEventLoop);
   }, 600_000);
 
   it("DIAGNOSTIC: dump the flow", () => {
