@@ -395,8 +395,8 @@
    },
    "bytes": {
     "glb": 6946968,
-    "stepZip": 4503803,
-    "step": 28615537,
+    "stepZip": 4503711,
+    "step": 28616827,
     "depot": 1126572,
     "near": 6087164
    },
@@ -523,6 +523,145 @@
     {
      "id": "PADS",
      "name": "Lift: pads"
+    }
+   ]
+  },
+  {
+   "key": "tire_cell",
+   "title": "OTTO-TIRE v2",
+   "frame": "Service bay frame: origin at the bay's lift mark on the floor (where each car's axle midpoint stops), +Y up, +X west, +Z north (toward the exit). The cell at rest: both carriages parked north of the car, the heads facing the wall, rams down, lift arms stowed.",
+   "files": {
+    "glb": "tire_cell.glb",
+    "step": "tire_cell.step.zip",
+    "bom": "tire_cell.bom.json",
+    "csv": "tire_cell.bom.csv",
+    "depot": "tire_cell.depot.glb",
+    "near": "tire_cell.near.glb",
+    "cables": "tire_cell.cables.csv"
+   },
+   "cables": {
+    "lines": 135,
+    "routeM": 744.4,
+    "orderM": 867.6
+   },
+   "bytes": {
+    "glb": 4491660,
+    "stepZip": 3651853,
+    "step": 23591809,
+    "depot": 743856,
+    "near": 2065056
+   },
+   "mesh": {
+    "vertices": 178186,
+    "triangles": 199890,
+    "meshes": 189,
+    "nodes": 1780
+   },
+   "depotMesh": {
+    "vertices": 26026,
+    "triangles": 24488,
+    "meshes": 113,
+    "nodes": 756
+   },
+   "depotSha256": "5231911a2a25d092",
+   "nearMesh": {
+    "vertices": 81270,
+    "triangles": 84138,
+    "meshes": 121,
+    "nodes": 1160
+   },
+   "nearSha256": "2ab6da629616a411",
+   "totals": {
+    "parts": 1824,
+    "uniqueParts": 188,
+    "fasteners": 878,
+    "massKg": 15894.56,
+    "boughtLines": 125,
+    "madeLines": 63,
+    "referenceLines": 3
+   },
+   "glbSha256": "881d08e3d052a834",
+   "stepCheck": {
+    "namedParts": 1838,
+    "solids": 1840,
+    "invalid": 0
+   },
+   "subsystems": [
+    {
+     "id": "LIFT",
+     "name": "Lift: rams and casings"
+    },
+    {
+     "id": "ARMS",
+     "name": "Lift: saddles and arms"
+    },
+    {
+     "id": "PADS",
+     "name": "Lift: pads"
+    },
+    {
+     "id": "HYD",
+     "name": "Lift power unit"
+    },
+    {
+     "id": "TRACK",
+     "name": "Arm tracks"
+    },
+    {
+     "id": "ARM",
+     "name": "Robot arms"
+    },
+    {
+     "id": "HANG",
+     "name": "Head hanger and force sensor"
+    },
+    {
+     "id": "HEAD",
+     "name": "Wheel head"
+    },
+    {
+     "id": "NUTS",
+     "name": "Nutrunners and their cluster"
+    },
+    {
+     "id": "COVER",
+     "name": "Cover tool"
+    },
+    {
+     "id": "GRIP",
+     "name": "Grip"
+    },
+    {
+     "id": "VISION",
+     "name": "Cameras"
+    },
+    {
+     "id": "FINGER",
+     "name": "Top finger"
+    },
+    {
+     "id": "HEADDRV",
+     "name": "Head drive box"
+    },
+    {
+     "id": "WALL",
+     "name": "Wheel wall"
+    },
+    {
+     "id": "TOOLS",
+     "name": "Tool stations"
+    },
+    {
+     "id": "TURN",
+     "name": "Stage 2 recess"
+    },
+    {
+     "id": "CONTROL",
+     "name": "Control and power"
+    },
+    {
+     "id": "SAFETY",
+     "name": "Safety"
     }
    ]
   }
