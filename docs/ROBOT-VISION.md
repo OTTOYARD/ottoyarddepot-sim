@@ -340,6 +340,27 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    pedestal's heater (4.12 kVA, ASSUMPTION). Board C's own feed stays 2 AWG with the arch added: 2.89 % against 2.70 %
    before. Its network is a 22.4 m Cat 6A cable from board C's switch, well inside 90 m. Its road conduits: 1.18 m to
    the underbody unit, 0.26 m on to the west tire plate, 0.91 m across to the east one.
+   **And an exit arch, built 2026-12-04** (Chase, 2026-12-03: "arches at the entrance and exit of the depot that confirm
+   arrival and departure ... talk to OTTO-Q and then be relayed to operators in their app"; "okay just start" the next
+   day). The same machine over the outbound lane inside the west gate (`sitePlan.EXIT_ARCH`), where every recorded
+   departing car drives straight south at x 96.80 from y 190 to 206. Its section is the arrival arch's, so the coverage
+   above holds for it (`sitePlan.gateArches.test.ts` holds the two equal). Cars go through it south, so its tire plates
+   lie south of it. **Its pedestal stands south of its east leg, not its west one:** past the arch the departing cars turn
+   east for the gate, and the rear of a turning car came within 0.48 m of a pedestal south of the west leg, under the
+   0.5 m every structure keeps. South of the east leg every recorded car keeps 0.96 m from it, and 0.65 m from the legs;
+   122 cars pass through it within 0.0 degrees of south on the two recorded runs (`exitArch.replay.test.ts`). Its supply
+   and network come from **canopy A's board**: 20.6 m of route, a 24.2 m branch of 3 x 14 AWG dropping 0.65 %, the same
+   load and rules as the arrival arch; board A's own feed goes from 1.94 % to 2.07 % and stays 2 AWG
+   (`cad/spec/robots.json`, `site.exitArch`). Drawn in 3D (`ArrivalArch.tsx`, `ExitArch`) and on the 2D plan.
+   **In the engine (otto-q-core 0855 and 0856, `exit_arch`, on at the twin depot)** both arches confirm each pass: a
+   signed `ottoq_gate_passes` row with the car's identity (by plate, else unconfirmed) and what the arch read, and an
+   alert when a car arrives unannounced, its plate cannot be read, its condition changed in custody, or it goes out with
+   work open. The exit arch confirms and never decides (rule 9): a car with work open raises
+   `gate.departed_with_open_work`, and nothing at the arch holds it. Each visit leaves one custody record
+   (`ottoq_visit_custody`: condition in and out, damage that appeared in custody, the services done, and whether the car
+   left ready), and `ottoq_gate_board` is the cockpits' one read: one owner's cars for OrchestrAV, all owners' for
+   OTTO-PULSE. Found on the first run with it: 16 of the twin depot's 116 cars have no plate on record, so their passes
+   read identity unconfirmed.
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**

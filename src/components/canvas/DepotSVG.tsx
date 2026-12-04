@@ -18,8 +18,8 @@ import {
   TEMP_AISLE, EAST_AVENUE, N1_LANE_Y, NORTH_LANE_Y, SOUTH_LANE_Y, BAY_PADS,
 } from '@/lib/sitePlan';
 import { buildDepotLanes } from '@/engine/motion/LaneGraph';
-import { arrivalArchSolids, cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
-import { ARRIVAL_ARCH } from '@/lib/sitePlan';
+import { arrivalArchSolids, exitArchSolids, cabinetBackScanners, hallDoors, hallWallSolids, rowEndScanners } from '@/lib/structurePlan';
+import { ARRIVAL_ARCH, EXIT_ARCH } from '@/lib/sitePlan';
 import { archBoard } from '@/lib/siteArch';
 
 /**
@@ -48,6 +48,16 @@ const WEST_BAND = ringBand(WEST_AISLE_X, 'SW>NW', 'NW>SW');
  * the same coordinates the engine routes on and the 3D scene renders, so the
  * 2D and 3D views can never drift apart.
  */
+/** A canopy board's label on the plan: what it feeds, the gate arches included (siteArch.archBoard). */
+function boardTitle(canopy: string): string {
+  const arches = [
+    archBoard(undefined, ARRIVAL_ARCH).canopy === canopy ? 'the arrival arch' : null,
+    archBoard(undefined, EXIT_ARCH).canopy === canopy ? 'the exit arch' : null,
+  ].filter((x): x is string => x !== null);
+  const feeds = ['the clean arms', 'the vacuum producer', ...arches];
+  return `Canopy ${canopy}: its board. It feeds ${feeds.slice(0, -1).join(', ')} and ${feeds[feeds.length - 1]}, and holds the network switch.`;
+}
+
 export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
   const stalls = useDepotStore((s) => s.stalls);
   const selectStall = useDepotStore((s) => s.selectStall);
@@ -267,13 +277,20 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
           <rect key={k.kind} x={k.r.x0} y={k.r.y0} width={k.r.x1 - k.r.x0} height={k.r.y1 - k.r.y0} fill="#aab2bc" stroke="#1b1f24" strokeWidth={0.12} />
         ))}
       </g>
+      {/* the exit inspection arch: its 2 legs, the beam between them and its pedestal (sitePlan.EXIT_ARCH) */}
+      <g data-testid="plan-exit-arch">
+        <title>Exit inspection arch. Cameras identify each car that goes out and check its body, its underbody and its tires.</title>
+        <rect x={EXIT_ARCH.cx - EXIT_ARCH.clear / 2} y={EXIT_ARCH.cy - EXIT_ARCH.depth / 2} width={EXIT_ARCH.clear}
+          height={EXIT_ARCH.depth} fill="#2a8fa0" opacity={0.35} />
+        {exitArchSolids().map((k) => (
+          <rect key={k.kind} x={k.r.x0} y={k.r.y0} width={k.r.x1 - k.r.x0} height={k.r.y1 - k.r.y0} fill="#aab2bc" stroke="#1b1f24" strokeWidth={0.12} />
+        ))}
+      </g>
       {/* each fast-charger canopy's plant, under its south end (sitePlan.CANOPY_PLANT): its board and its vacuum producer */}
       {canopyPlants().map((p) => (
         <g key={`plant-${p.canopy}`} data-testid={`plan-plant-${p.canopy}`}>
           <rect x={p.board.x0} y={p.board.y0} width={p.board.x1 - p.board.x0} height={p.board.y1 - p.board.y0} fill="#8d959e" stroke="#cfd4dc" strokeWidth={0.2}>
-            <title>{p.canopy === archBoard().canopy
-              ? `Canopy ${p.canopy}: its board. It feeds the clean arms, the vacuum producer and the arrival arch, and holds the network switch.`
-              : `Canopy ${p.canopy}: its board. It feeds the clean arms and the vacuum producer, and holds the network switch.`}</title>
+            <title>{boardTitle(p.canopy)}</title>
           </rect>
           <rect x={p.vacuum.x0} y={p.vacuum.y0} width={p.vacuum.x1 - p.vacuum.x0} height={p.vacuum.y1 - p.vacuum.y0} fill="#56606e" stroke="#cfd4dc" strokeWidth={0.2}>
             <title>{`Canopy ${p.canopy}: its vacuum producer. It gives the vacuum for the clean arms.`}</title>

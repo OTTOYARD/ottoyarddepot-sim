@@ -24,7 +24,7 @@
  * rear-apron exit side). Bays are pull-through: in the south door, out the north.
  */
 import {
-  ARRIVAL_ARCH, arrivalArchPedestal, BUILDING, WASH, CANOPIES, LOT, PARK_RUNS, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y, BESS_YARD, TX_YARD,
+  ARRIVAL_ARCH, EXIT_ARCH, gateArchPedestal, type GateArchGeom, BUILDING, WASH, CANOPIES, LOT, PARK_RUNS, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y, BESS_YARD, TX_YARD,
   canopyPlants, generateStallsV2, type CanopyDef, type ParkRun,
 } from './sitePlan';
 import { CAR_LENGTH, CAR_WIDTH } from '@/engine/motion/traffic';
@@ -741,17 +741,26 @@ export function canopyPlantSolids(): { kind: string; r: Rect }[] {
   ]);
 }
 
-/** The arrival inspection arch's 2 legs (sitePlan.ARRIVAL_ARCH) and its pedestal (sitePlan.arrivalArchPedestal). Its
- *  units in the road are flush, so not solids. */
-export function arrivalArchSolids(): { kind: string; r: Rect }[] {
-  const a = ARRIVAL_ARCH;
+/** A gate arch's 2 legs and its pedestal (sitePlan.gateArchPedestal), named `<name>-arch-...`. Its units in the road
+ *  are flush, so not solids. */
+export function gateArchSolids(a: GateArchGeom, name: 'arrival' | 'exit'): { kind: string; r: Rect }[] {
   const y0 = a.cy - a.depth / 2, y1 = a.cy + a.depth / 2;
-  const p = arrivalArchPedestal();
+  const p = gateArchPedestal(a);
   return [
-    { kind: 'arrival-arch-leg-west', r: { x0: a.cx - a.clear / 2 - a.leg, x1: a.cx - a.clear / 2, y0, y1 } },
-    { kind: 'arrival-arch-leg-east', r: { x0: a.cx + a.clear / 2, x1: a.cx + a.clear / 2 + a.leg, y0, y1 } },
-    { kind: 'arrival-arch-pedestal', r: { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 } },
+    { kind: `${name}-arch-leg-west`, r: { x0: a.cx - a.clear / 2 - a.leg, x1: a.cx - a.clear / 2, y0, y1 } },
+    { kind: `${name}-arch-leg-east`, r: { x0: a.cx + a.clear / 2, x1: a.cx + a.clear / 2 + a.leg, y0, y1 } },
+    { kind: `${name}-arch-pedestal`, r: { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 } },
   ];
+}
+
+/** The arrival inspection arch's 2 legs (sitePlan.ARRIVAL_ARCH) and its pedestal (sitePlan.arrivalArchPedestal). */
+export function arrivalArchSolids(): { kind: string; r: Rect }[] {
+  return gateArchSolids(ARRIVAL_ARCH, 'arrival');
+}
+
+/** The exit inspection arch's 2 legs (sitePlan.EXIT_ARCH) and its pedestal (sitePlan.exitArchPedestal). */
+export function exitArchSolids(): { kind: string; r: Rect }[] {
+  return gateArchSolids(EXIT_ARCH, 'exit');
 }
 
 export interface Solid { kind: string; r: Rect; box: OBox }
@@ -788,6 +797,8 @@ export function allStructureSolids(): Solid[] {
     ...rowEndScannerSolids().map((k) => solid(k.kind, k.r)),
     // The arrival inspection arch's legs, over the inbound lane, and its pedestal (2026-12-01).
     ...arrivalArchSolids().map((k) => solid(k.kind, k.r)),
+    // The exit inspection arch's legs, over the outbound lane inside the west gate, and its pedestal (2026-12-04).
+    ...exitArchSolids().map((k) => solid(k.kind, k.r)),
   ];
 }
 

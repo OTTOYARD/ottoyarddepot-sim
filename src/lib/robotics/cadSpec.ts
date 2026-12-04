@@ -43,7 +43,7 @@ import { MODEL_TOWARD } from '@/lib/robotics/liveFollow';
 import { postFeeders } from '@/lib/siteFeeders';
 import { PEAK_FREE_AIR_M3_MIN, airMains } from '@/lib/siteAir';
 import { armRuns, canopyBoards, vacuumMains } from '@/lib/siteCanopy';
-import { archFeed } from '@/lib/siteArch';
+import { archFeed, exitArchFeed } from '@/lib/siteArch';
 import { serviceBayFeeds } from '@/lib/siteService';
 import {
   CLEAN_ARM, CLEAN_PHASE_S, MAST_FOOT_MAX, MAST_FOOT_MIN, PIVOT_Y_MAX, PIVOT_Y_MIN, WAND_RETRACTED,
@@ -243,6 +243,17 @@ export function cadSpec() {
       // 2026-12-01). The arch is a bought machine with no CAD of its own; this is its site interface.
       arrivalArch: (() => {
         const f = archFeed();
+        return {
+          board: f.board, loadKva: Math.round(f.loadKva * 100) / 100, feedM: Math.round(f.feedM * 10) / 10, conductor: f.conductor,
+          designAmps: Math.round(f.designAmps * 10) / 10, dropPct: Math.round(f.dropPct * 100) / 100,
+          networkM: Math.round(f.networkM * 10) / 10,
+          roadConduits: f.roadConduits.map((c) => ({ to: c.to, m: Math.round(c.m * 100) / 100 })),
+        };
+      })(),
+      // The exit inspection arch's supply, network and road conduits (siteArch.exitArchFeed, 2026-12-04): the same machine
+      // over the outbound lane inside the west gate.
+      exitArch: (() => {
+        const f = exitArchFeed();
         return {
           board: f.board, loadKva: Math.round(f.loadKva * 100) / 100, feedM: Math.round(f.feedM * 10) / 10, conductor: f.conductor,
           designAmps: Math.round(f.designAmps * 10) / 10, dropPct: Math.round(f.dropPct * 100) / 100,

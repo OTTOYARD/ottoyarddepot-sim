@@ -39,7 +39,7 @@
 // from the office) to the pedestal's switch, held under a twisted-pair channel's 90 m of fixed cable (ANSI/TIA-568-B,
 // sourced in siteFeeders.ts).
 // ============================================================================
-import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS, arrivalArchPedestal, canopyPlants, type CanopyPlant } from './sitePlan';
+import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS, EXIT_ARCH, GATE_ARCH_TRAVEL, canopyPlants, gateArchPedestal, type CanopyPlant, type GateArchGeom } from './sitePlan';
 import { NETWORK_ALLOWANCE } from './siteFeeders';
 import { awgMm2, copperOhmPerM } from './siteCanopy';
 
@@ -71,9 +71,9 @@ export const ARCH_FEED_ALLOWANCE = { lie: 1.03, endsM: 3.0 } as const;
 /** Copper conductors by NEC Table 310.16, 75 °C column (AWG, amperes). */
 export const ARCH_AMPACITY_75C = [[14, 20], [12, 25], [10, 35]] as const;
 
-/** The canopy board the arch takes its supply and network from: the one with the shortest run to its pedestal. */
-export function archBoard(plants: CanopyPlant[] = canopyPlants(3)): CanopyPlant {
-  const p = arrivalArchPedestal();
+/** The canopy board an arch takes its supply and network from: the one with the shortest run to its pedestal. */
+export function archBoard(plants: CanopyPlant[] = canopyPlants(3), arch: GateArchGeom = ARRIVAL_ARCH): CanopyPlant {
+  const p = gateArchPedestal(arch);
   const at = { x: mid(p.x0, p.x1), y: mid(p.y0, p.y1) };
   const run = (k: CanopyPlant) => Math.abs(mid(k.board.x0, k.board.x1) - at.x) + Math.abs(mid(k.board.y0, k.board.y1) - at.y);
   return plants.reduce((best, k) => (run(k) < run(best) ? k : best));
@@ -101,10 +101,10 @@ export interface ArchFeed {
   roadConduits: { to: string; m: number }[];
 }
 
-/** The arrival arch's supply, network and road conduits. */
-export function archFeed(): ArchFeed {
-  const k = archBoard();
-  const p = arrivalArchPedestal();
+/** A gate arch's supply, network and road conduits; by default the arrival arch's. */
+export function archFeed(a: GateArchGeom = ARRIVAL_ARCH, travel: 'north' | 'south' = GATE_ARCH_TRAVEL.arrival): ArchFeed {
+  const k = archBoard(canopyPlants(3), a);
+  const p = gateArchPedestal(a);
   const at = { x: mid(p.x0, p.x1), y: mid(p.y0, p.y1) };
   const foot = { x: mid(k.board.x0, k.board.x1), y: mid(k.board.y0, k.board.y1) };
   const route = [foot, { x: foot.x, y: at.y }, at];
@@ -116,18 +116,25 @@ export function archFeed(): ArchFeed {
   const drop = (n: number) => (100 * Math.sqrt(3) * designAmps * copperOhmPerM(awgMm2(n)) * feedM) / s.primaryVolts;
   const [n, ampacity] = ARCH_AMPACITY_75C.find(([g, a]) => a >= designAmps && drop(g) < 3) ?? ARCH_AMPACITY_75C[ARCH_AMPACITY_75C.length - 1];
   // the road units, where ArrivalArch.tsx draws them: the underbody unit across the lane under the arch, and the tire
-  // plates north of it at the wheel tracks
-  const a = ARRIVAL_ARCH, U = ARRIVAL_ARCH_UNITS;
-  const ux0 = a.cx - a.clear / 2 + 0.3;
-  const t1 = a.cy - a.depth / 2 - 0.3, tc = t1 - a.plate / 2;
-  const westPlate = { x: a.cx - U.tireDxU, y: t1 }, eastPlate = { x: a.cx + U.tireDxU, y: tc };
+  // plates past it at the wheel tracks, the way the car goes on (north of the arrival arch, south of the exit arch)
+  const U = ARRIVAL_ARCH_UNITS, dir = travel === 'north' ? -1 : 1;
+  // the underbody unit's end on the pedestal's side of the lane
+  const ux = a.pedestal === 'east' ? a.cx + a.clear / 2 - 0.3 : a.cx - a.clear / 2 + 0.3;
+  const tNear = a.cy + dir * (a.depth / 2 + 0.3), tc = tNear + dir * (a.plate / 2);
+  const westPlate = { x: a.cx - U.tireDxU, y: tNear }, eastPlate = { x: a.cx + U.tireDxU, y: tc };
   const roadConduits = [
-    { to: 'underbody unit', m: pathLength([at, { x: ux0, y: at.y }, { x: ux0, y: a.cy }]) * M },
-    { to: 'west tire plate', m: pathLength([{ x: westPlate.x, y: a.cy - 0.6 }, westPlate]) * M },
+    { to: 'underbody unit', m: pathLength([at, { x: ux, y: at.y }, { x: ux, y: a.cy }]) * M },
+    { to: 'west tire plate', m: pathLength([{ x: westPlate.x, y: a.cy + dir * 0.6 }, westPlate]) * M },
     { to: 'east tire plate', m: pathLength([{ x: westPlate.x + U.tireWU / 2, y: tc }, { x: eastPlate.x - U.tireWU / 2, y: tc }]) * M },
   ];
   return {
     board: k.canopy, route, routeM, feedM, networkM, loadKva: archLoadKva(), designAmps,
     conductor: `3 x ${n} AWG copper and an equipment ground`, ampacity, dropPct: drop(n), roadConduits,
   };
+}
+
+/** The exit arch's supply, network and road conduits (sitePlan.EXIT_ARCH, 2026-12-04): the same class, load and rules as
+ *  the arrival arch's, from the canopy board nearest its own pedestal. */
+export function exitArchFeed(): ArchFeed {
+  return archFeed(EXIT_ARCH, GATE_ARCH_TRAVEL.exit);
 }

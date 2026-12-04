@@ -974,10 +974,10 @@
       {
         "canopy": "A",
         "loadKw": 54,
-        "archKva": 0,
+        "archKva": 4.12,
         "feedM": 117,
         "conductor": "2 AWG copper",
-        "dropPct": 1.94,
+        "dropPct": 2.07,
         "fibreM": 81.5
       },
       {
@@ -1007,6 +1007,29 @@
       "designAmps": 7.2,
       "dropPct": 0.6,
       "networkM": 22.4,
+      "roadConduits": [
+        {
+          "to": "underbody unit",
+          "m": 1.18
+        },
+        {
+          "to": "west tire plate",
+          "m": 0.26
+        },
+        {
+          "to": "east tire plate",
+          "m": 0.91
+        }
+      ]
+    },
+    "exitArch": {
+      "board": "A",
+      "loadKva": 4.12,
+      "feedM": 24.2,
+      "conductor": "3 x 14 AWG copper and an equipment ground",
+      "designAmps": 7.2,
+      "dropPct": 0.65,
+      "networkM": 24.2,
       "roadConduits": [
         {
           "to": "underbody unit",

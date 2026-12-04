@@ -863,6 +863,9 @@ The poses found more, which the stowed pose could not show:
       pedestal adds 4.12 kVA (ASSUMPTION), counted in phase with the board's own load as an upper bound. Board C's drop
       goes from 2.70 % to 2.89 % and the feed stays 2 AWG. The arch is bought, so it has no CAD here; its site interface
       is in `cad/spec/robots.json` under `site.arrivalArch`.
+    - **Board A feeds the exit inspection arch** (2026-12-04, `siteArch.exitArchFeed`): the same 4.12 kVA branch to the
+      exit arch's pedestal, south of its east leg, 24.2 m of 3 x 14 AWG. Board A's drop goes from 1.94 % to 2.07 % and the
+      feed stays 2 AWG. Its site interface is in `cad/spec/robots.json` under `site.exitArch`.
     - **Its network:** single-mode fibre from the office's switch in the same duct bank, as each post's is: 81.5, 104.7 and
       127.8 m, the last 2 past a copper channel's 100 m.
     - **The vacuum main:** from the producer's top up the column's east face (3.84 m), across the rafter to both sides, and
