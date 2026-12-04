@@ -9,6 +9,11 @@
 //
 // FAIL-SAFE DIRECTION: open. A snapshot with no `hall_doors` (an older engine, no run)
 // reads as held open, and a door with any car's body across its line is open.
+//
+// A STUCK DOOR (otto-q-core 0859). The twin can say a stall's door is stuck shut
+// (`hall_doors.stuck`). That door is down whatever the weather and whichever car is near,
+// because the engine seats no car there and holds the car inside until the repair. The one
+// exception is a body across the line: a curtain is never drawn through a car.
 // ============================================================================
 
 export type HallDoorMode = "none" | "working" | "held_open";
@@ -17,6 +22,13 @@ export type HallDoorMode = "none" | "working" | "held_open";
 export function readHallDoorMode(snap: { hall_doors?: { mode?: string | null } | null } | null | undefined): HallDoorMode {
   const m = snap?.hall_doors?.mode;
   return m === "working" || m === "none" ? m : "held_open";
+}
+
+/** The twin's stall ids whose door is stuck shut now. Absent or malformed reads as none stuck. */
+export function readStuckDoorStalls(snap: { hall_doors?: { stuck?: readonly { stall_id?: unknown }[] | null } | null } | null | undefined): string[] {
+  const list = snap?.hall_doors?.stuck;
+  if (!Array.isArray(list)) return [];
+  return list.map((d) => d?.stall_id).filter((id): id is string => typeof id === "string" && id !== "");
 }
 
 export interface DoorCar { x: number; y: number; moving: boolean; stallId: string | null }
@@ -35,14 +47,21 @@ export const DOOR_STRADDLE_U = 5;
 /** How far inside the wall a moving car still holds its door open (to its stall, 5.7 m). */
 export const DOOR_INSIDE_U = 12;
 
+/** Is any car's body across this door's line, moving or not? */
+export function bodyAcross(d: DoorLine, cars: readonly DoorCar[]): boolean {
+  const cy = (d.y0 + d.y1) / 2;
+  const half = (d.y1 - d.y0) / 2 + 2;
+  return cars.some((c) => Math.abs(c.y - cy) <= half && Math.abs((c.x - d.x) * d.inward) < DOOR_STRADDLE_U);
+}
+
 /** Does any car need this door open? */
 export function doorOpenFor(d: DoorLine, cars: readonly DoorCar[]): boolean {
+  if (bodyAcross(d, cars)) return true;
   const cy = (d.y0 + d.y1) / 2;
   const half = (d.y1 - d.y0) / 2 + 2;
   for (const c of cars) {
     const depth = (c.x - d.x) * d.inward;                // > 0 inside the hall
     const inBand = Math.abs(c.y - cy) <= half;
-    if (inBand && Math.abs(depth) < DOOR_STRADDLE_U) return true;          // a body across the line, moving or not
     if (!c.moving) continue;
     if (c.stallId === d.stallId && Math.hypot(c.x - d.x, c.y - cy) <= DOOR_APPROACH_U) return true;
     if (inBand && depth > 0 && depth < DOOR_INSIDE_U) return true;
@@ -50,7 +69,9 @@ export function doorOpenFor(d: DoorLine, cars: readonly DoorCar[]): boolean {
   return false;
 }
 
-/** Is this door drawn down? Only when the doors work and no car needs it. */
-export function doorShut(mode: HallDoorMode, d: DoorLine, cars: readonly DoorCar[]): boolean {
+/** Is this door drawn down? When it is stuck (unless a body is across its line), or when the doors work and no car
+ *  needs it. */
+export function doorShut(mode: HallDoorMode, d: DoorLine, cars: readonly DoorCar[], stuck = false): boolean {
+  if (stuck) return !bodyAcross(d, cars);
   return mode === "working" && !doorOpenFor(d, cars);
 }

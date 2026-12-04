@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   backText, chargerNameFromCode, chargersDown, chargersDownLabel, downLabel, downSentence, downTag, downText, faultWords,
-  sameDown, stallBadge, stallDownOf, type TwinStallStatus,
+  freeText, sameDown, stallBadge, stallDownInFrame, stallDownOf, stuckDoorDowns, type TwinStallStatus,
 } from "./chargerFaults";
 import type { TwinLayout, TwinSnapshot } from "./ottoTwin";
 
@@ -148,5 +148,48 @@ describe("chargerFaults: the chargers-down list", () => {
     expect(chargerNameFromCode("NASH-L2-STALL-20", "l2")).toBe("L2-20");
     expect(chargerNameFromCode("ODD-CODE", null)).toBe("ODD-CODE");
     expect(chargerNameFromCode(null, null)).toBeNull();
+  });
+});
+
+// otto-q-core 0859: the snapshot of run 0a09b750 on 2026-12-04 listed STALL-16's door stuck shut with its car inside.
+describe("chargerFaults: a stall door stuck shut", () => {
+  const STUCK = {
+    hall_doors: {
+      mode: "working", reason: "cold", temp_c: -1.3, precip: "dry", work_below_c: 10,
+      stuck: [{ fault_id: "f", stall_id: "55fe979e-00b1-44e7-bbcf-066f787976cd", stall_code: "NASH-DCFC-STALL-16",
+                since: "2026-12-04T11:59:20+00:00", clears_at: "2026-12-04T12:59:20+00:00",
+                car_inside: "f5c7d2a9-f6b6-46bb-8e61-5da2ec54b7db", source: "scenario" }],
+    },
+  } as unknown as TwinSnapshot;
+  const CLOCK = "2026-12-04T12:08:00+00:00"; // 6:08 AM CT
+
+  it("reads each stuck door as 'door' with its repair time, and nothing from a frame without the list", () => {
+    const m = stuckDoorDowns(STUCK);
+    expect(m.get("55fe979e-00b1-44e7-bbcf-066f787976cd")).toEqual({ kind: "door", code: null, until: "2026-12-04T12:59:20+00:00" });
+    expect(stuckDoorDowns({ hall_doors: null } as unknown as TwinSnapshot).size).toBe(0);
+    expect(stuckDoorDowns(null).size).toBe(0);
+  });
+
+  it("lets a charger fault on the same stall win over the door", () => {
+    const doors = new Map([[LIVE_ROW.id, { kind: "door" as const, code: null, until: null }]]);
+    expect(stallDownInFrame(LIVE_ROW, doors)?.kind).toBe("fault");
+    expect(stallDownInFrame({ ...LIVE_ROW, status: "occupied", charger_state: "Available" }, doors)?.kind).toBe("door");
+  });
+
+  it("says it in plain words, with the repair time", () => {
+    const d = { kind: "door" as const, code: null, until: "2026-12-04T12:59:20+00:00" };
+    expect(downLabel(d)).toBe("Door stuck shut");
+    expect(downTag(d)).toBe("DOOR");
+    expect(stallBadge({ status: "occupied", down: d })).toBe("door stuck");
+    expect(freeText(d.until, CLOCK)).toBe("Repair due about 6:59 AM sim.");
+    expect(downText(d, CLOCK)).toBe("Door stuck shut. Repair due about 6:59 AM sim.");
+    expect(downSentence("DCFC-16", d, CLOCK)).toBe("The door of DCFC-16 is stuck shut. Repair due about 6:59 AM sim.");
+  });
+
+  it("counts a stuck door as a charger down even when no stall row lists it", () => {
+    const layout = { stalls: [{ id: "55fe979e-00b1-44e7-bbcf-066f787976cd", type: "dcfc", code: "NASH-DCFC-STALL-16" }] } as unknown as TwinLayout;
+    const list = chargersDown({ ...STUCK, stalls_status: [] } as unknown as TwinSnapshot, layout);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ name: "DCFC-16", type: "dcfc", down: { kind: "door" } });
   });
 });
