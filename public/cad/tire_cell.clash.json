@@ -1,0 +1,4052 @@
+{
+ "robot": "tire_cell",
+ "poses": [
+  "stowed",
+  "pose:home",
+  "pose:lift_up",
+  "pose:cover_off",
+  "pose:cover_nest",
+  "pose:nuts_on",
+  "pose:wheel_off",
+  "pose:cell_old",
+  "pose:cell_new",
+  "pose:check_ring",
+  "pose:grip_waymo_ojai_front",
+  "pose:grip_waymo_ojai_rear",
+  "pose:sock_out_put_line_waymo_ojai",
+  "pose:sock_out_put_waymo_ojai",
+  "pose:sock_out_put_back_waymo_ojai",
+  "pose:sock_out_take_line_waymo_ojai",
+  "pose:sock_out_take_back_waymo_ojai",
+  "pose:grip_waymo_ipace_front",
+  "pose:grip_waymo_ipace_rear",
+  "pose:grip_zoox_robotaxi_front",
+  "pose:grip_zoox_robotaxi_rear",
+  "pose:grip_tesla_cybercab_front",
+  "pose:grip_tesla_cybercab_rear",
+  "pose:grip_tesla_model_y_front",
+  "pose:grip_tesla_model_y_rear",
+  "pose:grip_lucid_gravity_nuro_front",
+  "pose:grip_lucid_gravity_nuro_rear",
+  "pose:wall_0_0",
+  "pose:wall_0_1",
+  "pose:wall_0_2",
+  "pose:wall_0_3",
+  "pose:wall_0_4",
+  "pose:wall_0_5",
+  "pose:wall_0_6",
+  "pose:wall_1_0",
+  "pose:wall_1_1",
+  "pose:wall_1_2",
+  "pose:wall_1_3",
+  "pose:wall_1_4",
+  "pose:wall_1_5",
+  "pose:wall_1_6",
+  "cycle:home:mid",
+  "cycle:home:end",
+  "cycle:arms_up:mid",
+  "cycle:arms_up:end",
+  "cycle:arms_out:mid",
+  "cycle:arms_out:end",
+  "cycle:pads_touch:mid",
+  "cycle:pads_touch:end",
+  "cycle:lift_up:mid",
+  "cycle:lift_up:end",
+  "cycle:f_go:mid",
+  "cycle:f_go:end",
+  "cycle:f_lower:mid",
+  "cycle:f_lower:end",
+  "cycle:f_approach:mid",
+  "cycle:f_approach:end",
+  "cycle:f_cups_out:mid",
+  "cycle:f_cups_out:end",
+  "cycle:f_cups_on:mid",
+  "cycle:f_cups_on:end",
+  "cycle:f_cover_off:mid",
+  "cycle:f_cover_off:end",
+  "cycle:f_cover_turn_line:mid",
+  "cycle:f_cover_turn_line:end",
+  "cycle:f_cover_turn:mid",
+  "cycle:f_cover_turn:end",
+  "cycle:f_cover_go:mid",
+  "cycle:f_cover_go:end",
+  "cycle:f_cover_nest:mid",
+  "cycle:f_cover_nest:end",
+  "cycle:f_cover_leave:mid",
+  "cycle:f_cover_leave:end",
+  "cycle:f_cover_return:mid",
+  "cycle:f_cover_return:end",
+  "cycle:f_cover_back:mid",
+  "cycle:f_cover_back:end",
+  "cycle:f_regain:mid",
+  "cycle:f_regain:end",
+  "cycle:f_grip:mid",
+  "cycle:f_grip:end",
+  "cycle:f_nuts_on:mid",
+  "cycle:f_nuts_on:end",
+  "cycle:f_unbolt:mid",
+  "cycle:f_unbolt:end",
+  "cycle:f_nuts_back:mid",
+  "cycle:f_nuts_back:end",
+  "cycle:f_pull:mid",
+  "cycle:f_pull:end",
+  "cycle:f_out:mid",
+  "cycle:f_out:end",
+  "cycle:f_turn_old_line:mid",
+  "cycle:f_turn_old_line:end",
+  "cycle:f_turn_old:mid",
+  "cycle:f_turn_old:end",
+  "cycle:f_to_cell:mid",
+  "cycle:f_to_cell:end",
+  "cycle:f_cell_near:mid",
+  "cycle:f_cell_near:end",
+  "cycle:f_cell_in:mid",
+  "cycle:f_cell_in:end",
+  "cycle:f_cell_down:mid",
+  "cycle:f_cell_down:end",
+  "cycle:f_release:mid",
+  "cycle:f_release:end",
+  "cycle:f_cell_out:mid",
+  "cycle:f_cell_out:end",
+  "cycle:f_new_to_take:mid",
+  "cycle:f_new_to_take:end",
+  "cycle:f_new_take_in:mid",
+  "cycle:f_new_take_in:end",
+  "cycle:f_new_take_grip:mid",
+  "cycle:f_new_take_grip:end",
+  "cycle:f_new_take_up:mid",
+  "cycle:f_new_take_up:end",
+  "cycle:f_new_take_out:mid",
+  "cycle:f_new_take_out:end",
+  "cycle:f_to_axle:mid",
+  "cycle:f_to_axle:end",
+  "cycle:f_turn_car:mid",
+  "cycle:f_turn_car:end",
+  "cycle:f_back_in:mid",
+  "cycle:f_back_in:end",
+  "cycle:f_align:mid",
+  "cycle:f_align:end",
+  "cycle:f_mount:mid",
+  "cycle:f_mount:end",
+  "cycle:f_nuts_in:mid",
+  "cycle:f_nuts_in:end",
+  "cycle:f_seat:mid",
+  "cycle:f_seat:end",
+  "cycle:f_torque:mid",
+  "cycle:f_torque:end",
+  "cycle:f_nuts_out:mid",
+  "cycle:f_nuts_out:end",
+  "cycle:f_open:mid",
+  "cycle:f_open:end",
+  "cycle:f_away:mid",
+  "cycle:f_away:end",
+  "cycle:f_cover_fetch_line:mid",
+  "cycle:f_cover_fetch_line:end",
+  "cycle:f_cover_fetch:mid",
+  "cycle:f_cover_fetch:end",
+  "cycle:f_cover_get:mid",
+  "cycle:f_cover_get:end",
+  "cycle:f_cups_reach:mid",
+  "cycle:f_cups_reach:end",
+  "cycle:f_cover_lift:mid",
+  "cycle:f_cover_lift:end",
+  "cycle:f_cover_bring:mid",
+  "cycle:f_cover_bring:end",
+  "cycle:f_cover_return:mid",
+  "cycle:f_cover_return:end",
+  "cycle:f_cover_in:mid",
+  "cycle:f_cover_in:end",
+  "cycle:f_cover_press:mid",
+  "cycle:f_cover_press:end",
+  "cycle:f_cups_in:mid",
+  "cycle:f_cups_in:end",
+  "cycle:r_go:mid",
+  "cycle:r_go:end",
+  "cycle:r_lower:mid",
+  "cycle:r_lower:end",
+  "cycle:r_approach:mid",
+  "cycle:r_approach:end",
+  "cycle:r_cups_out:mid",
+  "cycle:r_cups_out:end",
+  "cycle:r_cups_on:mid",
+  "cycle:r_cups_on:end",
+  "cycle:r_cover_off:mid",
+  "cycle:r_cover_off:end",
+  "cycle:r_cover_turn_line:mid",
+  "cycle:r_cover_turn_line:end",
+  "cycle:r_cover_turn:mid",
+  "cycle:r_cover_turn:end",
+  "cycle:r_cover_go:mid",
+  "cycle:r_cover_go:end",
+  "cycle:r_cover_nest:mid",
+  "cycle:r_cover_nest:end",
+  "cycle:r_cover_leave:mid",
+  "cycle:r_cover_leave:end",
+  "cycle:r_cover_return:mid",
+  "cycle:r_cover_return:end",
+  "cycle:r_cover_back:mid",
+  "cycle:r_cover_back:end",
+  "cycle:r_regain:mid",
+  "cycle:r_regain:end",
+  "cycle:r_grip:mid",
+  "cycle:r_grip:end",
+  "cycle:r_nuts_on:mid",
+  "cycle:r_nuts_on:end",
+  "cycle:r_unbolt:mid",
+  "cycle:r_unbolt:end",
+  "cycle:r_nuts_back:mid",
+  "cycle:r_nuts_back:end",
+  "cycle:r_pull:mid",
+  "cycle:r_pull:end",
+  "cycle:r_out:mid",
+  "cycle:r_out:end",
+  "cycle:r_turn_old_line:mid",
+  "cycle:r_turn_old_line:end",
+  "cycle:r_turn_old:mid",
+  "cycle:r_turn_old:end",
+  "cycle:r_to_cell:mid",
+  "cycle:r_to_cell:end",
+  "cycle:r_cell_near:mid",
+  "cycle:r_cell_near:end",
+  "cycle:r_cell_in:mid",
+  "cycle:r_cell_in:end",
+  "cycle:r_cell_down:mid",
+  "cycle:r_cell_down:end",
+  "cycle:r_release:mid",
+  "cycle:r_release:end",
+  "cycle:r_cell_out:mid",
+  "cycle:r_cell_out:end",
+  "cycle:r_new_to_take:mid",
+  "cycle:r_new_to_take:end",
+  "cycle:r_new_take_in:mid",
+  "cycle:r_new_take_in:end",
+  "cycle:r_new_take_grip:mid",
+  "cycle:r_new_take_grip:end",
+  "cycle:r_new_take_up:mid",
+  "cycle:r_new_take_up:end",
+  "cycle:r_new_take_out:mid",
+  "cycle:r_new_take_out:end",
+  "cycle:r_to_axle:mid",
+  "cycle:r_to_axle:end",
+  "cycle:r_turn_car:mid",
+  "cycle:r_turn_car:end",
+  "cycle:r_back_in:mid",
+  "cycle:r_back_in:end",
+  "cycle:r_align:mid",
+  "cycle:r_align:end",
+  "cycle:r_mount:mid",
+  "cycle:r_mount:end",
+  "cycle:r_nuts_in:mid",
+  "cycle:r_nuts_in:end",
+  "cycle:r_seat:mid",
+  "cycle:r_seat:end",
+  "cycle:r_torque:mid",
+  "cycle:r_torque:end",
+  "cycle:r_nuts_out:mid",
+  "cycle:r_nuts_out:end",
+  "cycle:r_open:mid",
+  "cycle:r_open:end",
+  "cycle:r_away:mid",
+  "cycle:r_away:end",
+  "cycle:r_cover_fetch_line:mid",
+  "cycle:r_cover_fetch_line:end",
+  "cycle:r_cover_fetch:mid",
+  "cycle:r_cover_fetch:end",
+  "cycle:r_cover_get:mid",
+  "cycle:r_cover_get:end",
+  "cycle:r_cups_reach:mid",
+  "cycle:r_cups_reach:end",
+  "cycle:r_cover_lift:mid",
+  "cycle:r_cover_lift:end",
+  "cycle:r_cover_bring:mid",
+  "cycle:r_cover_bring:end",
+  "cycle:r_cover_return:mid",
+  "cycle:r_cover_return:end",
+  "cycle:r_cover_in:mid",
+  "cycle:r_cover_in:end",
+  "cycle:r_cover_press:mid",
+  "cycle:r_cover_press:end",
+  "cycle:r_cups_in:mid",
+  "cycle:r_cups_in:end",
+  "cycle:up:mid",
+  "cycle:up:end",
+  "cycle:park:mid",
+  "cycle:park:end",
+  "cycle:lift_down:mid",
+  "cycle:lift_down:end",
+  "cycle:pads_off:mid",
+  "cycle:pads_off:end",
+  "cycle:arms_in:mid",
+  "cycle:arms_in:end",
+  "cycle:arms_down:mid",
+  "cycle:arms_down:end",
+  "rotation:f_turn_wall_line:mid",
+  "rotation:f_turn_wall_line:end",
+  "rotation:f_turn_wall:mid",
+  "rotation:f_turn_wall:end",
+  "rotation:r_from_wall:mid",
+  "rotation:r_from_wall:end",
+  "rotation:r_face_car:mid",
+  "rotation:r_face_car:end",
+  "rotation:rf_carry:mid",
+  "rotation:rf_carry:end",
+  "rotation:rf_align:mid",
+  "rotation:rf_align:end",
+  "rotation:rf_mount:mid",
+  "rotation:rf_mount:end",
+  "rotation:rf_nuts_in:mid",
+  "rotation:rf_nuts_in:end",
+  "rotation:rf_seat:mid",
+  "rotation:rf_seat:end",
+  "rotation:rf_torque:mid",
+  "rotation:rf_torque:end",
+  "rotation:rf_nuts_out:mid",
+  "rotation:rf_nuts_out:end",
+  "rotation:rf_open:mid",
+  "rotation:rf_open:end",
+  "rotation:rf_away:mid",
+  "rotation:rf_away:end",
+  "rotation:rf_cover_fetch_line:mid",
+  "rotation:rf_cover_fetch_line:end",
+  "rotation:rf_cover_fetch:mid",
+  "rotation:rf_cover_fetch:end",
+  "rotation:rf_cover_get:mid",
+  "rotation:rf_cover_get:end",
+  "rotation:rf_cups_reach:mid",
+  "rotation:rf_cups_reach:end",
+  "rotation:rf_cover_lift:mid",
+  "rotation:rf_cover_lift:end",
+  "rotation:rf_cover_bring:mid",
+  "rotation:rf_cover_bring:end",
+  "rotation:rf_cover_return:mid",
+  "rotation:rf_cover_return:end",
+  "rotation:rf_cover_in:mid",
+  "rotation:rf_cover_in:end",
+  "rotation:rf_cover_press:mid",
+  "rotation:rf_cover_press:end",
+  "rotation:rf_cups_in:mid",
+  "rotation:rf_cups_in:end",
+  "rotation:w_turn_line:mid",
+  "rotation:w_turn_line:end",
+  "rotation:w_turn:mid",
+  "rotation:w_turn:end",
+  "rotation:w_to_take:mid",
+  "rotation:w_to_take:end",
+  "rotation:w_take_in:mid",
+  "rotation:w_take_in:end",
+  "rotation:w_take_grip:mid",
+  "rotation:w_take_grip:end",
+  "rotation:w_take_up:mid",
+  "rotation:w_take_up:end",
+  "rotation:w_take_out:mid",
+  "rotation:w_take_out:end",
+  "rotation:w_to_axle:mid",
+  "rotation:w_to_axle:end",
+  "rotation:w_turn_car:mid",
+  "rotation:w_turn_car:end",
+  "rotation:w_back_in:mid",
+  "rotation:w_back_in:end",
+  "rotation:w_align:mid",
+  "rotation:w_align:end",
+  "rotation:w_mount:mid",
+  "rotation:w_mount:end",
+  "rotation:w_nuts_in:mid",
+  "rotation:w_nuts_in:end",
+  "rotation:w_seat:mid",
+  "rotation:w_seat:end",
+  "rotation:w_torque:mid",
+  "rotation:w_torque:end",
+  "rotation:w_nuts_out:mid",
+  "rotation:w_nuts_out:end",
+  "rotation:w_open:mid",
+  "rotation:w_open:end",
+  "rotation:w_away:mid",
+  "rotation:w_away:end",
+  "rotation:w_cover_fetch_line:mid",
+  "rotation:w_cover_fetch_line:end",
+  "rotation:w_cover_fetch:mid",
+  "rotation:w_cover_fetch:end",
+  "rotation:w_cover_get:mid",
+  "rotation:w_cover_get:end",
+  "rotation:w_cups_reach:mid",
+  "rotation:w_cups_reach:end",
+  "rotation:w_cover_lift:mid",
+  "rotation:w_cover_lift:end",
+  "rotation:w_cover_bring:mid",
+  "rotation:w_cover_bring:end",
+  "rotation:w_cover_return:mid",
+  "rotation:w_cover_return:end",
+  "rotation:w_cover_in:mid",
+  "rotation:w_cover_in:end",
+  "rotation:w_cover_press:mid",
+  "rotation:w_cover_press:end",
+  "rotation:w_cups_in:mid",
+  "rotation:w_cups_in:end"
+ ],
+ "pairsChecked": 422867,
+ "pairsMeasured": 49266,
+ "contactPairs": 3114,
+ "counts": {
+  "thread": 734,
+  "seal": 2,
+  "ring": 0,
+  "mesh": 4,
+  "context": 152,
+  "clash": 0,
+  "error": 0
+ },
+ "clashes": [],
+ "floating": [],
+ "context": [
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#115",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#116",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#91",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#92",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#95",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#96",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#99",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#100",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#103",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    -150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#104",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#107",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#108",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#111",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#112",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -4095.0,
+    -40.0,
+    1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#73",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    3265.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#74",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    3175.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#75",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    2345.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#76",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    2255.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#77",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    1425.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#78",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    1335.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#79",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    505.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#80",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    415.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#81",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -415.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#82",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -505.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#83",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -1335.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#84",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -1425.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#85",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -2255.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#86",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -2345.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#87",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -3175.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#88",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4065.0,
+    -44.0,
+    -3265.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#133",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4060.0,
+    -44.0,
+    6090.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#134",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -4060.0,
+    -44.0,
+    6210.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#135",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3940.0,
+    -44.0,
+    6090.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#136",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3940.0,
+    -44.0,
+    6210.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#123",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3905.0,
+    -44.0,
+    4985.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#124",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3905.0,
+    -44.0,
+    5215.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#127",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3905.0,
+    -44.0,
+    3585.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#128",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3905.0,
+    -44.0,
+    3815.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#119",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3860.0,
+    -40.0,
+    4520.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#120",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3860.0,
+    -40.0,
+    4160.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CDE#1",
+    "part": "TB-CDE",
+    "name": "Conduit, east arm's controller to its track, data, 50 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 51762.9,
+   "at": [
+    -3840.0,
+    -201.7,
+    6546.2
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CPE#1",
+    "part": "TB-CPE",
+    "name": "Conduit, east arm's controller to its track, power, 63 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 95460.2,
+   "at": [
+    -3770.0,
+    -186.8,
+    6525.6
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#121",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3775.0,
+    -44.0,
+    4985.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#122",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3775.0,
+    -44.0,
+    5215.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#125",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3775.0,
+    -44.0,
+    3585.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#126",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    -3775.0,
+    -44.0,
+    3815.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#113",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#114",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#93",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#94",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#97",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#98",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#101",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#102",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#105",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#106",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#109",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#110",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#89",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#90",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3771.0,
+    -40.0,
+    -2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CFE#1",
+    "part": "TB-CFE",
+    "name": "Conduit, bay cabinet to the east arm's controller, 50 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 12942.1,
+   "at": [
+    -3700.0,
+    -224.2,
+    6572.2
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#117",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3700.0,
+    -40.0,
+    4520.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#118",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    -3700.0,
+    -40.0,
+    4160.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CPW#1",
+    "part": "TB-CPW",
+    "name": "Conduit, west arm's controller to its track, power, 63 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 95460.2,
+   "at": [
+    -3080.0,
+    -186.8,
+    6525.6
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CDW#1",
+    "part": "TB-CDW",
+    "name": "Conduit, west arm's controller to its track, data, 50 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 51762.9,
+   "at": [
+    -3010.0,
+    -201.7,
+    6546.2
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CFW#1",
+    "part": "TB-CFW",
+    "name": "Conduit, bay cabinet to the west arm's controller, 50 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 12942.1,
+   "at": [
+    -2940.0,
+    -224.2,
+    6572.2
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-PAN#2",
+    "part": "TB-PAN",
+    "name": "Lift recess pan, galvanised steel",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 938729.3,
+   "at": [
+    -0.0,
+    -3.0,
+    -660.3
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-PAN#1",
+    "part": "TB-PAN",
+    "name": "Lift recess pan, galvanised steel",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 938729.3,
+   "at": [
+    -0.0,
+    -3.0,
+    660.3
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#10",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -496.0,
+    -50.0,
+    -609.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#3",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -496.0,
+    -50.0,
+    1091.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#4",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -496.0,
+    -50.0,
+    609.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#9",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -496.0,
+    -50.0,
+    -1091.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#13",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -266.0,
+    -50.0,
+    -199.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#15",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -266.0,
+    -50.0,
+    -515.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#6",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -266.0,
+    -50.0,
+    199.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#8",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    -266.0,
+    -50.0,
+    515.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CTN#1",
+    "part": "TB-CTN",
+    "name": "Conduit to the turn stand's recess, 50 mm, for stage 2",
+    "sub": "TURN"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 2137041.4,
+   "at": [
+    790.0,
+    -200.0,
+    5820.3
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#14",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    266.0,
+    -50.0,
+    -199.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#16",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    266.0,
+    -50.0,
+    -515.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#5",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    266.0,
+    -50.0,
+    199.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#7",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    266.0,
+    -50.0,
+    515.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#12",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    496.0,
+    -50.0,
+    -609.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#1",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    496.0,
+    -50.0,
+    1091.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#2",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    496.0,
+    -50.0,
+    609.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#11",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 11309.7,
+   "at": [
+    496.0,
+    -50.0,
+    -1091.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#137",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3555.0,
+    -44.0,
+    -6545.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#138",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3555.0,
+    -44.0,
+    -6455.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CES#1",
+    "part": "TB-CES",
+    "name": "Conduit to the south emergency stop post, 32 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 5315.2,
+   "at": [
+    3620.9,
+    -235.4,
+    -6500.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#139",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3645.0,
+    -44.0,
+    -6545.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#140",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3645.0,
+    -44.0,
+    -6455.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#61",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3700.0,
+    -40.0,
+    4280.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#62",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3700.0,
+    -40.0,
+    4640.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#33",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#34",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#37",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#38",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#41",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#42",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#45",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#46",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    -150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#49",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#50",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#53",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#54",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#57",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#58",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3771.0,
+    -40.0,
+    2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#65",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3775.0,
+    -44.0,
+    3815.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#66",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3775.0,
+    -44.0,
+    3585.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#69",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3775.0,
+    -44.0,
+    5215.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#70",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3775.0,
+    -44.0,
+    4985.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#63",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3860.0,
+    -40.0,
+    4280.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#64",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    3860.0,
+    -40.0,
+    4640.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#129",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3890.0,
+    -44.0,
+    -6660.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#130",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3890.0,
+    -44.0,
+    -6540.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CS1#1",
+    "part": "TB-CS1",
+    "name": "Conduit to the south-west safety scanner, 32 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 20029.1,
+   "at": [
+    3900.0,
+    -217.3,
+    -6566.8
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#67",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3905.0,
+    -44.0,
+    3815.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#68",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3905.0,
+    -44.0,
+    3585.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#71",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3905.0,
+    -44.0,
+    5215.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#72",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "TOOLS"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    3905.0,
+    -44.0,
+    4985.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-CWW#1",
+    "part": "TB-CWW",
+    "name": "Conduit to the west wall's junction box, 32 mm",
+    "sub": "CONTROL"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 20028.4,
+   "at": [
+    4000.0,
+    -217.3,
+    3473.2
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#131",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4010.0,
+    -44.0,
+    -6660.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-ANC12#132",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "SAFETY"
+   },
+   "b": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4010.0,
+    -44.0,
+    -6540.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#17",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -3265.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#18",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -3175.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#19",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -2345.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#20",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -2255.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#21",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -1425.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#22",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -1335.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#23",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -505.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#24",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    -415.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#25",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    415.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#26",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    505.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#27",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    1335.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#28",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    1425.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#29",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    2255.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#30",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    2345.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#31",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    3175.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#32",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9952.6,
+   "at": [
+    4065.0,
+    -44.0,
+    3265.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#35",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#36",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#39",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#40",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#43",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#44",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#47",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#48",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    -150.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#51",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    1070.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#52",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    770.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#55",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    1990.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#56",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    1690.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#59",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    2910.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  },
+  {
+   "kind": "context",
+   "a": {
+    "item": "TB-SLB#1",
+    "part": "TB-SLB",
+    "name": "Bay floor slab (the building's, for context)",
+    "sub": "LIFT"
+   },
+   "b": {
+    "item": "TB-ANC12#60",
+    "part": "TB-ANC12",
+    "name": "Concrete screw anchor M12 x 100",
+    "sub": "WALL"
+   },
+   "volumeMm3": 9047.8,
+   "at": [
+    4095.0,
+    -40.0,
+    2610.0
+   ],
+   "poses": [
+    "stowed"
+   ]
+  }
+ ],
+ "seconds": 308.0,
+ "glbSha256": "5ba6afe7e132a319"
+}
