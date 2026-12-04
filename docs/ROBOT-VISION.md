@@ -103,7 +103,11 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     (`canopyGuard.canopySafetyFields`). A person in a charger-side field stops that car's charge arm and clean arm. A
     person in a far-side field stops that car's clean arm (the charge arm does not work there). 24 of the fields cross
     cabinets: a cabinet-back scanner hangs on the next stall's cabinet and stops this stall's clean arm. That is why
-    the stops meet in the canopy's board and not in each cabinet's own safety controller (`CHG-CSF`).
+    the stops meet in the canopy's board and not in each cabinet's own safety controller (`CHG-CSF`). **Built in the site
+    model and the CAD 2026-12-04** (`src/lib/siteGuard.ts`): a safety link from the controller to each cabinet's
+    `CHG-CSF` (`CHG-SLK`, a safety profile over Ethernet to IEC 61784-3) and a wired stop cable to each clean arm's safety
+    relay (`CLN-SST`), both in the arms' cable schedules; every field has a stop path, traced cable by cable
+    (`docs/OTTO-ROBOTICS-CAD.md` finding 29).
   - **The last stall of each column has no neighbour on its far side.** It gets a scanner of its own there: 6 at the
     30-post build, each on a 0.9 m post inside its hall where the next charger would stand, 1.62 m from its car, in
     plain sight of it (`structurePlan.rowEndScanners`). A west column's end car is 8.33 m from its hall's end wall, past
@@ -308,7 +312,8 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
 2. **The guards, as Chase decided on 2026-11-22.** Built 2026-11-23: in each wash bay a safety radar at each mouth, 4
    emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
    (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
-   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD.
+   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD. The
+   canopy safety controller and its cables are in the site model and the arms' schedules since 2026-12-04 (section 2).
 3. **The arrival inspection arch. Built 2026-12-01** (Chase: "Keep the 60 scanners, keep building"). It stands over the
    inbound lane inside the gate, not before the gate queue: outside the fence is the public road. Its place is where every
    recorded car drives straight, between y 190 and 196, on the lane's drive line (`sitePlan.ARRIVAL_ARCH`): legs 3.83 m

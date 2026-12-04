@@ -963,6 +963,41 @@ The poses found more, which the stowed pose could not show:
     - **Not verified:** the scanner's size and field are class figures, as the riser's; whether the charger's maker
       allows a part on its back wall; the canopy board's controller is not drawn in any CAD.
 
+29. **The canopy safety controller is in the site model, and its 2 cables are in the arms' schedules (2026-12-04).**
+    Finding 28 left the stop that crosses stalls with no cable: a person in a cabinet-back scanner's field must stop the
+    NEXT car's clean arm, and nothing joined that cabinet to that arm. Parked item C (otto-q-core `BUILD_QUEUE.md`).
+    - **Where it stands (`src/lib/siteGuard.ts`):** one safety controller in each fast-charger canopy's board, rated SIL 3
+      and PL e (ASSUMPTION: a class, not a model). It is joined to its canopy's 10 charger cabinets, 10 clean arms and 2
+      row-end scanners, and to no other canopy's. 10 links of its 16, 20 safe outputs of its 24, 4 safe inputs of its 8.
+    - **To each charger cabinet: a safety link (`CHG-SLK`, charge arm schedule).** Industrial Cat 6A, shielded, from the
+      board under the slab along the canopy's spine to the cabinet, up through its gland plate and planned in its ducts
+      to its own safety controller (`CHG-CSF`). It carries a functional safety profile over Ethernet: IEC 61784-3
+      (consolidated edition 4.1, 2024-04) defines such profiles with the black channel of IEC 61508, so the cable and
+      switches are not safety parts and the safety layer in each end is (https://webstore.iec.ch/en/publication/61165,
+      read 2026-12-04). It carries the riser scanner, the cabinet-back scanner and the emergency stop up. Nothing comes
+      down it that stops a charge arm: only its own riser scanner does, in its own cabinet. 10.7 to 47.8 m by post, each
+      under a twisted-pair channel's 90 m.
+    - **To each clean arm: a stop cable (`CLN-SST`, clean arm schedule).** 4 x 0.75 mm2, shielded: 2 safe output channels
+      to the safety relay in the arm's supply enclosure (`CLN-ENC`), because a relay takes wired channels, not a profile.
+      It runs beside the arm's network cable, up the canopy's last spine column and along the tray: 18.6 to 46.9 m by arm.
+    - **To each row-end scanner: a scanner cable** from its post under the slab to the board, 12.3 to 44.2 m. It stands on
+      a post, not on a cabinet, so the board is the nearest controller. It is the site's cable and in no robot's schedule.
+    - **Every guard field has a stop path.** All 60 of `canopySafetyFields` are traced cable by cable
+      (`siteGuard.test.ts`). The 24 that cross stalls travel the scanner's lead in one cabinet, that cabinet's safety
+      link, the controller, and the next stall's stop cable: 36.9 to 87.1 m of site cable each. Each post's and each
+      arm's length is in `cad/spec/robots.json` (`site.canopySafety`), and the 2 schedules' notes quote the ranges.
+    - **Found while building, fixed before it was kept:** the stop cable first went down the network cable's conduit as
+      sized for one cable (trade size 1/2): 2 cables of 8 mm fill 55 % of its bore, against the 31 % the fill rule allows
+      2 (NEC chapter 9, table 1, as this CAD already cites it). The network drop is now trade size 3/4, filled to 31 %
+      (`_conduit_for` takes the cables it holds).
+    - **Checked:** the charge arm's GLB is unchanged (digest `5d92e71fae0e0143`); its schedule 44 lines to 45 (175.2 m
+      of route to 176.5 m, 188.9 m to order to 190.4 m). The clean arm's build 376.95 kg to 377.27 kg (the larger
+      conduit); its schedule 18 lines to 19 (12.7 m to 13.4 m, 16.4 m to 17.4 m); the clash check, 42 poses, 0 clashes,
+      0 floating groups; 21 rigid lines, 0 open ends; model digest `a28cc5ac65fc67c1`.
+    - **Not verified:** the controller's class figures, the 2 cables' sizes and the routes are assumptions; the site's
+      electrical design sets them. The controller is not drawn in any CAD: the canopy's board is not a robot. The twin
+      does not stop a robot for a person, because it has no people.
+
 The audit also found the wash machine's tools fed by rigid pipes that could not follow them. They now have flexible
 lines that do (below). (The wands' vacuum units and the side brushes' chains it added went with finding 17.)
 

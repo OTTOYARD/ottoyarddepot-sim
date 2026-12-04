@@ -1760,7 +1760,8 @@ def build(spec: dict) -> Model:
         SW_T=SW_T, K_FIXED=K_FIXED, K_CHAIN=K_CHAIN, R_CH=R_CH, db_z0=db_z0, db_z1=db_z1, win_y0=win_y0, DU_H=DU_H,
         sp_x0=sp_x0, sp_x1=sp_x1, da_x0=da_x0, da_x1=da_x1, riser_w=riser_w, tw=tw, y_gm=y_gm, z_gm=z_gm, R_SV=R_SV,
         y_q=y_q, z_q=z_q, acts=_c['acts'], ring=_c['ring'], base=base, j1=j1, j2=j2, j3=j3, tool=tool, LU=LU, LF=LF, R_BOOT=R_BOOT,
-        MB_BOOT=MB_BOOT, arm_lines=arm_lines, copper=copper, cabg=cabg, site_feeders=S.get('siteFeeders') or {}))
+        MB_BOOT=MB_BOOT, arm_lines=arm_lines, copper=copper, cabg=cabg, site_feeders=S.get('siteFeeders') or {},
+        site_guard=(spec.get('site') or {}).get('canopySafety') or {}))
     return m
 
 
@@ -2087,9 +2088,38 @@ def _cable_schedule(m: Model, g: dict) -> None:
           'plate', P['CHG-LSB'].path_mm, bend=28.0)
     L.run('duct', 'CHG-CWR', 'inside the charger, planned: up the right wiring duct and along the fourth row\'s duct to the safety '
           'controller', bent_length(g['cabg']['planned']['CHG-LSB'][0], 0.0)[0], tol=60.0)
-    L.notes.append('Its stop reaches the NEXT stall\'s clean arm, whose car\'s far side it watches, through the canopy\'s safety '
-                   'controller in the canopy\'s board (src/lib/canopyGuard.ts, canopySafetyFields). That link is the site\'s, '
-                   'not in this schedule.')
+    L.notes.append('Its stop reaches the NEXT stall\'s clean arm, whose car\'s far side it watches: through the safety controller '
+                   '(CHG-CSF), its safety link to the canopy\'s safety controller in the canopy\'s board (CHG-SLK), and that '
+                   'controller\'s stop cable to the next stall\'s clean arm (the clean arm\'s CLN-SST). src/lib/canopyGuard.ts, '
+                   'canopySafetyFields; src/lib/siteGuard.ts.')
+    # the canopy safety controller's link (src/lib/siteGuard.ts, 2026-12-04): the cabinet's safety controller sends its
+    # scanners' and its emergency stop's state to the controller that stops the clean arms (docs/ROBOT-VISION.md section 2)
+    guard = g.get('site_guard') or {}
+    links = [x['cableM'] for x in guard.get('links', [])]
+    crossings = guard.get('crossings', [])
+    L = m.cable('CHG-SLK', 'Safety link: industrial Cat 6A, shielded, to the canopy\'s safety controller', 'safety', 6.5,
+                'industrial Cat 6A, shielded (S/FTP), PUR, for burial in conduit (ASSUMPTION: a cable of its kind); it carries '
+                'a functional safety profile over Ethernet (IEC 61784-3, black channel)',
+                'the canopy\'s safety controller, in the canopy\'s board (at grade under the canopy\'s south end)',
+                'the safety controller (CHG-CSF)', 'SAFETY', bend_fixed=26.0, tail_b=BOX_TAIL,
+                tails=f'its end at the board is the site\'s (not counted); {BOX_TAIL:.0f} mm to make it off at the safety '
+                      'controller (ASSUMPTION)')
+    L.run('site', '', 'from the canopy\'s board, under the slab along the canopy\'s spine and across to under the charger\'s pad: '
+          'the site\'s length, not in this schedule', 0.0)
+    L.run('duct', 'CHG-CWR', 'inside the charger, planned: up through the pad\'s small site shaft beside the fibre, up the right '
+          'wiring duct and along the fourth row\'s duct to the safety controller',
+          bent_length(g['cabg']['planned']['CHG-SLK'][0], 0.0)[0], tol=60.0)
+    if links:
+        L.notes.append(f'Its run from the canopy\'s board: {min(links):.1f} to {max(links):.1f} m by post, '
+                       f'{sum(links) / len(links):.1f} m on average over the {len(links)} posts, with its 2 ends, the site\'s and not '
+                       'in this schedule (measured on the site plan: src/lib/siteGuard.ts; each post in cad/spec/robots.json, '
+                       'site.canopySafety.links). Every one is under a twisted-pair channel\'s 90 m of fixed cable.')
+        L.notes.append(f'It carries up the state of the riser scanner (CHG-SCN), the cabinet-back scanner (CHG-SCB) and the '
+                       f'emergency stop (CHG-EST). Nothing comes down it that stops this charge arm: only its own riser scanner '
+                       f'does, in this cabinet. {len(crossings)} of the canopies\' guard fields cross from one cabinet to the next '
+                       'stall\'s clean arm this way (site.canopySafety.crossings).')
+    else:
+        L.open.append('Its run from the canopy\'s board is not measured: cad/spec/robots.json has no site.canopySafety (run cadSpec).')
 
 
 RING_TAIL = 40.0        # into a ring's diffuser through its grommet, to the strip's pads (ASSUMPTION)

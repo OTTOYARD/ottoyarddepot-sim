@@ -9175,7 +9175,7 @@
    "reference": false,
    "function": "Carries the charger's wiring and the arm's small cables between the devices.",
    "spec": {
-    "in the cable schedule": "CHG-LJS, 9.59 m from end to end; CHG-LTL, 16.64 m from end to end; CHG-LSF, 9.48 m from end to end; CHG-LMX, 7.19 m from end to end; CHG-LMZ, 8.35 m from end to end; CHG-SNW, 1.71 m from end to end; CHG-LSB, 1.73 m from end to end"
+    "in the cable schedule": "CHG-LJS, 9.59 m from end to end; CHG-LTL, 16.64 m from end to end; CHG-LSF, 9.48 m from end to end; CHG-LMX, 7.19 m from end to end; CHG-LMZ, 8.35 m from end to end; CHG-SNW, 1.71 m from end to end; CHG-LSB, 1.73 m from end to end; CHG-SLK, 1.27 m from end to end"
    },
    "uses": [
     {
@@ -13076,7 +13076,59 @@
     "CHG-LSB"
    ],
    "notes": [
-    "Its stop reaches the NEXT stall's clean arm, whose car's far side it watches, through the canopy's safety controller in the canopy's board (src/lib/canopyGuard.ts, canopySafetyFields). That link is the site's, not in this schedule."
+    "Its stop reaches the NEXT stall's clean arm, whose car's far side it watches: through the safety controller (CHG-CSF), its safety link to the canopy's safety controller in the canopy's board (CHG-SLK), and that controller's stop cable to the next stall's clean arm (the clean arm's CLN-SST). src/lib/canopyGuard.ts, canopySafetyFields; src/lib/siteGuard.ts."
+   ],
+   "open": []
+  },
+  {
+   "id": "CHG-SLK",
+   "name": "Safety link: industrial Cat 6A, shielded, to the canopy's safety controller",
+   "kind": "safety",
+   "od": 6.5,
+   "spec": "industrial Cat 6A, shielded (S/FTP), PUR, for burial in conduit (ASSUMPTION: a cable of its kind); it carries a functional safety profile over Ethernet (IEC 61784-3, black channel)",
+   "from": "the canopy's safety controller, in the canopy's board (at grade under the canopy's south end)",
+   "to": "the safety controller (CHG-CSF)",
+   "sub": "SAFETY",
+   "runs": [
+    {
+     "kind": "site",
+     "via": "",
+     "where": "from the canopy's board, under the slab along the canopy's spine and across to under the charger's pad: the site's length, not in this schedule",
+     "mm": 0.0,
+     "tol": 0.0,
+     "bend": null,
+     "moving": false,
+     "range": null
+    },
+    {
+     "kind": "duct",
+     "via": "CHG-CWR",
+     "where": "inside the charger, planned: up through the pad's small site shaft beside the fibre, up the right wiring duct and along the fourth row's duct to the safety controller",
+     "mm": 1267.0,
+     "tol": 60.0,
+     "bend": null,
+     "moving": false,
+     "range": null
+    }
+   ],
+   "routeMm": 1267.0,
+   "tolMm": 60.0,
+   "tails": {
+    "a": 0.0,
+    "b": 100.0,
+    "basis": "its end at the board is the site's (not counted); 100 mm to make it off at the safety controller (ASSUMPTION)"
+   },
+   "orderMm": 1500.0,
+   "bendMm": {
+    "fixed": 26.0,
+    "moving": 0.0,
+    "tightestFixed": null,
+    "tightestMoving": null
+   },
+   "pieces": [],
+   "notes": [
+    "Its run from the canopy's board: 10.7 to 47.8 m by post, 29.2 m on average over the 30 posts, with its 2 ends, the site's and not in this schedule (measured on the site plan: src/lib/siteGuard.ts; each post in cad/spec/robots.json, site.canopySafety.links). Every one is under a twisted-pair channel's 90 m of fixed cable.",
+    "It carries up the state of the riser scanner (CHG-SCN), the cabinet-back scanner (CHG-SCB) and the emergency stop (CHG-EST). Nothing comes down it that stops this charge arm: only its own riser scanner does, in this cabinet. 24 of the canopies' guard fields cross from one cabinet to the next stall's clean arm this way (site.canopySafety.crossings)."
    ],
    "open": []
   }

@@ -20,13 +20,13 @@
     "cables": "charge_arm.cables.csv"
    },
    "cables": {
-    "lines": 44,
-    "routeM": 175.2,
-    "orderM": 188.9
+    "lines": 45,
+    "routeM": 176.5,
+    "orderM": 190.4
    },
    "bytes": {
     "glb": 9249204,
-    "stepZip": 9309265,
+    "stepZip": 9309532,
     "step": 48745612,
     "depot": 867340,
     "near": 6411148
@@ -135,16 +135,16 @@
     "cables": "clean_arm.cables.csv"
    },
    "cables": {
-    "lines": 18,
-    "routeM": 12.7,
-    "orderM": 16.4
+    "lines": 19,
+    "routeM": 13.4,
+    "orderM": 17.4
    },
    "bytes": {
     "glb": 2637280,
-    "stepZip": 1570732,
-    "step": 8723491,
+    "stepZip": 1571180,
+    "step": 8723489,
     "depot": 683176,
-    "near": 3423892
+    "near": 3423888
    },
    "mesh": {
     "vertices": 106730,
@@ -158,24 +158,24 @@
     "meshes": 104,
     "nodes": 131
    },
-   "depotSha256": "04f5da4812d3c202",
+   "depotSha256": "c6a7f0139dfe8e71",
    "nearMesh": {
     "vertices": 139722,
     "triangles": 172912,
     "meshes": 137,
     "nodes": 295
    },
-   "nearSha256": "dba0a41c971f81d8",
+   "nearSha256": "09acebee98d97e1c",
    "totals": {
     "parts": 303,
     "uniqueParts": 151,
     "fasteners": 153,
-    "massKg": 376.95,
+    "massKg": 377.27,
     "boughtLines": 99,
     "madeLines": 52,
     "referenceLines": 4
    },
-   "glbSha256": "c74855aee828c33e",
+   "glbSha256": "a28cc5ac65fc67c1",
    "stepCheck": {
     "namedParts": 308,
     "solids": 440,

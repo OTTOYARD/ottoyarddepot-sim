@@ -171,6 +171,7 @@ function cleanArm(bom: Bom): MachineFacts {
       'The arm swings above the roof. Nothing stands where a car drives.',
       how(bom, 'VISION', /^The wand goes in only when/),
       'The car stays on its stall until the arm is home.',
+      'If a person goes near the car, the arm stops. A safety scanner watches each side of the car.',
       'A brake holds the mast when power is off.',
       'A charger fault lets the car go at once. The arm at the next charger does the clean.',
     ],
