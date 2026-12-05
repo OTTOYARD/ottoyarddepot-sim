@@ -9,8 +9,9 @@
  * Frame: the bay's (tireCellSpec.ts): metres, +X west, +Y up, +Z north, origin on the lift mark at the floor. The west
  * side is +X. A wheel's `nx, nz` is the way its OUTER face looks.
  *
- * THE WALL'S STOCK IS A STAND-IN. OTTO-Q does not carry what each cell holds yet (docs/OTTO-TIRE-V2-DESIGN.md, 12.4), so
- * with no job running the yard draws the upper tier's 6 stock columns full and the floor tier empty. During a
+ * THE WALL'S STOCK is what OTTO-Q says each bay's walls hold (otto-q-core 0864): wheelWall.ts reads it and gives the
+ * cells a car's replacement uses (its own set's) and every stock wheel to draw. While the twin says nothing of the walls
+ * the yard draws a stand-in: the upper tier's 6 stock columns full and the floor tier empty (`stockCols`). During a
  * replacement the 2 cells the job takes from hold the car's own model's wheels, and the floor tier shows what came off.
  */
 import { FACE_AHEAD_OF_MAST } from './tireSpec';

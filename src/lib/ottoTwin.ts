@@ -339,6 +339,16 @@ export interface TwinSnapshot {
     mode: string; reason: string; temp_c: number | null; precip: string | null; work_below_c: number;
     stuck?: HallDoorStuck[] | null;
   } | null;
+  /**
+   * otto-q-core 0864: each service bay's wheel walls, by the twin's stall id: how many set cells each tier has and the
+   * sets OTTO-Q holds there (new in the upper tier, worn in the floor tier), each with its car and its cell. Absent
+   * from an older backend. Read by lib/ottoTire/wheelWall.ts.
+   */
+  wheel_walls?: {
+    stall_id: string; stall_code: string; new_set_cells: number; worn_set_cells: number;
+    new_sets: { set_id: string; vehicle_id: string; cell: number | null }[];
+    worn_sets: { set_id: string; vehicle_id: string; cell: number | null }[];
+  }[] | null;
   grid: Record<string, number | string | boolean | null> | null;
   counters: Record<string, number>;
   recent_events: { type: string; severity: string; at: string; entity: string; payload: unknown }[];

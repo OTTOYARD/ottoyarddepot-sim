@@ -38,6 +38,7 @@ import { TireGate, type TireBayInput } from "./motion/tireGate";
 import { liftStore } from "./motion/liftStore";
 import { tireJobFor, type TireJob } from "@/lib/ottoTire/tireProgram";
 import { tireStepOf, type TireSession } from "@/lib/ottoTire/tireSession";
+import { planFor, readWheelWalls, type WheelWallStock } from "@/lib/ottoTire/wheelWall";
 import type { WashSession } from "@/lib/ottoWash/washSession";
 import { poseStore } from "./motion/poseStore";
 import { doorStore } from "./motion/doorStore";
@@ -800,6 +801,9 @@ class TwinMotionDriver {
   /** vehicle id -> its seat in a bay as the twin publishes it (0762 `bay_seat`), epoch ms on the
    *  backend's sim clock, and the renderer stall the twin places it on. Rebuilt every snapshot. */
   private baySeats = new Map<string, { sinceMs: number | null; endsMs: number | null; stall: string | null; work: string[] | null }>();
+  /** What OTTO-Q says each service bay's wheel walls hold (otto-q-core 0864 `wheel_walls`), by RENDERER stall id.
+   *  Null while the twin says nothing of the walls: an older engine, or no run. */
+  private wheelWalls: Map<string, WheelWallStock> | null = null;
   /** sim-clock instant (ms) at which the arm sessions were last stepped. The arms
    *  are paced by the SIM clock, not by the motion dt — same choice ChargingArm
    *  makes, and the reason the view multiplier never runs the robot by itself. */
@@ -1116,6 +1120,15 @@ class TwinMotionDriver {
     return this.tireGate.session(rendererBayId);
   }
 
+  /**
+   * What OTTO-Q says this service bay's wheel walls hold. `undefined` while the twin says nothing of the walls (the
+   * yard then draws its stand-in stock); `null` for a bay the twin gives no wall.
+   */
+  wheelWallAt(rendererBayId: string): WheelWallStock | null | undefined {
+    if (!this.wheelWalls) return undefined;
+    return this.wheelWalls.get(rendererBayId) ?? null;
+  }
+
   /** Service bays whose tire machine is holding its car — for the operator trace. */
   get tireHolds(): string[] {
     return this.tireGate.holding();
@@ -1408,6 +1421,8 @@ class TwinMotionDriver {
         active: e.vstatus === "maintenance" && here && this.onStallPose(e),
         job: tireJobFor(seat?.work ?? null),
         model: vehicleModelKey(id),
+        // the wall cells the job uses: the car's own set's, as OTTO-Q says the bay's walls hold them (0864)
+        plan: this.wheelWalls ? planFor(this.wheelWalls.get(e.stallId) ?? null, id) : null,
         endsInS: seat?.endsMs != null && nowMs ? (seat.endsMs - nowMs) / 1000 : null,
         sinceS: seat?.sinceMs != null && nowMs ? (nowMs - seat.sinceMs) / 1000 : null,
       });
@@ -1779,6 +1794,7 @@ class TwinMotionDriver {
     this.tireGate.clear();
     liftStore.clear();
     this.baySeats.clear();
+    this.wheelWalls = null;
     doorStore.clear();
     this.armSimMs = null;
     this.armRefusals = 0;
@@ -1839,6 +1855,7 @@ class TwinMotionDriver {
     this.tireGate.clear();
     liftStore.clear();
     this.baySeats.clear();
+    this.wheelWalls = null;
     doorStore.clear();
     this.armSimMs = null;
     // clearing driver state is not enough on its own: the painted fleet and the
@@ -3098,6 +3115,14 @@ class TwinMotionDriver {
       });
     }
     this.baySeats = seats;
+    // THE WHEEL WALLS (otto-q-core 0864): the sets OTTO-Q holds in each service bay's walls and the cell each stands
+    // in, re-keyed to the renderer's bay ids. Rebuilt wholesale: a set the twin no longer names is gone the next frame.
+    const walls = readWheelWalls(snap.wheel_walls);
+    if (walls) {
+      const byBay = new Map<string, WheelWallStock>();
+      for (const [twinId, w] of walls) { const rid = this.twinStall.get(twinId); if (rid) byBay.set(rid, w); }
+      this.wheelWalls = byBay;
+    } else this.wheelWalls = null;
     // several vehicles can appear in ONE snapshot (twin ticks cover 30 sim-min):
     // stagger their spawn points back along the entrance road so they never
     // materialize stacked on top of each other at the gate.

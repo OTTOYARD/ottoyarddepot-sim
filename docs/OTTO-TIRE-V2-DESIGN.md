@@ -467,8 +467,8 @@ chain's upper run on a 8 m travel needs a guide trough whose design is "to confi
 3. **The website image and text** (`OTTOYARD-SITE`) and the two cockpits' copy of the facts file.
 4. **The engine** (otto-q-core): the wall's stock as a fact OTTO-Q reads before it seats a replacement, and the bay's
    record on the service. **Built 2026-12-04, section 12.7.** The tire jobs' rules (rotation and worn-set replacement,
-   `0842`) do not change. Still open here: the twin's snapshot does not carry the walls, so the yard draws the stand-in
-   stock of 12.6.
+   `0842`) do not change. The twin's snapshot carries the walls and the yard draws them: **built 2026-12-04, section
+   12.8.**
 5. **Stage 2's turn stand** itself: only its recess, cover and duct are drawn.
 
 ### 12.5 The yard switch (2026-12-04)
@@ -526,7 +526,8 @@ wall as it was; a carried wheel is above the floor and between the car and the w
 
 **What is a stand-in, and the limits:**
 
-- **The wall's stock is a stand-in.** OTTO-Q has no record of what a wall holds (12.4 item 4). The yard draws 6 wheels
+- **The wall's stock was a stand-in until 12.8** (it still is while the twin says nothing of the walls). When this
+  was written OTTO-Q had no record of what a wall holds (12.4 item 4). The yard draws 6 wheels
   of one model (the Model Y's) in the upper tier of each wall. In a replacement the 2 columns the job takes from show
   the job's own new wheels. After the job the wall is drawn full again and the old wheels are gone: nothing models who
   takes them away or brings new ones.
@@ -561,4 +562,50 @@ Built in otto-q-core by migrations `0862` and `0863` (applied 4:19 PM and 4:27 P
   with the other bay free: a car with no tire job had been seated in the bay it needed. The engine does not yet seat
   such a car in the other bay.
 
-**Not built:** the twin's snapshot does not carry the walls, so the yard still draws the stand-in stock of 12.6.
+**The yard reads it:** section 12.8.
+
+### 12.8 The yard reads the wall's real stock (2026-12-04, evening CT)
+
+Built in otto-q-core by migration `0864` (applied 7:46 PM CT; `db/checks/0504` there) and here in
+`src/lib/ottoTire/wheelWall.ts`, the motion driver and `TireBay.tsx`.
+
+- **Each set has a cell.** In the engine a set that enters a wall takes the lowest free SET CELL of its kind (0, 1, 2;
+  new sets in the upper tier, worn sets in the floor tier) and keeps it while it stays. So when a set leaves, the sets
+  that stay do not move.
+- **The snapshot says it.** `wheel_walls`: for each service bay, how many set cells each tier has and the sets in them,
+  each with its car and its cell. Only sets in a wall: a set on order or on site is in no wall.
+- **Where a set cell is.** 2 wheel columns in each side wall, the front wheel's and the rear wheel's: cell 0 is
+  columns 4 and 2 (the default plan's), cell 1 is 5 and 3, cell 2 is 1 and 0. Column 6 stays the waiting cell.
+- **Each set is drawn as its own car's wheels.** A set for a Zoox car shows that car's wheel. A car the yard has no
+  model for shows the Model Y's.
+- **The job takes the car's own set.** The program's plan (`planFor`) takes the new wheels from the cell of the car's
+  set, and puts the wheels that come off in the floor tier's lowest free cell. That is the cell the engine gives the
+  worn set when the job is done, so the wheels are in the same place before and after the snapshot names them.
+  The plan is fixed when the program starts.
+- **No wheel twice.** While a replacement plays, the car's set is the job's to draw and is not drawn as stock. When
+  the program has run to its end the new wheels are on the car; the worn set stands where the job left it.
+- **Not said is not empty.** With no `wheel_walls` in the snapshot (an older engine, or no run) the yard draws the
+  stand-in of 12.6. A wall the engine names with no set is drawn empty.
+
+**Tested** (`wheelWall.test.ts`): the 3 set cells are disjoint pairs of the 6 stock columns; a set keeps its place when
+another leaves; from every set cell to every set cell, for all 6 cars, no wheel is lost, doubled or jumps, every joint
+is inside its limits and the track inside its travel; a session plays the plan it started with.
+
+**On a live run** (`9948d286`, 2026-12-04, 7:52 PM to 8:15 PM CT; `docs/pr-shots/otto-tire-wall/`): the page read the
+same sets in the same cells as the engine at each of 3 readings. With 2 sets in each bay's walls it drew 4 wheels a
+side in each bay (`bay1-two-sets.jpg`, `bay2-two-sets.jpg`). OTTO-Q then seated the car that was due in the bay whose
+wall held its set (cell 0). After the fitting the page drew the worn wheels in the floor tier's cell 0 and the other
+set where it was, in cell 1 (`bay1-after-fitting.jpg`). `scripts/liveWheelWallShots.mjs` takes these.
+
+**Limits:**
+
+- **The replacement itself was not filmed on the live run.** The script that waited for it took no picture while the
+  job played (the page draws about a frame a second here, and a test run was using the machine at the time). That the
+  job takes the car's own set's cells is held by the tests, not seen on a run.
+- The clash check against the CAD (the arms against the car and the bay, `cadYard.test.ts`) was run for the default
+  cells only. For the other cells the joints and the track are checked, the solids are not.
+- With the floor tier full the engine records the oldest worn set as collected. The yard does not know which that is
+  and puts the job's old wheels in cell 0. Not seen on a run.
+- A page that opens in the few seconds between the end of the program and the engine's fitting draws the car's set
+  in the wall again until the next snapshot.
+- The 2D plan and the Robotics tab play the default cells: they show the machine, not a run's stock.

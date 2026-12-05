@@ -8,7 +8,9 @@ import { cellAngles, cellHome } from '@/lib/ottoTire/tireCellProgram';
 import { IDLE_TIRE, tireSessionAngles, tireVehicleForModel, tireWheelsOf, type TireSession } from '@/lib/ottoTire/tireSession';
 import { CYCLE_MODEL } from '@/lib/ottoTire/tireProgram';
 import { SIDES } from '@/lib/ottoTire/tireCellProgram';
-import { cellPlace, stockCols, STOCK_COLS, type WheelPlace } from '@/lib/ottoTire/tireWheels';
+import { cellPlace, type WheelPlace } from '@/lib/ottoTire/tireWheels';
+import { SET_COLS, standInWheels, stockWheels, wallJobOf, type WheelWallStock } from '@/lib/ottoTire/wheelWall';
+import { vehicleModelKey } from '@/lib/fleetModels/vehicleModel';
 import { FLEET_SPECS } from '@/lib/fleetModels';
 import { yardModel, type YardModel } from '@/lib/fleetModels/yardLod';
 import { materialFor } from './fleetYard';
@@ -38,8 +40,9 @@ import { FAR_FLEX_OPTIONS } from './cadFleet';
  *
  * WHEELS (tireWheels.ts): a wheel the head holds and a wheel of the job standing in a cell are drawn here, as the car's
  * own model's wheel (the yard car's baked wheel, fleetModels/yardLod.ts); the car draws the wheels on its hubs, and not
- * the ones the machine has (liftStore, Vehicle3D). The upper tier's stock is a STAND-IN: OTTO-Q does not carry what each
- * cell holds yet, so the stock columns are drawn full of one model's wheels.
+ * the ones the machine has (liftStore, Vehicle3D). The walls' stock is what OTTO-Q says each bay's walls hold (otto-q-core
+ * 0864, lib/ottoTire/wheelWall.ts): each set as its own car's wheels, in its own cell. While the twin says nothing of the
+ * walls (an older engine, no run) the upper tier is drawn full of one model's wheels, a stand-in.
  *
  * FRAME: each bay's group stands on the bay's drive line at its lift mark (plan y BAY_STALL_Y), on the deck. The CAD's
  * bay frame (metres, +X west, +Z north) is the yard's own axes there (world x = 150 - plan x, world z = 110 - plan y),
@@ -55,7 +58,8 @@ const beaconFor = (s: TireSession): number => (s.phase === 'working' ? WORKING :
 
 /** The most wheels of a job that are off the hubs at once, both sides: 3 a side (tireWheels.test.ts). */
 const LOOSE_MAX = 6;
-const STOCK_MAX = STOCK_COLS.length * SIDES.length;
+/** The most stock wheels a bay's walls show: every set cell of both tiers, 2 wheels each, both sides. */
+const STOCK_MAX = SET_COLS.length * 2 * 2 * SIDES.length;
 const wheelModel = (key: string | null): YardModel | null => {
   const spec = FLEET_SPECS.find((f) => f.key === key);
   return spec ? yardModel(spec) : null;
@@ -70,59 +74,66 @@ function placeMatrix(p: WheelPlace, out: THREE.Matrix4): THREE.Matrix4 {
   return out.compose(wheelP.set(p.x, p.y, p.z), wheelQ.setFromAxisAngle(UP, Math.atan2(p.nx, p.nz)), ONE);
 }
 
+/** A wheel's node: hidden, and placed by its matrix. */
+function node(): THREE.Group {
+  const g = new THREE.Group();
+  g.visible = false;
+  g.matrixAutoUpdate = false;
+  return g;
+}
+/** Give a node one model's wheel: a mesh a finish. The geometries and materials are the yard's own, shared. */
+function skin(g: THREE.Group, m: YardModel): void {
+  g.clear();
+  for (const p of m.wheel) g.add(new THREE.Mesh(p.geometry, materialFor(p.kind, m.finish)));
+}
+
 /**
- * One bay's loose wheels, in the bay's frame (metres): the job's wheels that are not on a hub, and the stand-in stock.
- * It draws what tireWheelsOf(session) says, and nothing when the session did not change.
+ * One bay's loose wheels, in the bay's frame (metres): the job's wheels that are not on a hub, and the walls' stock.
+ * The stock is what OTTO-Q says the bay's walls hold (twinMotionDriver.wheelWallAt, otto-q-core 0864), each set drawn
+ * as its own car's wheels in its own cell; while the twin says nothing of the walls it is the stand-in. It draws again
+ * only when the session or the walls changed.
  */
 function BayWheels({ bayId }: { bayId: string }) {
-  const stockModel = useMemo(() => wheelModel(CYCLE_MODEL)!, []);
-  const stockV = useMemo(() => tireVehicleForModel(CYCLE_MODEL), []);
-  const stock = useMemo(() => stockModel.wheel.map((p) => {
-    const m = new THREE.InstancedMesh(p.geometry, materialFor(p.kind, stockModel.finish), STOCK_MAX);
-    m.count = 0;
-    m.frustumCulled = false;
-    m.raycast = () => {};
-    return m;
-  }), [stockModel]);
-  useEffect(() => () => { for (const m of stock) m.dispose(); }, [stock]);
+  // the stock: a pool of nodes, each re-skinned when the model of the wheel it draws changes
+  const stock = useMemo(() => Array.from({ length: STOCK_MAX }, node), []);
+  const stockSkin = useRef<(string | null)[]>(Array.from({ length: STOCK_MAX }, () => null));
   // the job's own wheels: a pool of nodes, each a mesh a finish, re-skinned when the car's model changes
-  const loose = useMemo(() => Array.from({ length: LOOSE_MAX }, () => {
-    const g = new THREE.Group();
-    g.visible = false;
-    g.matrixAutoUpdate = false;
-    return g;
-  }), []);
+  const loose = useMemo(() => Array.from({ length: LOOSE_MAX }, node), []);
   const skinned = useRef<string | null>(null);
-  const drawn = useRef<{ session: TireSession | null; stockJob: string }>({ session: null, stockJob: '' });
+  const drawn = useRef<{ session: TireSession | null; wall: WheelWallStock | null | undefined }>({ session: null, wall: undefined });
 
   useFrame(() => {
     const s = twinMotionDriver.tireSessionAt(bayId) ?? IDLE_TIRE;
-    if (s === drawn.current.session) return;
-    drawn.current.session = s;
+    const wall = twinMotionDriver.wheelWallAt(bayId);
+    if (s === drawn.current.session && wall === drawn.current.wall) return;
+    drawn.current = { session: s, wall };
     // a car the yard draws as the one generic car keeps its wheels: nothing of the job is drawn loose
     const model = s.model ? wheelModel(s.model) : null;
     const job = model ? tireWheelsOf(s) : null;
-    // the stand-in stock: every stock column, less the 2 a replacement takes from
-    const stockJob = job ? job.job : 'none';
-    if (stockJob !== drawn.current.stockJob) {
-      drawn.current.stockJob = stockJob;
-      let n = 0;
-      for (const side of SIDES) {
-        for (const col of stockCols(job ? job.job : null)) {
-          placeMatrix(cellPlace(side, 1, col, stockV.tyreR, stockV.tyreW, 'stock'), wheelM);
-          for (const m of stock) m.setMatrixAt(n, wheelM);
-          n++;
-        }
+    // the stock: the sets OTTO-Q names, less the job's own; the stand-in while the twin says nothing of the walls
+    const wallJob = model ? wallJobOf(s) : null;
+    const wheels = wall === undefined ? standInWheels(wallJob) : wall ? stockWheels(wall, wallJob, s.plan ?? null) : [];
+    let n = 0;
+    for (const side of SIDES) {
+      for (const w of wheels) {
+        if (n >= STOCK_MAX) break;
+        // a set's wheels are its car's model's; a car the yard has no model for, and the stand-in, the cycle model's
+        const key = (w.vehicleId ? vehicleModelKey(w.vehicleId) : null) ?? CYCLE_MODEL;
+        const m = wheelModel(key) ?? wheelModel(CYCLE_MODEL)!;
+        const g = stock[n];
+        if (stockSkin.current[n] !== m.key) { stockSkin.current[n] = m.key; skin(g, m); }
+        const v = tireVehicleForModel(m.key);
+        placeMatrix(cellPlace(side, w.tier, w.col, v.tyreR, v.tyreW, 'stock'), g.matrix);
+        g.matrixWorldNeedsUpdate = true;
+        g.visible = true;
+        n++;
       }
-      for (const m of stock) { m.count = n; m.instanceMatrix.needsUpdate = true; }
     }
+    for (let i = n; i < STOCK_MAX; i++) stock[i].visible = false;
     const places = job ? job.places.filter((p) => p.on !== 'hub') : [];
     if (model && places.length && skinned.current !== model.key) {
       skinned.current = model.key;
-      for (const g of loose) {
-        g.clear();
-        for (const p of model.wheel) g.add(new THREE.Mesh(p.geometry, materialFor(p.kind, model.finish)));
-      }
+      for (const g of loose) skin(g, model);
     }
     loose.forEach((g, i) => {
       const p = places[i];
@@ -133,7 +144,7 @@ function BayWheels({ bayId }: { bayId: string }) {
 
   return (
     <group name="tireWheels">
-      {stock.map((m, i) => <primitive key={`stock-${i}`} object={m} />)}
+      {stock.map((g, i) => <primitive key={`stock-${i}`} object={g} />)}
       {loose.map((g, i) => <primitive key={`loose-${i}`} object={g} />)}
     </group>
   );

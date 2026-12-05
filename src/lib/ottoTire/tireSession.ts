@@ -19,7 +19,7 @@
  * rams against the car's own sills (a pad touches its sill when the ram's rise equals the sill's height).
  */
 import { CYCLE_MODEL, TIRE_VEHICLES, type TireJob, type TireVehicle } from './tireProgram';
-import { cellAngles, cellCycle, cellHome, lerpCell, type CellCycle, type CellState } from './tireCellProgram';
+import { cellAngles, cellCycle, cellHome, lerpCell, type CellCycle, type CellPlan, type CellState } from './tireCellProgram';
 import { wheelDrop, wheelPlaces, type WheelPlace } from './tireWheels';
 
 /** The machine's state: OTTO-TIRE v2's (2 arms on tracks, the lift), since the yard draws v2 (2026-12-04). */
@@ -56,6 +56,11 @@ export interface TireSession {
   finishT: number;
   /** the car the last finished program was for */
   completedFor: string | null;
+  /** the wall cells the program uses (wheelWall.planFor), fixed when it starts; absent or null: the default plan.
+   *  Kept, with `completedJob`, after a program that ran to its end, until the car has gone. */
+  plan?: CellPlan | null;
+  /** the job the last program did when it ran to its end; absent or null when the seat ended first */
+  completedJob?: TireJob | null;
 }
 
 export const IDLE_TIRE: TireSession = Object.freeze({
@@ -77,6 +82,9 @@ export interface TireInput {
   endsInS: number | null;
   /** sim seconds since the twin seated the car, or null when it published no start */
   sinceS: number | null;
+  /** the wall cells the car's job uses, from what OTTO-Q says the bay's walls hold (wheelWall.planFor); absent or null:
+   *  the default plan */
+  plan?: CellPlan | null;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -88,11 +96,13 @@ export function tireVehicleForModel(model: string | null): TireVehicle {
 
 const cycles = new Map<string, TireCycle>();
 /** One model's program for one job, built once. */
-export function tireCycleFor(model: string | null, job: TireJob): TireCycle {
+export function tireCycleFor(model: string | null, job: TireJob, plan: CellPlan | null = null): TireCycle {
   const v = tireVehicleForModel(model);
-  const key = `${v.key}:${job}`;
+  // a rotation takes nothing from the stock: one program whatever the plan
+  const p = job === 'replacement' ? plan : null;
+  const key = p ? `${v.key}:${job}:${p.newCol.join(',')}:${p.oldCol.join(',')}` : `${v.key}:${job}`;
   let c = cycles.get(key);
-  if (!c) { c = tireCycle(v, job); cycles.set(key, c); }
+  if (!c) { c = p ? tireCycle(v, job, p) : tireCycle(v, job); cycles.set(key, c); }
   return c;
 }
 
@@ -110,7 +120,7 @@ function locate(c: TireCycle, t: number): { i: number; u: number } {
 /** The machine's state for a session. */
 export function tireStateOf(s: TireSession): BayState {
   if (s.phase === 'working' && s.job) {
-    const c = tireCycleFor(s.model, s.job);
+    const c = tireCycleFor(s.model, s.job, s.plan);
     const { i, u } = locate(c, s.t);
     return c.stateAt(i, u);
   }
@@ -126,7 +136,7 @@ export function tireSessionAngles(s: TireSession): Record<string, number> {
 /** The step the program is on, or null at home or finishing: for the car's Q card and the trace. */
 export function tireStepOf(s: TireSession): { id: string; label: string } | null {
   if (s.phase !== 'working' || !s.job) return null;
-  const c = tireCycleFor(s.model, s.job);
+  const c = tireCycleFor(s.model, s.job, s.plan);
   const st = c.steps[locate(c, s.t).i];
   return { id: st.id, label: st.label };
 }
@@ -145,7 +155,7 @@ export function carRise(s: TireSession): number {
  */
 export function tireWheelsOf(s: TireSession): { vehicle: TireVehicle; job: TireJob; places: WheelPlace[] } | null {
   if (s.phase !== 'working' || !s.job) return null;
-  const c = tireCycleFor(s.model, s.job);
+  const c = tireCycleFor(s.model, s.job, s.plan);
   const { i, u } = locate(c, s.t);
   return { vehicle: c.vehicle, job: s.job, places: wheelPlaces(c.vehicle, c.steps[i].wheels, c.stateAt(i, u), carRise(s)) };
 }
@@ -155,7 +165,7 @@ export function tireWheelsOf(s: TireSession): { vehicle: TireVehicle; job: TireJ
 export function carWheelsOf(s: TireSession): { drop: number; bare: readonly [boolean, boolean] } {
   const drop = wheelDrop(carRise(s));
   if (s.phase !== 'working' || !s.job) return { drop, bare: [false, false] };
-  const c = tireCycleFor(s.model, s.job);
+  const c = tireCycleFor(s.model, s.job, s.plan);
   const book = c.steps[locate(c, s.t).i].wheels;
   return { drop, bare: [book.hub[0] === null, book.hub[1] === null] };
 }
@@ -175,9 +185,9 @@ export function advanceTireSession(prev: TireSession, input: TireInput): TireSes
     if (input.vehicleId !== null && input.vehicleId === prev.completedFor) return prev;
     // start only for a tire job's seat that is on; once the finished car has gone, forget it
     if (!input.active || !input.job || input.vehicleId === null) {
-      return prev.completedFor !== null && input.vehicleId !== prev.completedFor ? { ...prev, completedFor: null } : prev;
+      return prev.completedFor !== null && input.vehicleId !== prev.completedFor ? IDLE_TIRE : prev;
     }
-    const c = tireCycleFor(input.model, input.job);
+    const c = tireCycleFor(input.model, input.job, input.plan);
     const since = Math.max(0, input.sinceS ?? 0);
     const left = input.endsInS != null ? input.endsInS - WORK_END_MARGIN_S : null;
     // the pace that ends the program WORK_END_MARGIN_S before the seat does, from the seat's own start
@@ -185,17 +195,17 @@ export function advanceTireSession(prev: TireSession, input: TireInput): TireSes
     const t = Math.min(c.total, since * rate);
     return {
       phase: 'working', vehicleId: input.vehicleId, job: input.job, model: input.model, t, rate,
-      from: null, finishT: 0, completedFor: null,
+      from: null, finishT: 0, completedFor: null, plan: input.plan ?? null,
     };
   }
 
   if (prev.phase === 'working') {
-    const c = tireCycleFor(prev.model, prev.job ?? 'replacement');
+    const c = tireCycleFor(prev.model, prev.job ?? 'replacement', prev.plan);
     if (!input.active || !sameCar) {
       return { ...prev, phase: 'finishing', from: tireStateOf(prev), finishT: 0 };
     }
     const t = prev.t + dt * prev.rate;
-    if (t >= c.total) return { ...IDLE_TIRE, completedFor: prev.vehicleId };
+    if (t >= c.total) return { ...IDLE_TIRE, completedFor: prev.vehicleId, completedJob: prev.job, plan: prev.plan ?? null };
     return { ...prev, t };
   }
 
