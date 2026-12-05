@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { explodeCad, highlightCad, loadCad, poseCad, stowedAngles, visibleBounds, zeroAngles } from '@/lib/robotics/cadModel';
+import { posePresets, type RobotKey } from '@/lib/robotics/catalog';
 import { flexDefs } from '@/lib/robotics/flexLines';
 import { makeFlexFleet } from '@/lib/robotics/flexMesh';
 
@@ -29,6 +30,9 @@ const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 2
   const m = await loadCad(`/cad/${file}`);
   scene.add(m.root);
   poseCad(m, q.get('pose') === 'zero' ? zeroAngles(m) : stowedAngles(m));
+  // ?pose=<a preset's id> takes that pose from the twin's own presets (catalog.posePresets)
+  const preset = posePresets(robot as RobotKey).find((p) => p.id === q.get('pose'));
+  if (preset) poseCad(m, preset.angles);
   // ?angles=J1:0.3,CR_X:-1.2 sets joints on top of the pose
   const extra = Object.fromEntries((q.get('angles') ?? '').split(',').filter(Boolean).map((kv) => {
     const [k, v] = kv.split(':');

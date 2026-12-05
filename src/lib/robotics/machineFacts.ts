@@ -17,14 +17,24 @@ import { ARM_TIMING_DEFAULTS } from '@/lib/ottoChargeArm/armStateMachine';
 import { CLEAN_MOTION_S, CLEAN_SIDE_NOMINAL_S } from '@/lib/ottoCleanArm/cleanArmSpec';
 import { PASSES_NOMINAL_S, WIPE_FIXED_S } from '@/lib/ottoWash/washSpec';
 import { SENSORS } from '@/lib/ottoWash/detailArm';
-import { CYCLE_MODEL, TIRE_VEHICLES, tireCycle } from '@/lib/ottoTire/tireProgram';
+import { CYCLE_MODEL, TIRE_VEHICLES } from '@/lib/ottoTire/tireProgram';
+import { cellCycle } from '@/lib/ottoTire/tireCellProgram';
 import { FUNCTIONS, ROBOT_INFO, ROBOT_KEYS, cycleSteps, type Bom, type BomSubsystem, type RobotKey } from './catalog';
 
 export interface MachineStep { id: string; label: string; seconds: number | null; note?: string }
 export interface MachineFact { label: string; value: string }
 
+/**
+ * A machine's key in the facts file. It is the cockpits' contract (their copies of the file, their tests and their
+ * links read it), so the service bays' machine keeps `tire_bay` there though its CAD is `tire_cell` since 2026-12-04.
+ */
+export type FactsKey = 'charge_arm' | 'clean_arm' | 'wash_gantry' | 'tire_bay';
+export const FACTS_KEY: Record<RobotKey, FactsKey> = { charge_arm: 'charge_arm', clean_arm: 'clean_arm', wash_gantry: 'wash_gantry', tire_cell: 'tire_bay' };
+/** The CAD's key for a machine of the facts file. */
+export const robotOfFacts = (k: FactsKey): RobotKey => ROBOT_KEYS.find((r) => FACTS_KEY[r] === k)!;
+
 export interface MachineFacts {
-  key: RobotKey;
+  key: FactsKey;
   /** OTTO-CHARGE ARM */
   name: string;
   /** Charge arm */
@@ -94,7 +104,7 @@ function chargeArm(bom: Bom, connect: number, release: number): MachineFacts {
   rests(bom, 'SUPPLY', /leave the cabinet through its floor and drop through the pad into a lined trench/);
   rests(bom, 'SUPPLY', /bend into a second chain, on a tray at the carriage plate/);
   return {
-    key: k, name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'dcfc',
+    key: FACTS_KEY[k], name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'dcfc',
     where: 'One at each fast charger.',
     summary: [...ROBOT_INFO[k].summary],
     owner: [
@@ -138,7 +148,7 @@ function cleanArm(bom: Bom): MachineFacts {
   rests(bom, 'POWER', /supply enclosure on the drop column holds the controller/);
   rests(bom, 'POWER', /come down from the canopy cable tray/);
   return {
-    key: k, name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'dcfc',
+    key: FACTS_KEY[k], name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'dcfc',
     where: 'One over each fast charger.',
     summary: [
       ...ROBOT_INFO[k].summary,
@@ -181,7 +191,7 @@ function cleanArm(bom: Bom): MachineFacts {
 function washMachine(bom: Bom): MachineFacts {
   const k: RobotKey = 'wash_gantry';
   return {
-    key: k, name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'wash_bay',
+    key: FACTS_KEY[k], name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'wash_bay',
     where: 'One in each wash bay.',
     summary: [...ROBOT_INFO[k].summary],
     owner: [
@@ -230,22 +240,23 @@ function washMachine(bom: Bom): MachineFacts {
 }
 
 function tireMachine(bom: Bom): MachineFacts {
-  const k: RobotKey = 'tire_bay';
+  const k: RobotKey = 'tire_cell';
   const steps = stepsOf(k);
   const total = steps.reduce((a, x) => a + (x.seconds ?? 0), 0);
   // the quarterly rotation (otto-q-core 0842), on the model the tab plays
-  const rotationTotal = tireCycle(TIRE_VEHICLES.find((v) => v.key === CYCLE_MODEL)!, 'rotation').total;
-  rests(bom, 'PORTAL', /waits at the exit end/);
+  const rotationTotal = cellCycle(TIRE_VEHICLES.find((v) => v.key === CYCLE_MODEL)!, 'rotation').total;
   rests(bom, 'NUTS', /magnet in each socket holds its nut/);
+  rests(bom, 'WALL', /waits in a rotation/);
+  rests(bom, 'SAFETY', /both arms are parked/);
   return {
-    key: k, name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'service_bay',
+    key: FACTS_KEY[k], name: ROBOT_INFO[k].name, short: ROBOT_INFO[k].short, stallType: 'service_bay',
     where: 'One in each service bay.',
     summary: [...ROBOT_INFO[k].summary],
     owner: [
-      'A machine changes the wheels of your car in the service bay. No person lifts a wheel.',
-      'It fits a new set when the tread is worn. It rotates your tyres once a quarter.',
+      'Two robot arms change the wheels of your car in the service bay. No person lifts a wheel.',
+      'They fit a new set when the tread is worn. They rotate your tyres once a quarter.',
       'A flat tyre is not changed here. The car comes in on a tow truck and is changed where it is parked.',
-      'Your car stands on steel locks while the robots work, never on the oil.',
+      'Your car stands on steel locks while the arms work, never on the oil.',
       'Each nut stays in its own socket until it is back on. Each one is tightened to your car\'s torque.',
       'The torque and the angle of every nut are recorded.',
       'Your car leaves only when every wheel is back on and checked.',
@@ -256,27 +267,31 @@ function tireMachine(bom: Bom): MachineFacts {
     services: ['tire_replacement', 'tire_rotation'],
     steps,
     facts: [
-      { label: 'Time', value: `About ${minutes(total)} for all 4 wheels. The 2 robots change a front pair, then a rear pair.` },
-      { label: 'Rotation', value: `About ${minutes(rotationTotal)}. Each front wheel waits in a rack. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover.` },
+      { label: 'Time', value: `About ${minutes(total)} for all 4 wheels. The 2 arms change a front pair, then a rear pair.` },
+      { label: 'Rotation', value: `About ${minutes(rotationTotal)}. Each front wheel waits in a cell of the wall. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover.` },
+      { label: 'Arms', value: `${how(bom, 'ARM', /6-axis industrial arm/)} ${how(bom, 'ARM', /from one place on its track/)}` },
+      { label: 'Tracks', value: `${how(bom, 'TRACK', /pit in the floor/)} ${how(bom, 'TRACK', /flush with the floor/)}` },
+      { label: 'Wheel wall', value: `${how(bom, 'WALL', /7 columns by 2 tiers/)} ${how(bom, 'WALL', /floor tier takes the wheels/)}` },
       { label: 'Lift', value: `${sub(bom, 'LIFT').function} ${how(bom, 'LIFT', /pawl drops into a tooth/)}` },
       { label: 'Rated load', value: spec(bom, 'LIFT', 'rated load') },
       { label: 'Lift points', value: `${how(bom, 'PADS', /load cell under each pad/)} ${how(bom, 'PADS', /lift stops if the 4 shares/)}` },
       { label: 'Nuts', value: `${sub(bom, 'NUTS').function} ${how(bom, 'NUTS', /magnet in each socket/)}` },
       { label: 'Torque', value: `${how(bom, 'NUTS', /transducer records torque/)} Pitch circle: ${spec(bom, 'NUTS', 'pitch circle')}.` },
-      { label: 'Grip', value: how(bom, 'GRIP', /powered rollers close on the tread/) },
+      { label: 'Torque check', value: how(bom, 'TOOLS', /torque check/) },
+      { label: 'Grip', value: `${how(bom, 'GRIP', /powered rollers close on the tread/)} ${how(bom, 'FINGER', /holds the tyre at 3 points/)}` },
+      { label: 'Force sensor', value: how(bom, 'HANG', /feels the wheel touch the hub/) },
       { label: 'Cameras', value: `${how(bom, 'VISION', /3D camera on the housing/)} ${how(bom, 'VISION', /camera on the spindles' axis/)}` },
-      { label: 'Wheel covers', value: sub(bom, 'COVER').function },
-      { label: 'Racks', value: `${how(bom, 'RACKS', /2 cradles for NEW wheels/)} ${how(bom, 'RACKS', /person rolls wheels/)}` },
-      { label: 'Wheel bolts', value: `${sub(bom, 'SOCKETS').function} ${how(bom, 'SOCKETS', /takes the 17 mm set/)}` },
-      { label: 'Clear height', value: how(bom, 'PORTAL', /underside is 3.10 m up/) },
+      { label: 'Wheel covers', value: `${sub(bom, 'COVER').function} ${how(bom, 'TOOLS', /cover waits in a nest/)}` },
+      { label: 'Wheel bolts', value: how(bom, 'TOOLS', /17 mm set/) },
       { label: 'Supply', value: `${spec(bom, 'CONTROL', 'supply')}, from the depot's auxiliary transformer.` },
     ],
     safety: [
-      `${how(bom, 'SAFETY', /laser scanners/)} A person in the bay stops every motion.`,
-      how(bom, 'SAFETY', /Emergency stops/),
+      `${how(bom, 'SAFETY', /floor scanners/)} A person in the bay stops every motion.`,
+      how(bom, 'SAFETY', /doors' closed contacts/),
       how(bom, 'LIFT', /robots start only with all 4 pawls in/),
-      how(bom, 'SAFETY', /safe torque off/),
-      'The portal waits at the exit end. A car drives in and out under nothing.',
+      'Each arm\'s controller limits its speed and the space it may move in.',
+      how(bom, 'SAFETY', /loads the wall only when no car is in the bay/),
+      'Both arms wait at the exit end, beside the walls. A car drives in and out between them.',
     ],
   };
 }
@@ -291,7 +306,7 @@ export function buildRobotFacts(boms: Record<RobotKey, Bom>): RobotFacts {
     version: 1,
     source: { repo: 'OTTOYARD/ottoyarddepot-sim', file: 'public/cad/robot-facts.json', builtBy: 'src/lib/robotics/machineFacts.ts' },
     chargeArm: { connectSeconds: connect, releaseSeconds: release },
-    machines: [chargeArm(boms.charge_arm, connect, release), cleanArm(boms.clean_arm), washMachine(boms.wash_gantry), tireMachine(boms.tire_bay)],
+    machines: [chargeArm(boms.charge_arm, connect, release), cleanArm(boms.clean_arm), washMachine(boms.wash_gantry), tireMachine(boms.tire_cell)],
   };
 }
 

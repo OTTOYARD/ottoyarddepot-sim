@@ -47,7 +47,7 @@ from otto_cad.core import write_json  # noqa: E402
 from otto_cad.flex import items_at, loc_matrix, matrix_location, node_frames  # noqa: E402
 
 OUT = os.path.join(HERE, '..', 'public', 'cad')
-ROBOTS = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay']
+ROBOTS = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_cell']
 HELD_MM = 1.0
 LINE = re.compile(r'cable|hose|tube|line|conduit|duct|pipe|drop', re.I)
 
@@ -168,6 +168,15 @@ def run(key: str, spec: dict) -> dict:
 
 def main(argv: list[str]) -> None:
     keys = [a for a in argv if not a.startswith('--')] or ROBOTS
+    if len(keys) > 1:
+        # one process a robot: OTTO-TIRE v1 and v2 share part numbers, and v1 checked after v2 in one process read 23
+        # floating parts it does not have (2026-12-04)
+        import subprocess
+        flags = [a for a in argv if a.startswith('--')]
+        bad = sum(subprocess.run([sys.executable, os.path.abspath(__file__), k, *flags]).returncode != 0 for k in keys)
+        if bad:
+            raise SystemExit(f'{bad} robots failed')
+        return
     spec = json.load(open(os.path.join(HERE, 'spec', 'robots.json')))
     bad = 0
     for key in keys:

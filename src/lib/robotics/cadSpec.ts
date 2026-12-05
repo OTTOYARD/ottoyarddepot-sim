@@ -64,6 +64,11 @@ import {
 } from '@/lib/ottoTire/tireSpec';
 import { TIRE_BAY } from '@/lib/ottoTire/tireBayFit';
 import { homeState as tbHome, tireAngles as tbAngles } from '@/lib/ottoTire/tireProgram';
+import {
+  ARM as TC_ARM, CABINETS as TC_CABINETS, FINGER as TC_FINGER, HANG as TC_HANG, TOOLS as TC_TOOLS, TRACK as TC_TRACK,
+  TURN_STAND as TC_TURN_STAND, WALL as TC_WALL,
+} from '@/lib/ottoTire/tireCellSpec';
+import { cellAngles as tcAngles, cellHome as tcHome } from '@/lib/ottoTire/tireCellProgram';
 
 const M = METRES_PER_PLAN_UNIT;
 /** Round to 0.1 mm, so the snapshot is stable across float noise and readable. */
@@ -214,6 +219,19 @@ export function cadSpec() {
       lift: { ...TB_LIFT, postZ: [...TB_LIFT.postZ], reach: [...TB_LIFT.reach] },
       cabinets: { bay: { ...TB_CABINETS.bay }, hpu: { ...TB_CABINETS.hpu }, portal: { ...TB_CABINETS.portal } },
       stowed: Object.fromEntries(Object.entries(tbAngles(tbHome())).map(([k, v]) => [k, r4(v)])),
+    },
+    // OTTO-TIRE v2, the 2 arms and the wheel wall (ottoTire/tireCellSpec.ts), in the bay's frame, metres and radians. It
+    // shares `tire`'s bay, lift and head. `stowed` is the cell at rest (cellHome), as cellAngles names the joints.
+    tireCell: {
+      arm: { ...TC_ARM, limits: TC_ARM.limits.map((l) => [...l]) },
+      track: { ...TC_TRACK },
+      hang: { ...TC_HANG },
+      finger: { ...TC_FINGER },
+      wall: { ...TC_WALL, tierBottom: [...TC_WALL.tierBottom] },
+      tools: { ...TC_TOOLS, ringY: [...TC_TOOLS.ringY] },
+      turnStand: { ...TC_TURN_STAND },
+      cabinets: { bay: { ...TC_CABINETS.bay }, hpu: { ...TC_CABINETS.hpu }, armW: { ...TC_CABINETS.armW }, armE: { ...TC_CABINETS.armE } },
+      stowed: Object.fromEntries(Object.entries(tcAngles(tcHome())).map(([k, v]) => [k, r4(v)])),
     },
     car: {
       length: r4(CAR_LENGTH_M),

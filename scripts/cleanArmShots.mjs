@@ -130,8 +130,8 @@ const routes = await installFixtureRoutes(page, F, { relay: RELAY, mutateSnapsho
 //    the fixture routes, so Playwright asks it first) ──
 /** per re-striped canopy: its two columns' plan x, its canopy code, and its first fast-charger number */
 const RESTRIPE = {
-  dcfc20: [{ west: 143, east: 157, canopy: "CANOPY-02", first: 11 }],
-  dcfc30: [{ west: 143, east: 157, canopy: "CANOPY-02", first: 11 }, { west: 190, east: 204, canopy: "CANOPY-03", first: 21 }],
+  dcfc20: [{ west: 125.5, east: 139.5, canopy: "CANOPY-02", first: 11 }],
+  dcfc30: [{ west: 125.5, east: 139.5, canopy: "CANOPY-02", first: 11 }, { west: 190, east: 204, canopy: "CANOPY-03", first: 21 }],
 }[BUILD];
 if (RESTRIPE) {
   const UNIT_FT = 0.4785 / 0.3048;
@@ -217,8 +217,8 @@ const sideACam = await page.evaluate((rid) => {
   // side A is the far flank from the charge port: the car's left on a canopy's west column (toward +1)
   const d = window.__twinDriver;
   const pos = d.stallPos.get(rid);
-  const spines = [103, 150, 197]; // sitePlan.CANOPIES[].cx
-  const cx = pos ? spines.reduce((b, c) => (Math.abs(c - pos.x) < Math.abs(b - pos.x) ? c : b), spines[0]) : 103;
+  const spines = [67.5, 132.5, 197]; // sitePlan.CANOPIES[].cx
+  const cx = pos ? spines.reduce((b, c) => (Math.abs(c - pos.x) < Math.abs(b - pos.x) ? c : b), spines[0]) : 67.5;
   return pos && pos.x < cx ? "left" : "right";
 }, target);
 
@@ -226,8 +226,8 @@ const summary = { target, shots: [], phases: {}, checks: [], cards: [], pageErro
 
 // ── --overview: every canopy from the air while the arms work (plan -> world: x = 150 - x, z = 110 - y) ──
 const aerial = async (label) => {
-  // from south of the canopies (plan y 196), high, looking at their middle (plan 150, 124)
-  await page.evaluate(([p, t]) => window.__depotCam?.(p, t), [[0, 64, -86], [0, 0, -14]]);
+  // from south of the canopies (plan y 196), high, looking at their middle (plan 132, 124)
+  await page.evaluate(([p, t]) => window.__depotCam?.(p, t), [[18, 64, -86], [18, 0, -14]]);
   await page.waitForTimeout(2500);
   const s = await state();
   summary.aerial = { label, armsOut: s.arms.filter((a) => a.phase !== "home").map((a) => `${a.stall}:${a.phase}`) };

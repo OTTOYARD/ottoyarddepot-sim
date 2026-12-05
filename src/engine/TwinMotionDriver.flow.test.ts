@@ -168,8 +168,16 @@ describe("traffic flow — the 2026-09-22 live run, replayed on the cockpit's ca
     // 6 now, all one car waiting ~22 s for a neighbour's back-out (header)
     expect(burst.geometry.stuckSamples).toBeLessThanOrEqual(7);
     // longest finished trip; one of 261.6 s before #105 (a car looping a block it
-    // could never enter), 87.6 s with motion capped at 3x
-    expect(burst.flow.maxTripS).toBeLessThanOrEqual(80);
+    // could never enter), 87.6 s with motion capped at 3x.
+    // 2026-12-03, the canopies spread west (sitePlan.canopies.test): the longest trip is a car leaving its stall on
+    // canopy B's west column and coming back to the same stall. It backs out into lane AB, rides the north collector
+    // east, the east ring south and the south collector west, and comes up lane AB again: 476u in 64.2 s before the
+    // spread and 550u in 81.2 s after (2 halts, 3.5 s stopped), the same two cars on both layouts. Lane AB now stands
+    // 25.5u from that column, not 16.5u, so the loop is 74u longer and the back-out 2.6 s longer. That is distance,
+    // not a wait, so the time bound follows the loop, and a distance bound now holds what this test is for: a car
+    // that loops a block it can never enter drives the ring more than once.
+    expect(burst.flow.maxTripDistance).toBeLessThanOrEqual(560);
+    expect(burst.flow.maxTripS).toBeLessThanOrEqual(85);
   });
 
   it("no two cars ever wait on each other at a junction", () => {

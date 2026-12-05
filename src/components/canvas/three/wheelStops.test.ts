@@ -1,9 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
-  generateStallsV2, chargerStallFrame, PARK_RUNS,
+  generateStallsV2, chargerStallFrame, chargerStallPaint, PARK_RUNS, STAGING_STALL_PAINT,
   WEST_AISLE_X, EAST_AISLE_X, TEMP_LANE_X, SOUTH_LANE_Y, N1_LANE_Y,
 } from '@/lib/sitePlan';
-import { hasWheelStop, wheelStopPose, WHEEL_STOP_SETBACK, WHEEL_STOP_SIZE } from './wheelStops';
+import { CHARGER_BUILDS, setChargerBuild, type ChargerBuild } from '@/lib/chargerBuild';
+import { allStructureSolids, boxGap, parkedBox, type OBox } from '@/lib/structurePlan';
+import { FLEET_SPECS } from '@/lib/fleetModels/fleet';
+import { METRES_PER_PLAN_UNIT } from '@/lib/ottoChargeArm/cobotSpec';
+import { parkedHeading } from '@/engine/TwinMotionDriver';
+import {
+  FRONT_TYRES, hasWheelStop, tyreContactReach, wheelStopPose,
+  WHEEL_STOP_NEAR, WHEEL_STOP_SETBACK, WHEEL_STOP_SIZE, WHEEL_STOP_TOP, WHEEL_STOP_TYRE_GAP,
+} from './wheelStops';
 
 /**
  * A wheel stop is a bumper the tyre rolls up against, so it must lie ACROSS the
@@ -43,7 +51,7 @@ describe('wheel stops', () => {
     }
   });
 
-  it("every stop sits on its car's own axis, 3.4u from the centre, not beside the car", () => {
+  it("every stop sits on its car's own axis, WHEEL_STOP_SETBACK from the centre, not beside the car", () => {
     for (const s of parked) {
       const p = wheelStopPose(s);
       const off = { x: p.x - s.position.x, y: p.y - s.position.y };
@@ -88,14 +96,86 @@ describe('wheel stops', () => {
     }
   });
 
-  it('the angled charger stops are exactly where they were', () => {
-    for (const s of chargers) {
-      const { heading, fwd } = chargerStallFrame(s.position.angle);
-      expect(wheelStopPose(s), s.id).toEqual({
-        x: s.position.x + fwd.x * 3.4,
-        y: s.position.y + fwd.y * 3.4,
-        rotY: Math.PI / 2 - heading,
-      });
+  it("a staging stop is at the car's nose as the motion driver parks it, not under its tail", () => {
+    for (const s of staging) {
+      const h = parkedHeading('staging', s.position.angle, s.position.x, s.position.y);
+      const p = wheelStopPose(s);
+      const along = (p.x - s.position.x) * Math.cos(h) + (p.y - s.position.y) * Math.sin(h);
+      expect(along, s.id).toBeCloseTo(WHEEL_STOP_SETBACK, 9);
+    }
+  });
+});
+
+/**
+ * WHERE ALONG THE CAR. Chase, 2026-12-03: "The front tires of all vehicles used to pass through them, instead of
+ * stopping against or just before them." Every stop stood 3.4u from the car's centre, its depth 3.05..3.75u, under the
+ * front axle of every car. A tyre is a circle standing on the deck; the stop is a box whose near face stands
+ * WHEEL_STOP_NEAR ahead of the car's centre and whose top edge stands WHEEL_STOP_TOP above the deck. The tyre rests
+ * against the stop when the circle meets that top edge, and passes through it when the circle reaches past it.
+ */
+describe('wheel stops and the tyres that roll up to them', () => {
+  const M = METRES_PER_PLAN_UNIT;
+  // The tyre's centre is (axle, radius) in (along the car, above the deck). Its nearest point of the stop is the stop's
+  // top front edge (near, top): the axle is behind the near face and the tyre's centre is above the stop's top.
+  const clearance = (t: (typeof FRONT_TYRES)[number]) =>
+    Math.hypot(WHEEL_STOP_NEAR - t.axle, t.radius - WHEEL_STOP_TOP) - t.radius;
+
+  it('every car the yard draws is measured: the generic car and all six fleet models', () => {
+    expect(FRONT_TYRES.map((t) => t.key)).toEqual(['generic', ...FLEET_SPECS.map((v) => v.key)]);
+    expect(FRONT_TYRES).toHaveLength(7);
+    for (const t of FRONT_TYRES) {
+      expect(t.axle, t.key).toBeGreaterThan(t.radius);
+      expect(WHEEL_STOP_TOP, t.key).toBeLessThan(t.radius); // the stop is lower than every axle
+    }
+  });
+
+  it("no car's front tyre reaches into its stop", () => {
+    for (const t of FRONT_TYRES) {
+      expect(tyreContactReach(t), t.key).toBeLessThan(WHEEL_STOP_NEAR);
+      expect(clearance(t), t.key).toBeGreaterThan(0);
+    }
+    // the old stop: 3.4u to its centre, so its near face stood at 3.05u, behind every front tyre's contact point
+    const oldNear = 3.4 - WHEEL_STOP_SIZE.depth / 2;
+    expect(FRONT_TYRES.filter((t) => tyreContactReach(t) > oldNear)).toHaveLength(7);
+  });
+
+  it("every car's front tyre stops against its stop or just before it", () => {
+    const gaps = FRONT_TYRES.map((t) => ({ key: t.key, m: (WHEEL_STOP_NEAR - tyreContactReach(t)) * M }));
+    console.log(`WHEEL STOP gaps, tyre to stop at its top edge: ${gaps.map((g) => `${g.key} ${(g.m * 100).toFixed(1)} cm`).join(', ')}`);
+    // The farthest-reaching tyre (the Lucid Gravity) stands WHEEL_STOP_TYRE_GAP short: against it.
+    expect(Math.min(...gaps.map((g) => g.m))).toBeCloseTo(WHEEL_STOP_TYRE_GAP * M, 9);
+    // A shorter car parks at the same centre, so it stops further short: the shortest reach (the Zoox) 23.7 cm.
+    for (const g of gaps) expect(g.m, g.key).toBeLessThan(0.25);
+  });
+
+  it('every stop stays inside its painted stall, behind the line at its head', () => {
+    const far = WHEEL_STOP_NEAR + WHEEL_STOP_SIZE.depth;
+    expect(far).toBeLessThan(STAGING_STALL_PAINT.along / 2 - 0.4);
+    expect(far).toBeLessThan(chargerStallPaint('dcfc').len / 2 - 1);
+    expect(far).toBeLessThan(chargerStallPaint('l2').len / 2 - 1);
+  });
+
+  afterEach(() => { setChargerBuild('as_built'); });
+
+  it('no stop touches a built solid or another parked car, in every charger build', () => {
+    for (const build of Object.keys(CHARGER_BUILDS) as ChargerBuild[]) {
+      setChargerBuild(build);
+      const all = generateStallsV2();
+      const solids = allStructureSolids();
+      const cars = all.filter(hasWheelStop);
+      for (const s of cars) {
+        const p = wheelStopPose(s);
+        // the box's long axis lies across the car: plan heading of the car + 90 degrees
+        const h = Math.atan2(p.y - s.position.y, p.x - s.position.x);
+        const box: OBox = { cx: p.x, cy: p.y, hl: WHEEL_STOP_SIZE.length / 2, hw: WHEEL_STOP_SIZE.depth / 2, th: h + Math.PI / 2 };
+        for (const k of solids) {
+          // 0.15u (7 cm) is the tightest today: a W-run stop's end beside its carport's column, unchanged by the move
+          expect(boxGap(box, k.box), `${build} ${s.id} vs ${k.kind}`).toBeGreaterThan(0.1);
+        }
+        for (const o of cars) {
+          if (o.id !== s.id) expect(boxGap(box, parkedBox(o.position)), `${build} ${s.id} vs ${o.id}`).toBeGreaterThan(1);
+        }
+      }
     }
   });
 });

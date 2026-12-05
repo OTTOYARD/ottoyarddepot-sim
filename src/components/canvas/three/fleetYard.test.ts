@@ -17,17 +17,45 @@ const at = (a: ArrayLike<number>, slot: number) => new THREE.Matrix4().fromArray
 const close = (a: THREE.Matrix4, b: THREE.Matrix4, eps = 1e-4) => a.elements.every((v, i) => Math.abs(v - b.elements[i]) < eps);
 
 describe('the instanced vehicle model fleet', () => {
-  it.each(models)('$spec.key: at most 15 draw calls for every car of the model, and one in the shadow pass', ({ model }) => {
+  it.each(models)('$spec.key: at most 16 draw calls for every car of the model, and one in the shadow pass', ({ model }) => {
     const fleet = makeModelFleet(model, 32);
-    expect(fleet.draws.main).toBeLessThanOrEqual(15);
+    // 16 since the wheels are their own part (a tyre and a rim, 4 instances a car): one more than with them in the body
+    expect(fleet.draws.main).toBeLessThanOrEqual(16);
+    expect(fleet.wheels.meshes.length).toBeLessThanOrEqual(3);
     expect(fleet.body.length).toBeLessThanOrEqual(8);
     expect(fleet.meshes.filter((m) => m.castShadow)).toEqual([fleet.shadow]);
     expect(fleet.meshes[0]).toBe(fleet.pick);
     fleet.setCount(7);
-    expect(fleet.meshes.every((m) => m.count === 7)).toBe(true);
+    expect(fleet.meshes.every((m) => m.count === (fleet.wheels.meshes.includes(m) ? 28 : 7))).toBe(true);
+    for (const m of fleet.wheels.meshes) expect(m.instanceMatrix).toBe(fleet.wheels.m);
     // every static part rides the one car buffer
     for (const m of fleet.body) expect(m.instanceMatrix).toBe(fleet.carM);
     expect(fleet.shadow.instanceMatrix).toBe(fleet.carM);
+    fleet.dispose();
+  });
+
+  it.each(models)('$spec.key: the 4 wheels ride the car, hang under a lifted body, and an axle can be bare', ({ model }) => {
+    const fleet = makeModelFleet(model, 4);
+    const wheelAt = (k: number) => at(fleet.wheels.m.array, 2 * 4 + k);
+    const pos = (k: number) => new THREE.Vector3().setFromMatrixPosition(wheelAt(k));
+    writeModelCar(fleet, 2, X, Y, Z, YAW, 0, 0, false);
+    const rest = [0, 1, 2, 3].map(pos);
+    const car = new THREE.Matrix4().makeRotationY(YAW).setPosition(X, Y, Z);
+    model.wheels.forEach((w, k) => {
+      const want = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(YARD_FROM_MODEL, w.local)).applyMatrix4(car);
+      expect(rest[k].distanceTo(want), w.name).toBeLessThan(1e-4);
+    });
+    // lifted: each wheel hangs 0.3 plan units lower; the front axle bare: its 2 wheels are not drawn
+    writeModelCar(fleet, 2, X, Y, Z, YAW, 0, 0, false, undefined, undefined, { drop: 0.3, bare: [true, false] });
+    model.wheels.forEach((w, k) => {
+      if (w.axle === 0) expect(wheelAt(k).elements.every((v) => v === 0), w.name).toBe(true);
+      else {
+        expect(pos(k).y, w.name).toBeCloseTo(rest[k].y - 0.3, 5);
+        expect(Math.hypot(pos(k).x - rest[k].x, pos(k).z - rest[k].z), w.name).toBeLessThan(1e-5);
+      }
+    });
+    // and no other slot's wheels were written
+    expect(at(fleet.wheels.m.array, 4).elements.every((v) => v === 0)).toBe(true);
     fleet.dispose();
   });
 

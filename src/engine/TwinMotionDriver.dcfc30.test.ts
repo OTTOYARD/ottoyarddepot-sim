@@ -20,7 +20,7 @@ import { CANOPIES, planFromDbFeet } from "@/lib/sitePlan";
 import { dockCanopyInWaves, twinLayout } from "./__fixtures__/buildout";
 import { HALL_WALL_T, bodyHitsBox, boxOf, hallDoors } from "@/lib/structurePlan";
 import { doorShut, type DoorLine } from "./motion/hallDoorGate";
-import served from "./__fixtures__/twinLayout.served1102.json";
+import served from "./__fixtures__/twinLayout.served1203.json";
 
 // A docking run drives every car to its stall against every structure in the depot, so it is a heavy test.
 // On CI the full depot took 2.7 s before the canopy plant joined the structure set (ottoyarddepot-sim
@@ -57,9 +57,11 @@ describe("the 30-post build, drawn because the twin's layout has it", () => {
 
   // The test above hands the driver a layout built FROM the renderer's own site plan, so it
   // cannot see the database disagree with the renderer. This one is the twin's layout as
-  // served (2026-11-02, after 0759 and 0763): every fast charger maps to the renderer stall
-  // its code names, that stall stands where the database stands it, on the canopy the
-  // database names, at the database's heading.
+  // served (2026-12-03, after 0759, 0763 and 0853, which moved canopies A and B west with the
+  // site plan): every fast charger maps to the renderer stall its code names, that stall stands
+  // where the database stands it, on the canopy the database names, at the database's heading.
+  // The 2026-11-02 recording (twinLayout.served1102.json) stands canopies A and B where they
+  // stood before; the traffic test maps both worlds to the same stalls.
   it("maps the layout as the twin serves it: every fast charger to the renderer stall standing where it stands", () => {
     twinMotionDriver.clear();
     setChargerBuild("as_built");

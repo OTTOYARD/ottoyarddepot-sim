@@ -131,6 +131,10 @@ export class LaneGraph {
   rightOffset = 3.2;
   /** the offset of each directed lane of a DIVIDED road (addRoad's `divided`) */
   private laneOffsets = new Map<string, number>();
+  /** the offset of a ONE-WAY lane whose cars do not drive rightOffset off its line (setDriveOffset) */
+  private driveOffsets = new Map<string, number>();
+  /** the lanes a car leaves only by driving on out of their end (setExitAtEndOnly) */
+  private exitAtEndOnly = new Set<string>();
 
   addNode(id: string, x: number, y: number) {
     if (!this.nodes.has(id)) this.nodes.set(id, { id, x, y, out: [] });
@@ -178,9 +182,22 @@ export class LaneGraph {
     return this.laneOffsets.has(laneId);
   }
 
+  /** A one-way lane whose cars drive `off` right of its line (0: on the line itself). It does not make the lane
+   *  one side of a divided road: no pair, no median (isDivided stays false). */
+  setDriveOffset(laneId: string, off: number) {
+    this.driveOffsets.set(laneId, off);
+  }
+
+  /** A lane a car leaves only by driving on out of its END: routeOff takes no turn-in abreast of it, and one past its
+   *  end only ahead of the lane's own way (within OFF_ALIGN). Routes through the graph are not affected: a car still
+   *  rides the lane to its end node and turns there. */
+  setExitAtEndOnly(laneId: string) {
+    this.exitAtEndOnly.add(laneId);
+  }
+
   /** How far right of its centreline a car on this directed lane drives. */
   offsetOf(laneId: string): number {
-    return this.laneOffsets.get(laneId) ?? this.rightOffset;
+    return this.laneOffsets.get(laneId) ?? this.driveOffsets.get(laneId) ?? this.rightOffset;
   }
 
   /** The offset of the directed lane a route segment a→b runs along, or null when it
@@ -659,6 +676,13 @@ export class LaneGraph {
       const onJoined = joined?.lane === lane;
       const off = this.offsetOf(lane.id);
       if (viaGraph === undefined && !onJoined) continue;
+      // A CHARGING LANE IS LEFT ONLY AT ITS NORTH END (setExitAtEndOnly, 2026-12-03). Since the gap lanes are driven on
+      // their own line, the west one (x 44.5) came within OFF_REACH of the west column's turn-ins (x 25.3, 19.2u), and
+      // its route from the gate is ~5u shorter than the west avenue's: replayed on live0922, 31 arrivals rode the
+      // charging lane north and turned left off it mid-block, across the strip, both streams of the avenue and two
+      // of its light poles. Main had none. A charger car reaches its stall by its own turn-in (chargerTurnIn), so no
+      // car has a reason to leave a charging lane anywhere but where it ends.
+      const endOnly = this.exitAtEndOnly.has(lane.id);
       let at = 0; // arc coordinate of this segment's start along the lane
       for (let i = 1; i < lane.pts.length; i++) {
         const a = lane.pts[i - 1], b = lane.pts[i];
@@ -671,11 +695,16 @@ export class LaneGraph {
         // just past its end): from a lane it only lies beyond, the move off the road
         // would be a diagonal across the junction, not a turn into the stall
         if (Math.abs(tRaw - t) > OFF_SLIP) { at += L; continue; }
+        // a lane left only at its end: `to` must lie past its last point
+        if (endOnly && (i < lane.pts.length - 1 || tRaw < L)) { at += L; continue; }
         const E = { x: a.x + ux * t, y: a.y + uy * t };
         // the lane LINE the car is on there (drive-on-the-right; y-DOWN right of (ux,uy) is (-uy,ux))
         const dx = to.x - (E.x - uy * off), dy = to.y - (E.y + ux * off);
         const d = Math.hypot(dx, dy);
-        const ok = d <= OFF_REACH && (d < 1e-6 || (dx * fx + dy * fy) / d >= cosAlign);
+        // …and ahead of the lane's own way, so the car drives on out of it (a bay beyond a gap lane's north end)
+        // rather than turning off it across the junction (the west column's corner stall past Ng0, 19.9u away)
+        const ahead = !endOnly || d < 1e-6 || (dx * ux + dy * uy) / d >= cosAlign;
+        const ok = ahead && d <= OFF_REACH && (d < 1e-6 || (dx * fx + dy * fy) / d >= cosAlign);
         if (ok) {
           const along = at + t;
           if (onJoined && along > joinAt + 0.5) {
@@ -859,8 +888,13 @@ export function buildDepotLanes(): LaneGraph {
   g.addNode("egress", EGRESS.x, EGRESS.y - 5);
 
   // --- gap-lane junctions on south + north boulevards ---
+  // A GAP LANE ON THE EXIT'S LINE STARTS AT THE EXIT'S JUNCTION (2026-12-03). Since the canopies were spread
+  // (sitePlan.CANOPIES) the lane between canopies A and B is centred on EGRESS.x: one crossing on the south collector,
+  // the lane running north out of it and the exit spur south, instead of two junctions at one point. Its north end is
+  // Ng<i> as for every gap lane.
+  const southGap = gapX.map((x, i) => (Math.abs(x - EGRESS.x) < 1e-6 ? "S_eg" : `Sg${i}`));
   gapX.forEach((x, i) => {
-    g.addNode(`Sg${i}`, x, SOUTH_LANE_Y);
+    if (southGap[i] !== "S_eg") g.addNode(`Sg${i}`, x, SOUTH_LANE_Y);
     g.addNode(`Ng${i}`, x, NORTH_LANE_Y);
   });
 
@@ -875,7 +909,7 @@ export function buildDepotLanes(): LaneGraph {
   g.addNode("Ts", TEMP_LANE_X, SOUTH_LANE_Y);
 
   // --- south boulevard chain (two-way), west→east through all junctions ---
-  const southChain = ["SW", "Sg0", "S_in", "Sg1", "Sg2", "S_eg", "Sg3", "Ts", "SE"]
+  const southChain = [...new Set(["SW", "S_in", "S_eg", ...southGap, "Ts", "SE"])]
     .sort((a, b) => g.nodes.get(a)!.x - g.nodes.get(b)!.x);
   // DIVIDED (DIVIDED_SPAN): west→east is EASTBOUND, driven on the south side, toward
   // the S rows (4.8u); the westbound stream keeps rightOffset beside the canopies
@@ -906,7 +940,18 @@ export function buildDepotLanes(): LaneGraph {
   g.addRoad("NE", "SE", [even, even]);
 
   // --- gap lanes: ONE-WAY NORTHBOUND (chargers face north) ---
-  for (let i = 0; i < gapX.length; i++) g.addLane(`Sg${i}`, `Ng${i}`);
+  // DRIVEN ON THEIR OWN LINE (2026-12-03). Every charger car rides its gap lane on the lane's line: it turns in where
+  // its stall's axis crosses that line (TwinMotionDriver.chargerTurnIn) and backs out to face north on it
+  // (chargerBackOut). The graph gave the lanes rightOffset all the same, so the paint (lanePaint) drew each lane 3.2u
+  // east of its cars: off the centre of its gap, half off its own pavement, and, west of canopy A, 0.9u into the hall's
+  // wall. Measured beside that wall, the docking cars' centres stood at the lane's x (44.5), not at 47.7. A route the
+  // graph sends up a gap lane, the stream claims and a car joining the lane read the same line now.
+  // LEFT ONLY AT THEIR NORTH END (setExitAtEndOnly): see routeOff.
+  for (let i = 0; i < gapX.length; i++) {
+    g.addLane(southGap[i], `Ng${i}`);
+    g.setDriveOffset(`${southGap[i]}>Ng${i}`, 0);
+    g.setExitAtEndOnly(`${southGap[i]}>Ng${i}`);
+  }
 
   // --- gates ---
   g.addLane("ingress", "S_in"); // drive in

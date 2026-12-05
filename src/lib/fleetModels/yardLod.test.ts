@@ -26,6 +26,8 @@ function fullBodyBox(car: THREE.Object3D): THREE.Box3 {
 const bounds = (m: YardModel): THREE.Box3 => {
   const box = new THREE.Box3();
   for (const p of m.body) box.union(new THREE.Box3().setFromBufferAttribute(p.geometry.getAttribute('position') as THREE.BufferAttribute));
+  // the 4 wheels, each at its own place
+  for (const w of m.wheels) for (const p of m.wheel) box.union(new THREE.Box3().setFromBufferAttribute(p.geometry.getAttribute('position') as THREE.BufferAttribute).applyMatrix4(w.local));
   return box;
 };
 
@@ -69,6 +71,38 @@ describe('the yard model of each fleet vehicle', () => {
     expect(bounds(yard).min.y).toBeLessThan(0.02);
     expect(Math.abs(yard.bodyBox.min.x + yard.bodyBox.max.x)).toBeLessThan(0.02);
     expect(Math.abs(yard.bodyBox.min.z + yard.bodyBox.max.z)).toBeLessThan(0.02);
+  });
+
+  it.each(models)('$spec.key: one wheel is its own part, in 4 places that are the full model\'s', ({ spec, yard }) => {
+    const d = spec.dims;
+    // a tyre and a rim: at most 3 finishes, so at most 3 draw calls for every wheel of every car of the model
+    expect(yard.wheel.length).toBeGreaterThanOrEqual(1);
+    expect(yard.wheel.length).toBeLessThanOrEqual(3);
+    // the wheel in its own frame: round about its axis (Z), its radius the tyre's
+    const box = new THREE.Box3();
+    for (const p of yard.wheel) box.union(new THREE.Box3().setFromBufferAttribute(p.geometry.getAttribute('position') as THREE.BufferAttribute));
+    expect(box.max.x).toBeCloseTo(d.tyreRadius, 2);
+    expect(box.min.y).toBeCloseTo(-d.tyreRadius, 2);
+    expect(box.max.z - box.min.z).toBeLessThan(d.tyreWidth + 0.08);
+    // 4 places: 2 axles, 2 sides, each wheel's centre where build.ts puts it, the outer face away from the car
+    expect(yard.wheels.map((w) => w.name).sort()).toEqual(['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']);
+    const full = buildVehicle(spec, { detail: 60 });
+    full.updateMatrixWorld(true);
+    for (const w of yard.wheels) {
+      const at = new THREE.Vector3().setFromMatrixPosition(w.local);
+      const want = new THREE.Vector3().setFromMatrixPosition(full.getObjectByName(w.name)!.matrixWorld);
+      expect(at.distanceTo(want), w.name).toBeLessThan(1e-6);
+      expect(w.axle).toBe(w.name.charAt(6) === 'F' ? 0 : 1);
+      const out = new THREE.Vector3(0, 0, 1).transformDirection(w.local);
+      expect(out.z * Math.sign(at.z), w.name).toBeCloseTo(1, 6);
+    }
+    // no wheel is left in the static body: nothing of it is below the sill by the axles
+    for (const p of yard.body) {
+      const pos = p.geometry.getAttribute('position');
+      let low = Infinity;
+      for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i));
+      expect(low, p.kind).toBeGreaterThan(0.10);
+    }
   });
 
   it('keeps every door as its own part, with its rig', () => {

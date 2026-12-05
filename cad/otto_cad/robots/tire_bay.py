@@ -1227,7 +1227,8 @@ YOKE_SCREWS = [(x, 133.0) for x in (-70, -25, 25, 70)]
 FJB_Z = -190.0                   # the foot junction box's outer face (Z frame z): clear of the tilt actuator's gland
 
 
-def _head_body(m: Model, hd: Node, side: str, H: dict) -> None:
+def _head_body(m: Model, hd: Node, side: str, H: dict, top_holes: tuple = ()) -> None:
+    """`top_holes`: more M10 holes in the housing's top (head frame x, z), for OTTO-TIRE v2's hanger (tire_cell.py)."""
     # the housing: a cast aluminium box, its front plate 30 thick with the cluster's bore and the 4 cup bores
     hsg = bx(HB, 0, -HS, HS, -HS, HS).cut(bx(HB + 15, -HF, -HS + 8, HS - 15, -HS + 8, HS - 8))
     hsg = hsg.cut(cyl_x(CL_BORE, -HF - 1, 1))
@@ -1238,7 +1239,10 @@ def _head_body(m: Model, hd: Node, side: str, H: dict) -> None:
     hsg = hsg.cut(cyl_x(21, HB - 1, HB + 16, y=A_MOT[0], z=A_MOT[1]))                    # the A motor's pinion shaft
     for (x, z) in YOKE_SCREWS:
         hsg = hsg.cut(cyl_y(4.25, HS - 15, HS + 1, x=-200 - x, z=-z))
-    hsg = hsg.cut(bx(-380, -310, HS - 16, HS + 1, 60, 150))                              # the lines' way in, under the junction box
+    for (x, z) in top_holes:
+        hsg = hsg.cut(cyl_y(4.25, HS - 15, HS + 1, x=x, z=z))
+    if not top_holes:               # v2's cable comes to the junction box from outside, so its housing's top stays closed
+        hsg = hsg.cut(bx(-380, -310, HS - 16, HS + 1, 60, 150))                          # the lines' way in, under the junction box
     m.place(hd, mk(m, 'TB-HSG', 'Head housing, cast aluminium', hsg, 'a356_dark', 'structure', 'sand casting, machined',
                    '420 x 370 x 370', 'A356-T6, bores to H7', 'Carries the spindle cluster on its bearings, the cover cups, the grip '
                    'carriage\'s rails and the cameras.', {'IP rating': 'IP54 (the front is open round the sockets)'}),
@@ -1273,7 +1277,9 @@ def _head_body(m: Model, hd: Node, side: str, H: dict) -> None:
 A_MOT = (-58.0, -58.0)           # the cluster drive's pinion (y, z): on the back wall, in mesh with the cluster's ring gear
 
 
-def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
+def _cluster(m: Model, hd: Node, side: str, H: dict, sealed: bool = True) -> None:
+    # `sealed`: v1 leaves the cluster drive out of its yard models. On OTTO-TIRE v2's head the visibility test saw its pinion
+    # at the cover-nest pose (2026-12-04, cause not found), so v2 draws these 3 parts
     cl = hd.child(f'Cluster{side}', Location(), sub='NUTS',
                   joint={'name': f'TB_ACLU_{side}', 'axis': [1, 0, 0], 'limits': [-H['aRange'], H['aRange']], 'kind': 'revolute', 'stowed': 0.0})
     disc = cyl_x(CL_R, -25, -5).cut(cyl_x(16, -26, -4))
@@ -1295,10 +1301,10 @@ def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
     py, pz = A_MOT
     it = m.place(hd, pinion(m, 'TB-PIN-CLU', 2, 20, 15, 10, 'x', 'Turns the spindle cluster to the nut pattern.'), loc(-352.5, py, pz),
                  (-40, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     it = m.place(hd, mk(m, 'TB-CLS', 'Cluster drive shaft', cyl_x(5, HB + 18, -339, y=py, z=pz), 'steel', 'drive', 'machined', 'D 10',
                         '42CrMo4', 'Carries the cluster pinion from the motor\'s shaft.', {}), Location(), (-60, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     it = m.place(hd, mk(m, 'TB-CSB', 'Cluster drive bearing 6200', cyl_x(21, HB + 4, HB + 15, y=py, z=pz, ri=5), 'bearing', 'drive', 'ISO 15',
                         '10 x 42 x 12 (class)', 'C3', 'Carries the drive shaft in the housing\'s back wall.', {}, 'buy'), Location(), (-60, 0, 0), 'NUTS')
     m.place(hd, servo_motor(m, 'TB-CLM', 40, 70, 0.1, 'Turns the spindle cluster, through a 50:1 gear in its body, to the nuts\' angle '
@@ -1312,7 +1318,7 @@ def _cluster(m: Model, hd: Node, side: str, H: dict) -> None:
     it = m.place(cl, mk(m, 'TB-SCM', 'Scroll gearmotor, 24 V, with encoder', sm, 'al6061_blk', 'drive', 'catalogue part', 'D 30 x 80', 'IP54',
                         'Turns the scroll ring to set the pitch circle.', {'class size': 'ASSUMPTION'}, 'buy', mass_override=0.4),
                  Location(), (-40, 0, 0), 'NUTS')
-    it.sealed = True
+    it.sealed = sealed
     cam = cyl_x(20, -5, 25)
     m.place(cl, mk(m, 'TB-CAX', 'Axis camera with its lens, IP67', cam, 'al6061_blk', 'sensor', 'catalogue part', 'D 40 x 30', 'IP67',
                         'Looks out along the spindles\' axis between the sockets: it centres the head on the hub and checks each '

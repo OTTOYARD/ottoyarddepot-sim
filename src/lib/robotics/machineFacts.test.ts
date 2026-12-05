@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { PUBLIC_CAD } from '@/test/cadDisk';
 import { ARM_TIMING_DEFAULTS } from '@/lib/ottoChargeArm/armStateMachine';
 import { ROBOT_KEYS, cycleSteps, type Bom, type RobotKey } from './catalog';
-import { buildRobotFacts, robotFactsText } from './machineFacts';
+import { FACTS_KEY, buildRobotFacts, robotFactsText, robotOfFacts } from './machineFacts';
 
 const FILE = `${PUBLIC_CAD}/robot-facts.json`;
 const boms = Object.fromEntries(ROBOT_KEYS.map((k) => [k, JSON.parse(readFileSync(`${PUBLIC_CAD}/${k}.bom.json`, 'utf8')) as Bom])) as Record<RobotKey, Bom>;
@@ -25,9 +25,11 @@ describe('public/cad/robot-facts.json', () => {
   });
 
   it('covers the four machines, each with its steps as the Robotics tab plays them', () => {
-    expect(fresh.machines.map((m) => m.key)).toEqual([...ROBOT_KEYS]);
+    expect(fresh.machines.map((m) => m.key)).toEqual(ROBOT_KEYS.map((k) => FACTS_KEY[k]));
+    // the cockpits read the service bays' machine by this key (their copies of the file and their links)
+    expect(fresh.machines.map((m) => m.key)).toContain('tire_bay');
     for (const m of fresh.machines) {
-      expect(m.steps).toEqual(cycleSteps(m.key));
+      expect(m.steps).toEqual(cycleSteps(robotOfFacts(m.key)));
       expect(m.summary.length).toBeGreaterThanOrEqual(2);
       expect(m.owner.length).toBeGreaterThanOrEqual(2);
       expect(m.facts.length).toBeGreaterThanOrEqual(6);

@@ -18,7 +18,7 @@ const browser = await chromium.launch({
   ...(CHROMIUM ? { executablePath: CHROMIUM } : {}),
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: Number(opt("--dpr", "1")) });
 page.on('pageerror', (e) => console.error('pageerror', e.message));
 for (const s of shots) {
   const [robot, pose = 'stowed', explode = '0', view = 'iso', sub = '', zoom = '1'] = s.split(':');

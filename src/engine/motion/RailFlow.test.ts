@@ -77,12 +77,14 @@ describe("node locks — an intersection a route crosses is actually held", () =
     const pts = g.route({ x: 252.8, y: 168.8 }, { x: EGRESS.x, y: EGRESS.y });
     const rail = buildRail(pts, g.nodes.values(), null);
     const ids = new Set(rail.nodes.map((n) => n.id));
-    for (const id of ["Sg3", "S_in", "Sg2", "Sg1", "S_eg"]) expect(ids.has(id)).toBe(true);
+    // (no Sg1 since the canopies were spread, 2026-12-03: the lane between A and B starts at S_eg)
+    for (const id of ["Sg3", "S_in", "Sg2", "S_eg"]) expect(ids.has(id)).toBe(true);
   });
 
   it("does not claim a junction the route never reaches", () => {
-    // Sg0 (x=80) is 20u west of the egress spur — a route that turns out at
-    // S_eg (x=100) must not hold it, or it would stall traffic it never meets.
+    // Sg0 (x 44.5; it stood at x 80, 20u away, until the canopies were spread on
+    // 2026-12-03) is west of the egress spur — a route that turns out at S_eg
+    // (x=100) must not hold it, or it would stall traffic it never meets.
     const pts = g.route({ x: 252.8, y: 168.8 }, { x: EGRESS.x, y: EGRESS.y });
     const rail = buildRail(pts, g.nodes.values(), null);
     expect(rail.nodes.some((n) => n.id === "Sg0")).toBe(false);

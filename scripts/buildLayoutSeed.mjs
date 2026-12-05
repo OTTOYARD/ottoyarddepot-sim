@@ -308,9 +308,10 @@ const LANE_RUNS = (() => {
     // converted, so it cannot drift from the motion. Each lane takes ITS OWN offset
     // (LaneGraph.offsetOf): a divided road's two streams sit DIVIDED_SPAN apart, and
     // not always symmetrically about the centreline (the collectors' canopy-side
-    // stream keeps rightOffset and the other takes the rest).
+    // stream keeps rightOffset and the other takes the rest). A gap lane's is 0 since
+    // 2026-12-03: its charger cars drive on the lane's own line (LaneGraph.setDriveOffset).
     const off = g.offsetOf(lane.id);
-    if (!Number.isFinite(off) || off <= 0) throw new Error(`lane ${lane.id} has no usable offset: ${off}`);
+    if (!Number.isFinite(off) || off < 0) throw new Error(`lane ${lane.id} has no usable offset: ${off}`);
     const m = Math.hypot(dx, dy) || 1;
     const ox = -(dy / m) * off, oy = (dx / m) * off;
     const xs = [toX(a.x + ox), toX(b.x + ox)];
@@ -811,12 +812,17 @@ for (const [code, pt, title, dir, controls] of [
 // Lighting poles: 11, from sitePlan.ts. (unreal/sitePlan.json still says 12 — it
 // predates commit ff9c810 "Light poles: canopy SOUTH end-caps". This is the field
 // that proves the seed was built from the TS and not from the stale JSON.)
+//
+// The footprint is the pole's concrete footing (sitePlan.LIGHT_POLE_FOOTING_R), centred on the pole. Until 2026-12-04
+// it was a 1.5 ft square with its corner, not its centre, on the pole, so every row stood 0.75 ft east and 0.75 ft
+// north of the pole it named, and smaller than the footing a car must clear.
 sp.LIGHT_POLES.forEach((p, i) => {
+  const r = sp.LIGHT_POLE_FOOTING_R;
   S({
     structure_code: `LIGHT-${String(i + 1).padStart(2, '0')}`, structure_kind: 'lighting_pole',
     title: `Site Light Pole ${i + 1}`,
-    origin_x_ft: toX(p.x), origin_y_ft: toY(p.y),
-    width_ft: 1.5, length_ft: 1.5, height_ft: toFt(18), rotation_deg: 0, status: 'active',
+    ...rectToDb({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r }),
+    height_ft: toFt(18), rotation_deg: 0, status: 'active',
     properties: { fixture: 'led_area', mount: 'pole' },
   });
 });

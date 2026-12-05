@@ -86,11 +86,12 @@ export interface TireVehicle {
   padFrontZ: number; padRearZ: number; padX: number; sillFront: number; sillRear: number;
   /** each post's arms (the 2 sides mirror): swing and reach to the lift points */
   armFront: { swing: number; reach: number }; armRear: { swing: number; reach: number };
-  /** the body's centre stands this far north of the lift mark */
+  /** the body's centre from the lift mark, north: 0, the car stops with its body's centre on the mark */
   bodyOffsetZ: number;
   facts: WheelFacts;
 }
 
+const r4z = (v: number): number => Math.round(v * 1e4) / 1e4;
 export function tireVehicle(spec: VehicleSpec): TireVehicle {
   const d = spec.dims;
   const s = makeSurface(spec.curves);
@@ -100,16 +101,20 @@ export function tireVehicle(spec: VehicleSpec): TireVehicle {
   const padX = d.width / 2 - 0.20;
   const fXr = d.frontAxle + LIFT_POINT_FROM_AXLE;              // the lift points' stations, from the front bumper
   const rXr = d.frontAxle + d.wheelbase - LIFT_POINT_FROM_AXLE;
+  // The car stops with its BODY's centre on the lift mark, nose north: that is the bay's pose the twin parks it on, and
+  // where the yard draws it. Its axles are then `off` north of the mark's own symmetry (0.00 to 0.10 m in the fleet).
+  const off = d.length / 2 - d.frontAxle - half;
+  const frontZ = r4z(half + off), rearZ = r4z(-half + off);
   return {
     key: spec.key, name: spec.name,
-    frontZ: half, rearZ: -half,
+    frontZ, rearZ,
     faceX: d.track / 2 + d.tyreWidth / 2, tyreR: d.tyreRadius, tyreW: d.tyreWidth, rimR: d.rimRadius,
     centreY: d.tyreRadius + LIFT.serviceRise - WHEEL_DROOP,
-    padFrontZ: half - LIFT_POINT_FROM_AXLE, padRearZ: -half + LIFT_POINT_FROM_AXLE, padX,
+    padFrontZ: frontZ - LIFT_POINT_FROM_AXLE, padRearZ: rearZ + LIFT_POINT_FROM_AXLE, padX,
     sillFront: s.at(fXr).yb, sillRear: s.at(rXr).yb,
-    armFront: armFor(LIFT.postZ[0], padX, half - LIFT_POINT_FROM_AXLE),
-    armRear: armFor(LIFT.postZ[1], padX, -half + LIFT_POINT_FROM_AXLE),
-    bodyOffsetZ: d.length / 2 - d.frontAxle - half,
+    armFront: armFor(LIFT.postZ[0], padX, frontZ - LIFT_POINT_FROM_AXLE),
+    armRear: armFor(LIFT.postZ[1], padX, rearZ + LIFT_POINT_FROM_AXLE),
+    bodyOffsetZ: 0,
     facts,
   };
 }

@@ -26,7 +26,7 @@
    },
    "bytes": {
     "glb": 9249204,
-    "stepZip": 9309532,
+    "stepZip": 9309416,
     "step": 48745612,
     "depot": 867340,
     "near": 6411148
@@ -141,8 +141,8 @@
    },
    "bytes": {
     "glb": 2637280,
-    "stepZip": 1571180,
-    "step": 8723489,
+    "stepZip": 1571195,
+    "step": 8723952,
     "depot": 683176,
     "near": 3423888
    },
@@ -260,8 +260,8 @@
    },
    "bytes": {
     "glb": 9831016,
-    "stepZip": 8347076,
-    "step": 44471699,
+    "stepZip": 8347026,
+    "step": 44472806,
     "depot": 1074972,
     "near": 7091668
    },
@@ -376,63 +376,63 @@
    ]
   },
   {
-   "key": "tire_bay",
-   "title": "OTTO-TIRE",
-   "frame": "Service bay frame: origin at the bay's lift mark on the floor (where each car's axle midpoint stops), +Y up, +X west, +Z north (toward the exit). The machine at rest: portal parked at the exit end, rams down, arms stowed.",
+   "key": "tire_cell",
+   "title": "OTTO-TIRE v2",
+   "frame": "Service bay frame: origin at the bay's lift mark on the floor (where each car's axle midpoint stops), +Y up, +X west, +Z north (toward the exit). The cell at rest: both carriages parked north of the car, the heads facing the wall, rams down, lift arms stowed.",
    "files": {
-    "glb": "tire_bay.glb",
-    "step": "tire_bay.step.zip",
-    "bom": "tire_bay.bom.json",
-    "csv": "tire_bay.bom.csv",
-    "depot": "tire_bay.depot.glb",
-    "near": "tire_bay.near.glb",
-    "cables": "tire_bay.cables.csv"
+    "glb": "tire_cell.glb",
+    "step": "tire_cell.step.zip",
+    "bom": "tire_cell.bom.json",
+    "csv": "tire_cell.bom.csv",
+    "depot": "tire_cell.depot.glb",
+    "near": "tire_cell.near.glb",
+    "cables": "tire_cell.cables.csv"
    },
    "cables": {
-    "lines": 103,
-    "routeM": 628.8,
-    "orderM": 749.3
+    "lines": 135,
+    "routeM": 744.4,
+    "orderM": 867.6
    },
    "bytes": {
-    "glb": 6946968,
-    "stepZip": 4503803,
-    "step": 28615537,
-    "depot": 1126572,
-    "near": 6087164
+    "glb": 4491592,
+    "stepZip": 3652134,
+    "step": 23593053,
+    "depot": 743776,
+    "near": 2094296
    },
    "mesh": {
-    "vertices": 281212,
-    "triangles": 301778,
-    "meshes": 247,
-    "nodes": 2277
+    "vertices": 178186,
+    "triangles": 199890,
+    "meshes": 189,
+    "nodes": 1780
    },
    "depotMesh": {
-    "vertices": 42794,
-    "triangles": 40314,
-    "meshes": 155,
-    "nodes": 618
+    "vertices": 26026,
+    "triangles": 24488,
+    "meshes": 113,
+    "nodes": 756
    },
-   "depotSha256": "ebe1a185f24548b7",
+   "depotSha256": "390fd359f0314d9e",
    "nearMesh": {
-    "vertices": 254044,
-    "triangles": 252924,
-    "meshes": 180,
-    "nodes": 2021
+    "vertices": 82500,
+    "triangles": 85270,
+    "meshes": 124,
+    "nodes": 1166
    },
-   "nearSha256": "d5e8a57d1b3a20bc",
+   "nearSha256": "0c868e0eb14d165d",
    "totals": {
-    "parts": 2399,
-    "uniqueParts": 249,
-    "fasteners": 1541,
-    "massKg": 8059.38,
-    "boughtLines": 168,
-    "madeLines": 81,
-    "referenceLines": 2
+    "parts": 1824,
+    "uniqueParts": 188,
+    "fasteners": 878,
+    "massKg": 15890.82,
+    "boughtLines": 125,
+    "madeLines": 63,
+    "referenceLines": 3
    },
-   "glbSha256": "6c5dac20e47c1bbe",
+   "glbSha256": "c5bc85ee0434c1b3",
    "stepCheck": {
-    "namedParts": 2401,
-    "solids": 2627,
+    "namedParts": 1838,
+    "solids": 1840,
     "invalid": 0
    },
    "subsystems": [
@@ -445,36 +445,24 @@
      "name": "Lift: saddles and arms"
     },
     {
-     "id": "RAILS",
-     "name": "Portal rails"
+     "id": "PADS",
+     "name": "Lift: pads"
     },
     {
-     "id": "TRAVEL",
-     "name": "Portal travel drives"
+     "id": "HYD",
+     "name": "Lift power unit"
     },
     {
-     "id": "PORTAL",
-     "name": "Portal frame"
+     "id": "TRACK",
+     "name": "Arm tracks"
     },
     {
-     "id": "TROLLEY",
-     "name": "Robot trolleys"
+     "id": "ARM",
+     "name": "Robot arms"
     },
     {
-     "id": "SLEW",
-     "name": "Robot slew"
-    },
-    {
-     "id": "ZAXIS",
-     "name": "Robot vertical axis"
-    },
-    {
-     "id": "HEADDRV",
-     "name": "Head drive box"
-    },
-    {
-     "id": "TILT",
-     "name": "Head tilt"
+     "id": "HANG",
+     "name": "Head hanger and force sensor"
     },
     {
      "id": "HEAD",
@@ -497,32 +485,32 @@
      "name": "Cameras"
     },
     {
-     "id": "RACKS",
-     "name": "Wheel racks"
+     "id": "FINGER",
+     "name": "Top finger"
     },
     {
-     "id": "SOCKETS",
-     "name": "Socket racks"
+     "id": "HEADDRV",
+     "name": "Head drive box"
     },
     {
-     "id": "NEST",
-     "name": "Cover nests"
+     "id": "WALL",
+     "name": "Wheel wall"
+    },
+    {
+     "id": "TOOLS",
+     "name": "Tool stations"
+    },
+    {
+     "id": "TURN",
+     "name": "Stage 2 recess"
     },
     {
      "id": "CONTROL",
      "name": "Control and power"
     },
     {
-     "id": "HYD",
-     "name": "Lift power unit"
-    },
-    {
      "id": "SAFETY",
      "name": "Safety"
-    },
-    {
-     "id": "PADS",
-     "name": "Lift: pads"
     }
    ]
   }

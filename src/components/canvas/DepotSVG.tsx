@@ -10,6 +10,7 @@ import { ZoneBadges } from './ZoneBadges';
 import { LaneOverlay } from './LaneOverlay';
 import { ReservationGlow } from './ReservationGlow';
 import { WashGantries2D } from './WashGantry2D';
+import { TireCells2D } from './TireCell2D';
 import { Doors2D, FastChargerRobots2D } from './Robots2D';
 import {
   LOT, BESS_YARD, TX_YARD, TX_PAD, CHARGER_TRANSFORMERS, AUX_TRANSFORMER, MV_SWITCHGEAR, BUILDING, WASH, CANOPIES, PARK_RUNS, GATE_W, canopyKind,
@@ -343,6 +344,8 @@ export const DepotSVG = forwardRef<SVGSVGElement>((_, ref) => {
       <StallFaultMarks />
       {/* the wash bays' rollover machines, over the cars they pass over (docs/OTTO-WASH.md) */}
       <WashGantries2D count={washBayCount} />
+      {/* the service bays' wheel machines: 2 arms on tracks, the wheel walls, the tool stations (docs/OTTO-TIRE-V2-DESIGN.md) */}
+      <TireCells2D />
       <ZoneBadges />
 
       {/* watermark */}

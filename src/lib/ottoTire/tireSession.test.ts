@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { LIFT } from './tireSpec';
 import { tireJobFor, TIRE_VEHICLES } from './tireProgram';
+import { cellAngles, cellCycle, cellHome, lerpCell } from './tireCellProgram';
 import {
   FINISH_S, IDLE_TIRE, RATE_MAX, WORK_END_MARGIN_S, advanceTireSession, carRise, tireCycleFor, tireLetsCarMove,
   tireStepOf, type TireInput, type TireSession,
@@ -60,10 +61,10 @@ describe('OTTO-TIRE: the session in the yard', () => {
     expect(tireLetsCarMove(end.s)).toBe(true);
   });
 
-  it('plays the rotation for a rotation seat: the front wheels wait in the OLD racks while the rear ones move forward', () => {
+  it('plays the rotation for a rotation seat: the front wheels wait on the wall while the rear ones move forward', () => {
     const r = play(advanceTireSession(IDLE_TIRE, seat({ job: 'rotation' })), 710, seat({ job: 'rotation' }));
-    for (const id of ['f_wait_down', 'rf_mount', 'w_mount']) expect(r.steps.has(id), id).toBe(true);
-    expect(r.steps.has('f_new_up')).toBe(false);
+    for (const id of ['f_turn_wall', 'rf_mount', 'w_take_grip', 'w_mount']) expect(r.steps.has(id), id).toBe(true);
+    expect(r.steps.has('f_new_take_grip')).toBe(false);
     expect(r.s.phase).toBe('home');
   });
 
@@ -108,5 +109,21 @@ describe('OTTO-TIRE: the session in the yard', () => {
     // the next car's seat plays
     expect(advanceTireSession(advanceTireSession(done.s, seat({ vehicleId: null })), seat({ vehicleId: 'car-2' })).phase)
       .toBe('working');
+  });
+
+  it('can finish from any step of any model\'s program: every pose on the way home is in the arms\' reach', () => {
+    const home = cellHome();
+    let poses = 0;
+    for (const v of TIRE_VEHICLES) for (const job of ['rotation', 'replacement'] as const) {
+      const c = cellCycle(v, job);
+      for (let i = 0; i < c.steps.length; i++) for (const u of [0, 0.5]) {
+        const from = c.stateAt(i, u);
+        for (const f of [0.2, 0.4, 0.6, 0.8]) {
+          expect(() => cellAngles(lerpCell(from, home, f)), `${v.key} ${job} ${c.steps[i].id} ${f}`).not.toThrow();
+          poses++;
+        }
+      }
+    }
+    expect(poses).toBeGreaterThan(5000);
   });
 });

@@ -27,7 +27,7 @@ import { followLine, type LiveUnit } from '@/lib/robotics/liveFollow';
 import { CadViewer, type CadJointSummary, type CadViewState, type SectionAxis, type ViewDir } from '@/components/robotics/CadViewer';
 import { CableSchedule } from '@/components/robotics/CableSchedule';
 import {
-  CATEGORY_LABEL, FUNCTIONS, JOINT_LABEL, ROBOT_INFO, ROBOT_KEYS, cadUrl, cycleScript, cycleSteps, fastenerIds, fetchBom, fetchClash, fetchManifest, filterLines,
+  CATEGORY_LABEL, FUNCTIONS, JOINT_LABEL, ROBOT_INFO, CAD_KEYS, cadUrl, cycleScript, cycleSteps, fastenerIds, fetchBom, fetchClash, fetchManifest, filterLines,
   fmtKg, fmtMB, fmtNm, posePresets, qtyIn, type Bom, type BomLine, type BomSubsystem, type ClashReport, type Manifest, type RobotKey,
 } from '@/lib/robotics/catalog';
 
@@ -262,7 +262,7 @@ export function TwinRoboticsTab() {
   // ── pieces of the layout ──
   const picker = (
     <div className="flex flex-wrap gap-1" data-testid="robot-picker">
-      {ROBOT_KEYS.map((k) => (
+      {CAD_KEYS.map((k) => (
         <Chip key={k} active={k === robot} onClick={() => setRobot(k)} testId={`robot-${k}`}>
           <span className="font-semibold">{ROBOT_INFO[k].name}</span>
           <span className="ml-1 text-ink-dim">{ROBOT_INFO[k].short}</span>

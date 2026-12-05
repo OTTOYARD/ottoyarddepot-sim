@@ -27,15 +27,16 @@ import { carSolidInArmFrame, clearanceToCar } from '@/lib/ottoChargeArm/vehicleE
 import { cabinetSolidInArmFrame } from '@/lib/ottoChargeArm/cabinetEnvelope';
 import { cleanJointsAt, sidesFor } from '@/lib/ottoCleanArm/cleanArmPose';
 import type { CleanPhase } from '@/lib/ottoCleanArm/cleanArmSpec';
-import { cleanAngles, cycleSteps, posePresets, washAngles, ROBOT_KEYS, type RobotKey } from './catalog';
+import { cleanAngles, cycleSteps, posePresets, washAngles, CAD_KEYS, type RobotKey } from './catalog';
 import type { WashPhase } from '@/lib/ottoWash/washSpec';
-import { TIRE_VEHICLES, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
+import { TIRE_VEHICLES } from '@/lib/ottoTire/tireProgram';
+import { cellAngles, cellCycle } from '@/lib/ottoTire/tireCellProgram';
 
 interface FlexSample { id: string; angles: Record<string, number>; lines: Record<string, number[][]> }
 
 const cads = new Map<RobotKey, DepotCad>();
 beforeAll(async () => {
-  for (const k of ROBOT_KEYS) cads.set(k, buildDepotCad(k, await depotSceneFromDisk(k), DEPOT_CAD_OPTIONS[k]));
+  for (const k of CAD_KEYS) cads.set(k, buildDepotCad(k, await depotSceneFromDisk(k), DEPOT_CAD_OPTIONS[k]));
 });
 
 /** Solve every line of a posed skeleton (world matrices current, root at rest). */
@@ -64,7 +65,7 @@ function sweepLines(cad: DepotCad, poses: Iterable<{ label: string; angles: Reco
   return { n, worst };
 }
 
-describe.each(ROBOT_KEYS)('%s: the flexible lines', (k) => {
+describe.each(CAD_KEYS)('%s: the flexible lines', (k) => {
   it('solves every line as the CAD did, point for point', async () => {
     const scene = await fullSceneFromDisk(k);
     const model = indexCad(scene);
@@ -258,14 +259,14 @@ describe('OTTO-WASH: its lines through every program', () => {
   });
 });
 
-describe('OTTO-TIRE: its lines through every fleet car\'s wheel change', () => {
+describe('OTTO-TIRE: its lines through every fleet car\'s wheel change and rotation', () => {
   it('keeps every line inside its bend radius, its length limits and its chain travel', () => {
-    const cad = cads.get('tire_bay')!;
+    const cad = cads.get('tire_cell')!;
     function* poses() {
-      for (const v of TIRE_VEHICLES) {
-        const c = tireCycle(v);
-        for (let i = 0; i < c.steps.length; i++) for (let k = 0; k <= 8; k++) {
-          yield { label: `${v.key} ${c.steps[i].id}@${(k / 8).toFixed(3)}`, angles: tireAngles(c.stateAt(i, k / 8)) };
+      for (const v of TIRE_VEHICLES) for (const job of ['replacement', 'rotation'] as const) {
+        const c = cellCycle(v, job);
+        for (let i = 0; i < c.steps.length; i++) for (let k = 0; k <= 4; k++) {
+          yield { label: `${v.key} ${job} ${c.steps[i].id}@${(k / 4).toFixed(3)}`, angles: cellAngles(c.stateAt(i, k / 4)) };
         }
       }
     }

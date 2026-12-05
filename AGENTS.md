@@ -131,7 +131,9 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     neighbour's back-out under way, (b) a car standing anywhere its swing sweeps
     (`CHARGER_BACKOUT_SWEEP_AHEAD`), (c) a moving car near its finish, (d) a car about to merge there,
     and (e) south-collector traffic if the tail would reach the collector. No stall's does any more
-    (worst 1.0u short of the westbound stream); (e) stays, tested with a hand-moved finish. Once
+    (measured with the canopies spread, 2026-12-03: the nearest tail stops 1.24u short of the westbound stream at the
+    30-post build and 0.54u short as built, with L2, against 6.43u and 5.73u on main before the spread: a back-out
+    into a widened gap reverses 11u further); (e) stays, tested with a hand-moved finish. Once
     committed it is published where it will finish (`backOutClaims`). At the cusp the centreline lead
     stops ONE LANE OFFSET short of the north collector's junction: ending on the node, the graph route
     dropped it as a duplicate and drew a 3.2u drift across ~47u of collector (test E: 227 contacts → 0).
@@ -165,9 +167,10 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     tests' 40-stall back-out finish check and south-collector case.
   - **Measured worse, do not re-propose:** a GLOBAL corner cut of 3.6 (fresh-start overlap 49 → 70,
     all in the temp-staging aisle and SE ring corner) · a right-turn cap above 2.4 (R < 5u share flat,
-    overlap +7%) · routing a finished charger back-out by the graph (`routeFacing`): graph lanes run
+    overlap +7%) · routing a finished charger back-out by the graph (`routeFacing`): graph lanes ran
     3.2u right of centre, so it drove beside the charger cars on the centreline (test E 0 → 51
-    contacts) · ending that centreline lead ON the north collector's junction node (see above).
+    contacts; the gap lanes run on their centre line since 2026-12-03, and this was not measured again)
+    · ending that centreline lead ON the north collector's junction node (see above).
     (Historical, the DCFC pull-alongside layout: a 7u straight pull-in tail put the rear 0.17u into
     the next stall's car, and publishing a lean-out at its merge point cost +53 stuck samples.)
     · perpendicular (90°) head-in charger stalls — founder rejected the look, see above.
@@ -216,7 +219,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     opening still > 30° off) with `swingHits`. Cusp rails starting > 60° off the car: 83 -> 2 on the
     founder's whole run.
   - **The ring is DIVIDED (founder's call):** every lane has its own offset (`LaneGraph.offsetOf`;
-    aisles and one-way lanes keep `rightOffset` 3.2u); the ring's two drive lines are `DIVIDED_SPAN` =
+    aisles and one-way lanes keep `rightOffset` 3.2u, except the four gap lanes, which are driven ON their line, offset
+    0, since 2026-12-03: `LaneGraph.setDriveOffset`, see the charging halls entry); the ring's two drive lines are `DIVIDED_SPAN` =
     8u apart (opposing bodies 4.0u = 1.91 m apart, was 2.4u), and `lanePaint` draws the 1.6u between
     the 6.4u lanes as a flush median (solid yellow edge lines, light hatching) ending 8u short of every
     junction, for the 2D overlay and the 3D decals alike. Avenues split 4.0/4.0. Collectors split
@@ -228,7 +232,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
     from the N1 lane, 6u elsewhere) and the claim distance moves with the stop (stop + 6u); `joinAhead`
     never joins a lane the car stands at the END of. Layout guard: east-avenue stall clearance 3.87 ->
     2.61 ft; the tightest stall/lane (NASH-L2-STALL-01, 1.27 ft) and structure/lane (LIGHT-07, 2.19 ft)
-    are unchanged; the seed md5 is unchanged (lanes are not in it).
+    are unchanged; the seed md5 is unchanged (lanes are not in it). (Read 2026-12-04, after the halls spread
+    and the poles moved: stall/lane NASH-STG-E001, 2.61 ft; structure/lane LIGHT-02 against gap lane 0, 2.67 ft.)
   - **Waits that used to be collisions.** RailFlow finds a leader by its CENTRE on the follower's
     path, so a body standing ACROSS a lane was invisible to the lane. A committed staging back-out, and
     the car at its cusp for its first 15u, now stand as stopped bodies on every lane their bodies reach
@@ -311,11 +316,21 @@ fed straight from its transformer, and each feed's length is measured in `src/li
 - **The 3D yard DRAWS each car as its vehicle model (2026-11-13); nothing else reads the model.**
   `fleetModels/assign.ts` names a car's model from the twin's row (`port.profile`, else make and model),
   `fleetModels/yardLod.ts` bakes a light model (at most 12,000 triangles, `yardLod.test.ts`) and
-  `three/fleetYard.ts` draws every car of a model instanced (at most 15 draw calls a model, one in the
+  `three/fleetYard.ts` draws every car of a model instanced (at most 16 draw calls a model, one in the
   shadow pass). The traffic body, every clearance, every robot, the charge-port ring and the 2D plan
   are still the one generic car above, which is also what a car the row does not name is drawn as.
   The models differ from it in size (3.63 to 5.03 m long): do not "fix" that in the renderer. A new
   thing drawn on a car goes in both draw paths (`Vehicle3D.tsx`). `docs/FLEET-MODELS.md`, "In the yard".
+- **A stall's wheel stop stands where the farthest-reaching front tyre meets it (2026-12-03).** Chase: *"The front
+  tires of all vehicles used to pass through them, instead of stopping against or just before them."* Every stop
+  stood 3.4u ahead of the parked car's centre, its depth 3.05 to 3.75u, under every model's front axle.
+  `three/wheelStops.ts` places ONE stop a stall from every front tyre the yard draws (`FRONT_TYRES`: the generic car and
+  each fleet spec's axle and tyre radius): its near face 4.04u (1.93 m) ahead of the car's centre, where the Lucid
+  Gravity's tyre meets the stop's top edge, plus 1 cm (`WHEEL_STOP_TYRE_GAP`). Every other car stops short of it, by
+  5 to 24 cm (`wheelStops.test.ts` prints each). **A parked car is never moved to suit its stop:** it stands at its
+  stall's pose, from which the charge arm mates at the model's own inlet. A fleet model whose tyre reaches further
+  moves every stop, and `wheelStops.test.ts` holds every stop off every solid and every parked car in every charger
+  build.
   **One exception since 2026-11-13: the OTTO-CHARGE ARM works to the vehicle's own inlet** (next entry).
 - **The OTTO-CHARGE ARM mates each vehicle at its own inlet (2026-11-13).** The twin's snapshot row carries
   `model` and `port` (otto-q-core 0824); `ottoChargeArm/vehiclePort.ts` holds them, `mateSolver.solveMate`
@@ -370,10 +385,26 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `tireSpec.ts` free of site imports. The bay's feed from TX-AUX and the machine's feeders are `siteService.ts`
   (`SERVICE_ONE_LINE`), and the CAD's cable schedule must name the same ratings (`cadCables.test.ts`). The build checks
   every conduit's fill (NEC Chapter 9, Table 1) and raises on an overfilled one. OTTO-Q has no wheel service yet, so the
-  yard draws each machine at home and the cockpits carry its facts but show no live state. ⚠️ A changed `tireSpec`, a
-  new fleet car or new wheel facts needs `CAD_SPEC_WRITE=1` for `cadSpec` and `cadPoses`, then `cad/build.py tire_bay`,
-  `cad/clash.py tire_bay --baseline` and `cad/line_ends.py tire_bay`, then `ROBOT_FACTS_WRITE=1` for the facts file
-  and its copy to both cockpits.
+  yard draws each machine at home and the cockpits carry its facts but show no live state.
+- **OTTO-TIRE is now 2 arms and 2 wheel walls, key `tire_cell` (2026-12-04).** Chase found the first machine could not
+  return a used wheel to a rack or take one from stock, and asked for arms. The paragraph above describes the first
+  machine; what it says about `WHEEL_FACTS`, the import cycle, the feed and the conduit fill still holds.
+  `docs/OTTO-TIRE-V2-DESIGN.md` (section 12 is what is built). Numbers `src/lib/ottoTire/tireCellSpec.ts`, kinematics
+  `tireArm.ts`, program `tireCellProgram.ts`, live session `tireSession.ts`, CAD `cad/otto_cad/robots/tire_cell.py`, 2D
+  `src/components/canvas/TireCell2D.tsx`, plan solids `structurePlan.tireBaySolids` from `tireCellSpec.PLAN`.
+  `tireProgram.ts`, `tireSpec.ts` and `cad/otto_cad/robots/tire_bay.py` stay as libraries the new machine reads (wheel
+  facts, lift, head parts): do not delete them, and `tire_bay` is in no build list. `cadYard.test.ts` measures the arm
+  against each fleet car at each wheel; a changed head, finger or arm must keep it. ⚠️ A changed `tireCellSpec`, a new
+  fleet car or new wheel facts needs `CAD_SPEC_WRITE=1` for `cadSpec` and `cadPoses`, then `cad/build.py tire_cell`,
+  `cad/clash.py tire_cell --baseline` and `cad/line_ends.py tire_cell`, then `ROBOT_FACTS_WRITE=1` for the facts file
+  and its copy to both cockpits. ⚠️ Two keys are kept for the cockpits: the facts file's entry is still `tire_bay`
+  (`machineFacts.FACTS_KEY`), and a link with `robot=tire_bay` opens `tire_cell` (`cockpitLinks.LINK_ROBOT_ALIAS`).
+  **Wheels are drawn (2026-12-04, design doc 12.6).** Each program step carries a `WheelBook`; `tireWheels.wheelPlaces`
+  gives each wheel's place; `tireWheels.test.ts` proves no wheel jumps, is lost or is doubled at a change of the book,
+  so a new step that moves a wheel must change the book at the instant the head's grip changes. A yard car's wheel is
+  its own baked part (`yardLod` `wheel`/`wheels`), drawn 4 times a car, so a car on the lift can show a bare axle.
+  The program works where the yard's car stands (body centre on the lift mark, `tireVehicle`). ⚠️ The wall's stock in
+  the yard is a stand-in: OTTO-Q has no record of a wall's contents.
 - **A car's doors are per flank, and on the charger's flank per OPENING (2026-11-13, per opening 2026-11-14).**
   Every charger stands on the car's left (the cleaning arm's PORT flank), and an open left door leaf is where the
   charge arm stands or passes. Chase: charge and clean together where the design allows, one after the other only
@@ -569,7 +600,7 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `src/lib/twin/robotFacts.json`: when the file changes, copy it to both**, with the wire types
   (`src/lib/ottoTwin.ts` to their `src/lib/twin/types.ts`) if those moved. What a machine is DOING they read from the
   snapshot and the depot cards, never from that file. A cockpit opens this tab on one machine with
-  `/?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_bay>` (`cockpitLinks.ts`): keep those keys. The tab's
+  `/?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_cell>` (`cockpitLinks.ts`): keep those keys, and `tire_bay`, which opens `tire_cell`. The tab's
   banner links back to PULSE's Robots tab (`pulseRobotsUrl`, `/?tab=robots`).
   `docs/OTTO-ROBOTICS-CAD.md`, "What the two cockpits show".
 - **From above, the roofs fade (2026-10-20):** the solar modules and roof membranes go to 16% when the camera looks
@@ -590,6 +621,35 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   must be seen by a safety scanner, through every cabinet, column, wall and parked car (`canopyGuard.test.ts`). Its
   first run found that no riser scanner sees a car's far side, so the 24 cabinet-back scanners exist. Move a stall, a
   cabinet or a scanner and that test must still pass.
+- **The halls stand twice as far apart (2026-12-03, `docs/CHARGE-HALL.md` section 8):** Chase: "the charging columns
+  are too close together". Canopy A's roof is at x 52.5..82.5 and B's at 117.5..147.5 (were 88..118 and 135..165); C
+  did not move. Hall wall to hall wall is 30.0u (14.4 m) A-B and 29.5u (14.1 m) B-C, was 12.0u (5.7 m) in both gaps.
+  `sitePlan.GAP_LANES` is derived from `CANOPIES`: each inner lane on the middle of its gap, the two outer lanes 8u
+  outside the outer roofs. The lane between A and B is on the exit's line, so it starts at the exit's own junction,
+  `S_eg` (there is no `Sg1`), and `lanePaint` reads `S_eg>Ng1` as a gap lane so it keeps its stop bar. **The gap lanes
+  are driven and painted on their own line** (`LaneGraph.setDriveOffset(…, 0)`): a charger car turns in from that line
+  and backs out onto it (`chargerTurnIn`, `chargerBackOut`), and until 2026-12-03 the paint stood 3.2u east of the
+  cars, into hall A's west wall. **A car leaves a charging lane only at its north end, and only straight on**
+  (`LaneGraph.setExitAtEndOnly`, read by `routeOff`): on its own line the west lane came within `OFF_REACH` of the west
+  column's turn-ins, and 31 routes on live0922 turned left off it mid-block, across the strip, the west avenue and two
+  light poles (main: 0). `parkDirect.replay.test.ts` holds every staging route to it. The light poles' footings were
+  not in the structure set then; they are since 2026-12-04 (the light-pole entry below). The
+  `Canopy` and `Robots` presets and the shot scripts' canopy x values moved with the halls. `TwinMotionDriver.dcfc30.test.ts` plays the layout the twin serves after otto-q-core 0853 moved the canopy A/B
+  stalls (`__fixtures__/twinLayout.served1203.json`). Move a canopy and `sitePlan.canopies.test.ts`,
+  `lanePaint.test.ts` and the hall tests above must still pass, and the layout seed is regenerated
+  (`npm run layout:seed`, then `node scripts/checkLayoutGeometry.mjs`).
+- **Every light pole's footing is a solid (2026-12-04, `docs/CHARGE-HALL.md` section 9).** Chase: *"Go ahead and fix
+  the light pole footings too."* Each pole stands on a round footing `sitePlan.LIGHT_POLE_FOOTING_R` (0.7u) in radius;
+  `structurePlan.lightPoleSolids` puts all 11 in the structure set, so the clearance replay, the motion audit and
+  corner widening see them, and the seed writes each footing as its pole's footprint, centred on the pole. Before,
+  no test saw a pole: replayed cars drove through 3 footings (LIGHT-01 to 03 at x 38, by up to 0.30 m, each the tail of
+  a W stall's back-out at its cusp, not a car turning in as an earlier note said), and the 3 canopy end caps stood in
+  their halls' south walls. The west poles are at x 40 and the end caps at y 167.5: replayed, a car body keeps at
+  least 1.42u (0.68 m, LIGHT-08) from any footing, and the largest fleet model, at the same poses, 1.13u (0.54 m,
+  LIGHT-02). The motion audit's event file was byte for byte the same before and after. `structurePlan.test.ts` holds
+  each footing 1u off a car on any lane's drive line and out of every other solid; `sitePlan.canopies.test.ts` holds
+  the end caps outside their halls and off the south collector's paint. Move a pole, a lane or a hall and both must
+  still pass. otto-q-core 0854 moved the database's poles (LIGHT-03 to 06 had stood in lanes there since 2026-08-06).
 - **The arrival inspection arch (2026-12-01, `sitePlan.ARRIVAL_ARCH`, `docs/ROBOT-VISION.md` section 3):** a drive-through
   camera arch over the inbound lane inside the gate, where every recorded car drives straight. Its 2 legs and its
   pedestal are in the structure set (`arrivalArchSolids`); `arrivalArch.replay.test.ts` holds moving cars 0.5 m off them

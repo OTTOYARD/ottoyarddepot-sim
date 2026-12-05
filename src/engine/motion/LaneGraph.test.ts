@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildDepotLanes, LaneGraph } from "./LaneGraph";
-import { GAP_LANES, NORTH_LANE_Y, SOUTH_LANE_Y, INGRESS, EGRESS } from "@/lib/sitePlan";
+import { GAP_LANES, NORTH_LANE_Y, SOUTH_LANE_Y, INGRESS, EGRESS, WEST_AISLE_X } from "@/lib/sitePlan";
 
 function pathLen(pts: { x: number; y: number }[]): number {
   let L = 0;
@@ -26,13 +26,22 @@ describe("LaneGraph — one-way depot routing", () => {
 
   it("enforces one-way gap lanes: going north→south near a gap takes a detour, not the gap", () => {
     // from just north of gap0 to just south of gap0. The direct gap distance is
-    // ~ (SOUTH_LANE_Y - NORTH_LANE_Y) ≈ 98. Because the gap is northbound-only,
-    // the route must detour around an avenue → much longer.
+    // ~ (SOUTH_LANE_Y - NORTH_LANE_Y) ≈ 108. Because the gap is northbound-only,
+    // the route must detour around an avenue: out to the west avenue and back on
+    // both collectors. (It was "1.5 times the direct distance" while gap0 stood 50u
+    // from the avenue; since the canopies were spread west on 2026-12-03 it stands
+    // 14.5u from it, so the detour is the direct run plus those two legs.)
     const from = { x: GAP_LANES.westOfA, y: NORTH_LANE_Y };
     const to = { x: GAP_LANES.westOfA, y: SOUTH_LANE_Y };
     const direct = SOUTH_LANE_Y - NORTH_LANE_Y;
-    const L = pathLen(g.route(from, to));
-    expect(L).toBeGreaterThan(direct * 1.5); // had to go around
+    const path = g.route(from, to);
+    expect(pathLen(path)).toBeGreaterThan(direct + 2 * (GAP_LANES.westOfA - WEST_AISLE_X)); // had to go around
+    // and no step of it runs south down the gap lane
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i];
+      const inLane = (p: { x: number; y: number }) => Math.abs(p.x - GAP_LANES.westOfA) < 4 && p.y > NORTH_LANE_Y + 8 && p.y < SOUTH_LANE_Y - 8;
+      if (inLane(a) || inLane(b)) expect(b.y).toBeLessThanOrEqual(a.y);
+    }
   });
 
   it("a departure from the east/south staging block never routes BACKWARDS through the entrance", () => {
@@ -93,7 +102,7 @@ describe("LaneGraph — a junction's stop line clears the nearest stream crossin
   it("keeps the 6u stop wherever the near stream is still 3.2u out", () => {
     expect(g.stopDistance("Ng1", N, 6)).toBeCloseTo(6, 9); // a gap lane onto the eastbound north collector
     expect(g.stopDistance("Ts", S, 6)).toBeCloseTo(6, 9);  // the aisle onto the westbound south collector
-    expect(g.stopDistance("Sg1", W, 6)).toBeCloseTo(6, 9); // westbound along the south collector, past a gap mouth
-    expect(g.stopDistance("Sg1", E, 6)).toBe(6);           // eastbound past it: nothing crosses on the near side
+    expect(g.stopDistance("Sg2", W, 6)).toBeCloseTo(6, 9); // westbound along the south collector, past a gap mouth
+    expect(g.stopDistance("Sg2", E, 6)).toBe(6);           // eastbound past it: nothing crosses on the near side
   });
 });

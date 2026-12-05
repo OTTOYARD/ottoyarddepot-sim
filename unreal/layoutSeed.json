@@ -7,7 +7,7 @@
     "origin_lat": 36.1397,
     "origin_lng": -86.7728,
     "clearance_ft": 0.5,
-    "seed_md5": "4da9a8d7bc209dfeaa5dbfcd46a34f4c",
+    "seed_md5": "08c9a970abdc083d6dec260d43c9a42d",
     "design_vehicle_ft": {
       "width": 6.6,
       "length": 16
@@ -40,9 +40,9 @@
     "forecourt_y": 226.06299212598424,
     "temp_lane_x": 378.3415354330708,
     "gap_lanes_x": {
-      "westOfA": 116.17125984251967,
-      "AB": 189.1707677165354,
-      "BC": 262.95521653543307,
+      "westOfA": 60.440452755905504,
+      "AB": 147.56889763779526,
+      "BC": 249.21874999999997,
       "eastOfC": 335.9547244094488
     },
     "right_offset_ft": 5.0236220472440944,
@@ -122,7 +122,7 @@
       {
         "lane_name": "NW>Ng0",
         "x0": 37.677165354330704,
-        "x1": 116.17125984251967,
+        "x1": 60.440452755905504,
         "y0": 207.06417322834642,
         "y1": 213.66417322834644
       },
@@ -136,48 +136,48 @@
       {
         "lane_name": "Ng0>NW",
         "x0": 37.677165354330704,
-        "x1": 116.17125984251967,
+        "x1": 60.440452755905504,
         "y0": 219.62322834645667,
         "y1": 226.2232283464567
       },
       {
         "lane_name": "Ng0>Ng1",
-        "x0": 116.17125984251967,
-        "x1": 189.1707677165354,
+        "x0": 60.440452755905504,
+        "x1": 147.56889763779526,
         "y0": 207.06417322834642,
         "y1": 213.66417322834644
       },
       {
         "lane_name": "Ng1>Ng0",
-        "x0": 116.17125984251967,
-        "x1": 189.1707677165354,
+        "x0": 60.440452755905504,
+        "x1": 147.56889763779526,
         "y0": 219.62322834645667,
         "y1": 226.2232283464567
       },
       {
         "lane_name": "Ng1>Ng2",
-        "x0": 189.1707677165354,
-        "x1": 262.95521653543307,
+        "x0": 147.56889763779526,
+        "x1": 249.21874999999997,
         "y0": 207.06417322834642,
         "y1": 213.66417322834644
       },
       {
         "lane_name": "Ng2>Ng1",
-        "x0": 189.1707677165354,
-        "x1": 262.95521653543307,
+        "x0": 147.56889763779526,
+        "x1": 249.21874999999997,
         "y0": 219.62322834645667,
         "y1": 226.2232283464567
       },
       {
         "lane_name": "Ng2>Ng3",
-        "x0": 262.95521653543307,
+        "x0": 249.21874999999997,
         "x1": 335.9547244094488,
         "y0": 207.06417322834642,
         "y1": 213.66417322834644
       },
       {
         "lane_name": "Ng3>Ng2",
-        "x0": 262.95521653543307,
+        "x0": 249.21874999999997,
         "x1": 335.9547244094488,
         "y0": 219.62322834645667,
         "y1": 226.2232283464567
@@ -262,21 +262,28 @@
       {
         "lane_name": "SW>Sg0",
         "x0": 37.677165354330704,
-        "x1": 116.17125984251967,
+        "x1": 60.440452755905504,
         "y0": 35.162106299212596,
         "y1": 41.76210629921259
       },
       {
+        "lane_name": "S_eg>Ng1",
+        "x0": 144.26889763779525,
+        "x1": 150.86889763779527,
+        "y0": 45.997539370078755,
+        "y1": 215.38779527559052
+      },
+      {
         "lane_name": "S_eg>Sg0",
-        "x0": 116.17125984251967,
+        "x0": 60.440452755905504,
         "x1": 147.56889763779526,
         "y0": 47.72116141732283,
         "y1": 54.32116141732283
       },
       {
-        "lane_name": "S_eg>Sg1",
+        "lane_name": "S_eg>Sg2",
         "x0": 147.56889763779526,
-        "x1": 189.1707677165354,
+        "x1": 249.21874999999997,
         "y0": 35.162106299212596,
         "y1": 41.76210629921259
       },
@@ -289,7 +296,7 @@
       },
       {
         "lane_name": "S_in>Sg2",
-        "x0": 262.95521653543307,
+        "x0": 249.21874999999997,
         "x1": 304.5570866141732,
         "y0": 47.72116141732283,
         "y1": 54.32116141732283
@@ -303,71 +310,50 @@
       },
       {
         "lane_name": "Sg0>Ng0",
-        "x0": 117.89488188976378,
-        "x1": 124.49488188976378,
+        "x0": 57.14045275590551,
+        "x1": 63.7404527559055,
         "y0": 45.997539370078755,
         "y1": 215.38779527559052
       },
       {
         "lane_name": "Sg0>SW",
         "x0": 37.677165354330704,
-        "x1": 116.17125984251967,
+        "x1": 60.440452755905504,
         "y0": 47.72116141732283,
         "y1": 54.32116141732283
       },
       {
         "lane_name": "Sg0>S_eg",
-        "x0": 116.17125984251967,
+        "x0": 60.440452755905504,
         "x1": 147.56889763779526,
         "y0": 35.162106299212596,
         "y1": 41.76210629921259
       },
       {
-        "lane_name": "Sg1>Ng1",
-        "x0": 190.8943897637795,
-        "x1": 197.4943897637795,
+        "lane_name": "Sg2>Ng2",
+        "x0": 245.91874999999996,
+        "x1": 252.51874999999998,
         "y0": 45.997539370078755,
         "y1": 215.38779527559052
       },
       {
-        "lane_name": "Sg1>S_eg",
+        "lane_name": "Sg2>S_eg",
         "x0": 147.56889763779526,
-        "x1": 189.1707677165354,
+        "x1": 249.21874999999997,
         "y0": 47.72116141732283,
         "y1": 54.32116141732283
       },
       {
-        "lane_name": "Sg1>Sg2",
-        "x0": 189.1707677165354,
-        "x1": 262.95521653543307,
-        "y0": 35.162106299212596,
-        "y1": 41.76210629921259
-      },
-      {
-        "lane_name": "Sg2>Ng2",
-        "x0": 264.6788385826771,
-        "x1": 271.2788385826771,
-        "y0": 45.997539370078755,
-        "y1": 215.38779527559052
-      },
-      {
         "lane_name": "Sg2>S_in",
-        "x0": 262.95521653543307,
+        "x0": 249.21874999999997,
         "x1": 304.5570866141732,
         "y0": 35.162106299212596,
         "y1": 41.76210629921259
       },
       {
-        "lane_name": "Sg2>Sg1",
-        "x0": 189.1707677165354,
-        "x1": 262.95521653543307,
-        "y0": 47.72116141732283,
-        "y1": 54.32116141732283
-      },
-      {
         "lane_name": "Sg3>Ng3",
-        "x0": 337.67834645669285,
-        "x1": 344.2783464566929,
+        "x0": 332.65472440944876,
+        "x1": 339.2547244094488,
         "y0": 45.997539370078755,
         "y1": 215.38779527559052
       },
@@ -451,7 +437,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 141.28937007874015,
+      "relative_x": 85.55856299212597,
       "relative_y": 185.24606299212596,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -462,7 +448,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14020891775547,
-      "absolute_lng": -86.77231935793509,
+      "absolute_lng": -86.77250894452736,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 W-01"
     },
@@ -473,7 +459,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 141.28937007874015,
+      "relative_x": 85.55856299212597,
       "relative_y": 163.26771653543307,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -484,7 +470,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14014853768279,
-      "absolute_lng": -86.77231935793509,
+      "absolute_lng": -86.77250894452736,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 W-02"
     },
@@ -495,7 +481,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 141.28937007874015,
+      "relative_x": 85.55856299212597,
       "relative_y": 141.28937007874015,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -506,7 +492,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.1400881576101,
-      "absolute_lng": -86.77231935793509,
+      "absolute_lng": -86.77250894452736,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 W-03"
     },
@@ -517,7 +503,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 141.28937007874015,
+      "relative_x": 85.55856299212597,
       "relative_y": 119.31102362204723,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -528,7 +514,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14002777753742,
-      "absolute_lng": -86.77231935793509,
+      "absolute_lng": -86.77250894452736,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 W-04"
     },
@@ -539,7 +525,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 141.28937007874015,
+      "relative_x": 85.55856299212597,
       "relative_y": 97.33267716535433,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -550,7 +536,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.13996739746474,
-      "absolute_lng": -86.77231935793509,
+      "absolute_lng": -86.77250894452736,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 W-05"
     },
@@ -561,7 +547,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 163.26771653543307,
+      "relative_x": 107.53690944881889,
       "relative_y": 185.24606299212596,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -572,7 +558,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14020891775547,
-      "absolute_lng": -86.77224459139167,
+      "absolute_lng": -86.77243417798394,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 E-06"
     },
@@ -583,7 +569,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 163.26771653543307,
+      "relative_x": 107.53690944881889,
       "relative_y": 163.26771653543307,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -594,7 +580,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14014853768279,
-      "absolute_lng": -86.77224459139167,
+      "absolute_lng": -86.77243417798394,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 E-07"
     },
@@ -605,7 +591,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 163.26771653543307,
+      "relative_x": 107.53690944881889,
       "relative_y": 141.28937007874015,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -616,7 +602,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.1400881576101,
-      "absolute_lng": -86.77224459139167,
+      "absolute_lng": -86.77243417798394,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 E-08"
     },
@@ -627,7 +613,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 163.26771653543307,
+      "relative_x": 107.53690944881889,
       "relative_y": 119.31102362204723,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -638,7 +624,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.14002777753742,
-      "absolute_lng": -86.77224459139167,
+      "absolute_lng": -86.77243417798394,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 E-09"
     },
@@ -649,7 +635,7 @@
       "stall_kind": "charging",
       "zone": "dcfc_zone",
       "staging_role": null,
-      "relative_x": 163.26771653543307,
+      "relative_x": 107.53690944881889,
       "relative_y": 97.33267716535433,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -660,7 +646,7 @@
       "covered": true,
       "run_id": "A",
       "absolute_lat": 36.13996739746474,
-      "absolute_lng": -86.77224459139167,
+      "absolute_lng": -86.77243417798394,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-01 E-10"
     },
@@ -671,7 +657,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 188.5428149606299,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -682,7 +668,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14021797476637,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-01"
     },
@@ -693,7 +679,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 175.35580708661413,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -704,7 +690,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14018174672276,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-02"
     },
@@ -715,7 +701,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 162.1687992125984,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -726,7 +712,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.140145518679155,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-03"
     },
@@ -737,7 +723,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 148.98179133858264,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -748,7 +734,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14010929063554,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-04"
     },
@@ -759,7 +745,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 135.7947834645669,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -770,7 +756,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14007306259193,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-05"
     },
@@ -781,7 +767,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 122.60777559055116,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -792,7 +778,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.140036834548326,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-06"
     },
@@ -803,7 +789,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 109.42076771653541,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -814,7 +800,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.140000606504714,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-07"
     },
@@ -825,7 +811,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 215.07381889763778,
+      "relative_x": 187.60088582677164,
       "relative_y": 96.23375984251965,
       "heading_degrees": 60,
       "stall_width_ft": 10,
@@ -836,7 +822,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.1399643784611,
-      "absolute_lng": -86.77206835596786,
+      "absolute_lng": -86.77216181414715,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 W-08"
     },
@@ -847,7 +833,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 181.94931102362202,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -858,7 +844,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.140199860744566,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-09"
     },
@@ -869,7 +855,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 168.76230314960625,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -880,7 +866,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14016363270096,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-10"
     },
@@ -891,7 +877,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 155.57529527559052,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -902,7 +888,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14012740465735,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-11"
     },
@@ -913,7 +899,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 142.3882874015748,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -924,7 +910,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14009117661374,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-12"
     },
@@ -935,7 +921,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 129.20127952755902,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -946,7 +932,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14005494857013,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-13"
     },
@@ -957,7 +943,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 116.01427165354326,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -968,7 +954,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.14001872052652,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-14"
     },
@@ -979,7 +965,7 @@
       "stall_kind": "charging",
       "zone": "l2_zone",
       "staging_role": null,
-      "relative_x": 237.0521653543307,
+      "relative_x": 209.57923228346456,
       "relative_y": 102.82726377952756,
       "heading_degrees": 300,
       "stall_width_ft": 10,
@@ -990,7 +976,7 @@
       "covered": true,
       "run_id": "B",
       "absolute_lat": 36.13998249248291,
-      "absolute_lng": -86.77199358942444,
+      "absolute_lng": -86.77208704760372,
       "corner_trim_ft": 0,
       "display_name": "CANOPY-02 E-15"
     },
@@ -3953,7 +3939,7 @@
       "structure_code": "CANOPY-01",
       "structure_kind": "solar_canopy",
       "title": "Solar Canopy A (DCFC)",
-      "origin_x_ft": 128.7303149606299,
+      "origin_x_ft": 72.99950787401575,
       "origin_y_ft": 65.93503937007874,
       "width_ft": 47.096456692913385,
       "length_ft": 131.87007874015748,
@@ -3969,13 +3955,13 @@
         }
       },
       "absolute_lat": 36.1400622804361,
-      "absolute_lng": -86.77228197466339
+      "absolute_lng": -86.77247156125564
     },
     {
       "structure_code": "CANOPY-02",
       "structure_kind": "solar_canopy",
       "title": "Solar Canopy B (L2)",
-      "origin_x_ft": 202.51476377952756,
+      "origin_x_ft": 175.0418307086614,
       "origin_y_ft": 65.93503937007874,
       "width_ft": 47.096456692913385,
       "length_ft": 131.87007874015748,
@@ -3991,7 +3977,7 @@
         }
       },
       "absolute_lat": 36.1400622804361,
-      "absolute_lng": -86.77203097269614
+      "absolute_lng": -86.77212443087544
     },
     {
       "structure_code": "CANOPY-03",
@@ -4199,10 +4185,10 @@
       "structure_code": "LIGHT-01",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 1",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 229.2027559055118,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 232.8134842519685,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4210,17 +4196,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.1403317383404,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.14034261648784,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-02",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 2",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 135.00984251968504,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 150.39468503937007,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4228,17 +4214,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14007296660033,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.14011619121528,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-03",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 3",
-      "origin_x_ft": 50.23622047244094,
-      "origin_y_ft": 69.0748031496063,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 52.27706692913385,
+      "origin_y_ft": 81.31988188976375,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4246,17 +4232,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139891826382275,
-      "absolute_lng": -86.77262655367296
+      "absolute_lat": 36.13992642527256,
+      "absolute_lng": -86.77261842410881
     },
     {
       "structure_code": "LIGHT-04",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 4",
-      "origin_x_ft": 357.1481299212598,
-      "origin_y_ft": 195.13631889763778,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 356.0492125984252,
+      "origin_y_ft": 194.0374015748031,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4264,17 +4250,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14023814922774,
-      "absolute_lng": -86.77158249229863
+      "absolute_lat": 36.14023608878818,
+      "absolute_lng": -86.77158504366926
     },
     {
       "structure_code": "LIGHT-05",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 5",
-      "origin_x_ft": 399.53494094488184,
-      "origin_y_ft": 195.13631889763778,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 398.43602362204723,
+      "origin_y_ft": 194.0374015748031,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4282,17 +4268,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14023814922774,
-      "absolute_lng": -86.77143829967916
+      "absolute_lat": 36.14023608878818,
+      "absolute_lng": -86.77144085104979
     },
     {
       "structure_code": "LIGHT-06",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 6",
-      "origin_x_ft": 399.53494094488184,
-      "origin_y_ft": 64.36515748031495,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 398.43602362204723,
+      "origin_y_ft": 63.26624015748028,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4300,17 +4286,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.13987888779528,
-      "absolute_lng": -86.77143829967916
+      "absolute_lat": 36.139876827355714,
+      "absolute_lng": -86.77144085104979
     },
     {
       "structure_code": "LIGHT-07",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 7",
-      "origin_x_ft": 152.2785433070866,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 95.44881889763778,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4318,17 +4304,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77227942329276
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77247156125564
     },
     {
       "structure_code": "LIGHT-08",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 8",
-      "origin_x_ft": 226.06299212598424,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 197.49114173228347,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4336,17 +4322,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77202842132552
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77212443087544
     },
     {
       "structure_code": "LIGHT-09",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 9",
-      "origin_x_ft": 299.84744094488184,
-      "origin_y_ft": 63.8941929133858,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 298.74852362204723,
+      "origin_y_ft": 59.34153543307084,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4354,17 +4340,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.139877593936575,
-      "absolute_lng": -86.77177741935829
+      "absolute_lat": 36.139866045199874,
+      "absolute_lng": -86.77177997072891
     },
     {
       "structure_code": "LIGHT-10",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 10",
-      "origin_x_ft": 72.21456692913385,
-      "origin_y_ft": 309.26673228346453,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 71.1156496062992,
+      "origin_y_ft": 308.1678149606299,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4372,17 +4358,17 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.140551694319456,
-      "absolute_lng": -86.77255178712953
+      "absolute_lat": 36.1405496338799,
+      "absolute_lng": -86.77255433850016
     },
     {
       "structure_code": "LIGHT-11",
       "structure_kind": "lighting_pole",
       "title": "Site Light Pole 11",
-      "origin_x_ft": 332.81496062992125,
-      "origin_y_ft": 277.869094488189,
-      "width_ft": 1.5,
-      "length_ft": 1.5,
+      "origin_x_ft": 331.7160433070866,
+      "origin_y_ft": 276.7701771653543,
+      "width_ft": 2.197834645669291,
+      "length_ft": 2.197834645669291,
       "height_ft": 28.25787401574803,
       "rotation_deg": 0,
       "status": "active",
@@ -4390,8 +4376,8 @@
         "fixture": "led_area",
         "mount": "pole"
       },
-      "absolute_lat": 36.14046543707277,
-      "absolute_lng": -86.77166526954315
+      "absolute_lat": 36.14046337663321,
+      "absolute_lng": -86.77166782091378
     },
     {
       "structure_code": "OFFICE-01",

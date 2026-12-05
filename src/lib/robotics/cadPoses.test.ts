@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cadPoses } from './cadPoses';
+import { CAD_KEYS } from './catalog';
 
 const FILE = resolve(__dirname, '../../../cad/spec/poses.json');
 
@@ -18,7 +19,7 @@ describe('cad/spec/poses.json', () => {
 
   it('covers every robot with its presets and both ends of every cycle step', () => {
     const p = cadPoses().robots;
-    for (const k of ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as const) {
+    for (const k of CAD_KEYS) {
       expect(p[k].some((x) => x.id.startsWith('pose:'))).toBe(true);
       expect(p[k].filter((x) => x.id.startsWith('cycle:')).length % 2).toBe(0);
     }

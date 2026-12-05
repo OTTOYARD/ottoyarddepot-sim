@@ -7,7 +7,8 @@ import { create } from 'zustand';
 export const CAMERA_PRESETS = {
   'Bird Eye': { position: [0, 210, -60] as [number, number, number], target: [0, 0, -4] as [number, number, number] },
   'Entrance': { position: [50, 6, -135] as [number, number, number], target: [50, 3, -70] as [number, number, number] },
-  'Canopy': { position: [75, 7, -50] as [number, number, number], target: [47, 5, 30] as [number, number, number] },
+  // canopy A from the south end of its west lane, looking north up the hall. Moved 35.5u with the hall (2026-12-03).
+  'Canopy': { position: [110.5, 7, -50] as [number, number, number], target: [82.5, 5, 30] as [number, number, number] },
   'Operator': { position: [170, 90, -120] as [number, number, number], target: [0, 0, 20] as [number, number, number] },
   'Service': { position: [10, 9, 30] as [number, number, number], target: [25, 6, 75] as [number, number, number] },
   'Hero': { position: [-95, 14, -75] as [number, number, number], target: [-47, 6, 25] as [number, number, number] },
@@ -18,7 +19,8 @@ export const CAMERA_PRESETS = {
   // The robots, close (Chase, 2026-10-20: "I still do not visually see ... robotic DCFC's and robovacs over
   // them"): under canopy A from its west lane, the fast chargers' arms on the cars and the cleaning arms above
   // them; and inside wash bay 2, its rollover machine over the car. Both framed on the live run 96371023.
-  'Robots': { position: [70, 5.5, 2] as [number, number, number], target: [52, 2.5, -6] as [number, number, number] },
+  // Canopy A and its west lane moved 35.5u west on 2026-12-03 (sitePlan.CANOPIES), so this camera moved with them.
+  'Robots': { position: [105.5, 5.5, 2] as [number, number, number], target: [87.5, 2.5, -6] as [number, number, number] },
   'Wash': { position: [-43, 8.4, 57.2] as [number, number, number], target: [-36, 2.4, 70] as [number, number, number] },
 };
 

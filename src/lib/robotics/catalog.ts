@@ -6,6 +6,10 @@
  *
  * Viewer copy is ASD-STE100 (AGENTS.md). No product names (publicNames.test.ts).
  */
+import {
+  CYCLE_MODEL as CELL_MODEL, TIRE_VEHICLES as CELL_VEHICLES, cellAngles, cellCheckState, cellCycle, cellGripState, cellHome, cellWallState,
+} from '@/lib/ottoTire/tireCellProgram';
+import { WALL as CELL_WALL } from '@/lib/ottoTire/tireCellSpec';
 import { ARM_REACH, BASE_JOINT_NAMES, HEAD_JOINT_NAMES, headIK, solveMate } from '@/lib/ottoChargeArm/mateSolver';
 import { FLEET_SPECS } from '@/lib/fleetModels';
 import { mateTarget } from '@/lib/fleetModels/ports';
@@ -20,12 +24,19 @@ import { DOCK_DY_M } from '@/lib/ottoWash/detailArm';
 import {
   CABIN_HOLD_NOMINAL_S, PASS_NOMINAL_S, WASH_GANTRY as WG, WASH_PHASE_S, washChain, isPass, type WashPhase,
 } from '@/lib/ottoWash/washSpec';
-import { CYCLE_MODEL, TIRE_VEHICLES, gripState, homeState, needsSocketSwap, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
+import { needsSocketSwap } from '@/lib/ottoTire/tireProgram';
 
 // ── files ──────────────────────────────────────────────────────────────────
 
-export type RobotKey = 'charge_arm' | 'clean_arm' | 'wash_gantry' | 'tire_bay';
-export const ROBOT_KEYS: readonly RobotKey[] = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'];
+export type RobotKey = 'charge_arm' | 'clean_arm' | 'wash_gantry' | 'tire_cell';
+/** The machines the yard draws and the twin plays. */
+export const ROBOT_KEYS: readonly RobotKey[] = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_cell'];
+/**
+ * Every machine the CAD builds and the Robotics tab shows: the yard's 4. The service bays' machine is OTTO-TIRE v2
+ * (`tire_cell`, 2 robot arms and a wheel wall; docs/OTTO-TIRE-V2-DESIGN.md) since 2026-12-04; v1, the portal machine
+ * (`tire_bay`), is retired, and a cockpit link that names it opens v2 (cockpitLinks.ts).
+ */
+export const CAD_KEYS: readonly RobotKey[] = ROBOT_KEYS;
 
 export interface ManifestRobot {
   key: RobotKey;
@@ -174,14 +185,15 @@ export const ROBOT_INFO: Record<RobotKey, { name: string; short: string; summary
       'No brush touches the car. The doors stay shut.',
     ],
   },
-  tire_bay: {
+  tire_cell: {
     name: 'OTTO-TIRE',
     short: 'Wheel service bay',
     summary: [
-      'A wheel change line in each service bay. The lift rises out of the floor and lifts the car 0.5 m.',
-      'A portal on 2 floor rails carries 2 wheel robots, one each side of the car.',
-      'Each head takes off the 5 nuts and keeps each one in its socket. It sets the old wheel in a rack and puts on a new one.',
-      'It tightens each nut to the car\'s torque. Its cameras check each step.',
+      'A wheel service cell in each service bay. The lift rises out of the floor and lifts the car 0.5 m.',
+      'A robot arm on a floor track stands each side of the car. Each carries the wheel head.',
+      'Each head takes off the 5 nuts and keeps each one in its socket. It tightens each nut to the car\'s torque.',
+      'A wheel that comes off goes into the wall. A new wheel comes out of the wall.',
+      'In a rotation each wheel moves between the front and the rear on its own side.',
     ],
   },
 };
@@ -196,8 +208,8 @@ export const FUNCTIONS: readonly RoboticFunction[] = [
   { id: 'wash', label: 'Wash bay', robot: 'wash_gantry', subs: ['ARCH', 'DRYER', 'POLISH'] },
   { id: 'wash_wipe', label: 'Wash bay sensor polish', robot: 'wash_gantry', subs: ['POLISH', 'WRIST', 'TRACK', 'DOCK'] },
   { id: 'wash_overhead', label: 'Wash bay overhead', robot: 'wash_gantry', subs: ['DRYER', 'ARCH'] },
-  { id: 'tire', label: 'Wheel change', robot: 'tire_bay', subs: ['NUTS', 'GRIP', 'HEAD'] },
-  { id: 'tire_lift', label: 'Service bay lift', robot: 'tire_bay', subs: ['LIFT', 'ARMS', 'PADS'] },
+  { id: 'tire', label: 'Wheel change', robot: 'tire_cell', subs: ['NUTS', 'GRIP', 'HEAD'] },
+  { id: 'tire_lift', label: 'Service bay lift', robot: 'tire_cell', subs: ['LIFT', 'ARMS', 'PADS'] },
 ];
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -337,39 +349,45 @@ function washPoses(): PosePreset[] {
   ];
 }
 
-/** The service bay's machine, from its own program (ottoTire/tireProgram): the steps' end states, and each fleet model's
- *  grip on its front and rear wheels. */
-function tirePoses(): PosePreset[] {
-  const cyc = tireCycle(TIRE_VEHICLES.find((v) => v.key === CYCLE_MODEL)!);
+/** The service bay's machine (OTTO-TIRE v2), from its own program (ottoTire/tireCellProgram): the steps' end states, each
+ *  fleet model's grip on its front and rear wheels, and the head at every cell of the wall. */
+function cellPoses(): PosePreset[] {
+  const v0 = CELL_VEHICLES.find((v) => v.key === CELL_MODEL)!;
+  const cyc = cellCycle(v0);
   const end = (id: string) => cyc.steps.find((s) => s.id === id)!.end;
   const out: PosePreset[] = [
-    { id: 'home', label: 'Home', angles: tireAngles(homeState()) },
-    { id: 'arms_out', label: 'Lift arms under the car', angles: tireAngles(end('arms_out')) },
-    { id: 'lift_up', label: 'Car lifted 0.5 m', angles: tireAngles(end('lift_up')) },
-    { id: 'cover_off', label: 'Cover off', angles: tireAngles(end('f_cover_off')) },
-    { id: 'cover_nest', label: 'Cover in its nest', angles: tireAngles(end('f_cover_nest')) },
-    { id: 'nuts_on', label: 'Sockets on the nuts', angles: tireAngles(end('f_nuts_on')) },
-    { id: 'wheel_off', label: 'Wheel off', angles: tireAngles(end('f_pull')) },
-    { id: 'rack_old', label: 'Old wheel in its rack', angles: tireAngles(end('f_rack_down')) },
-    { id: 'rack_new', label: 'New wheel out of its rack', angles: tireAngles(end('f_new_up')) },
+    { id: 'home', label: 'Home', angles: cellAngles(cellHome()) },
+    { id: 'lift_up', label: 'Car lifted 0.5 m', angles: cellAngles(end('lift_up')) },
+    { id: 'cover_off', label: 'Cover off', angles: cellAngles(end('f_cover_off')) },
+    { id: 'cover_nest', label: 'Cover in its nest', angles: cellAngles(end('f_cover_nest')) },
+    { id: 'nuts_on', label: 'Sockets on the nuts', angles: cellAngles(end('f_nuts_on')) },
+    { id: 'wheel_off', label: 'Wheel off', angles: cellAngles(end('f_pull')) },
+    { id: 'cell_old', label: 'Old wheel in its cell', angles: cellAngles(end('f_cell_down')) },
+    { id: 'cell_new', label: 'New wheel out of its cell', angles: cellAngles(end('f_new_take_up')) },
+    { id: 'check_ring', label: 'At the torque check ring', angles: cellAngles(cellCheckState()) },
   ];
-  for (const v of TIRE_VEHICLES) {
-    out.push({ id: `grip_${v.key}_front`, label: `Front wheel held: ${v.name}`, angles: tireAngles(gripState(v, 'front')) });
-    out.push({ id: `grip_${v.key}_rear`, label: `Rear wheel held: ${v.name}`, angles: tireAngles(gripState(v, 'rear')) });
+  for (const v of CELL_VEHICLES) {
+    out.push({ id: `grip_${v.key}_front`, label: `Front wheel held: ${v.name}`, angles: cellAngles(cellGripState(v, 'front')) });
+    out.push({ id: `grip_${v.key}_rear`, label: `Rear wheel held: ${v.name}`, angles: cellAngles(cellGripState(v, 'rear')) });
     if (needsSocketSwap(v.facts)) {
-      const c = tireCycle(v);
+      const c = cellCycle(v);
       // not 'sock_out_take': the CAD's head always carries its 21 mm set, and there it would stand in the 17 mm sockets
       for (const id of ['sock_out_put_line', 'sock_out_put', 'sock_out_put_back', 'sock_out_take_line', 'sock_out_take_back']) {
         out.push({ id: `${id}_${v.key}`, label: `Socket change (${id.replace(/_/g, ' ')}): ${v.name}`,
-          angles: tireAngles(c.steps.find((s) => s.id === id)!.end) });
+          angles: cellAngles(c.steps.find((s) => s.id === id)!.end) });
       }
     }
+  }
+  for (const tier of [0, 1] as const) for (let c = 0; c < CELL_WALL.cols; c++) {
+    out.push({ id: `wall_${tier}_${c}`, label: `At the wall: ${tier === 0 ? 'floor' : 'upper'} tier, column ${c + 1}`,
+      angles: cellAngles(cellWallState(v0, tier, c)) });
   }
   return out;
 }
 
 export function posePresets(robot: RobotKey): PosePreset[] {
-  return robot === 'charge_arm' ? chargePoses() : robot === 'clean_arm' ? cleanPoses() : robot === 'tire_bay' ? tirePoses() : washPoses();
+  if (robot === 'tire_cell') return cellPoses();
+  return robot === 'charge_arm' ? chargePoses() : robot === 'clean_arm' ? cleanPoses() : washPoses();
 }
 
 // ── how each machine runs: its steps, read from the twin's phase tables ───
@@ -398,8 +416,8 @@ const WASH_LABEL: Partial<Record<WashPhase, string>> = {
 };
 
 export function cycleSteps(robot: RobotKey): CycleStep[] {
-  if (robot === 'tire_bay') {
-    return tireCycle(TIRE_VEHICLES.find((v) => v.key === CYCLE_MODEL)!).steps.map((s) => ({ id: s.id, label: s.label, seconds: s.seconds }));
+  if (robot === 'tire_cell') {
+    return cellCycle(CELL_VEHICLES.find((v) => v.key === CELL_MODEL)!).steps.map((s) => ({ id: s.id, label: s.label, seconds: s.seconds }));
   }
   if (robot === 'charge_arm') {
     return NOMINAL_SEQUENCE.filter((p) => p !== 'stowed' && p !== 'clear').map((p) => ({
@@ -470,11 +488,11 @@ export function chargeModelAngles(phase: ArmPhaseId, u: number, port: { x: numbe
 }
 
 export function cycleScript(robot: RobotKey): CycleScript {
-  if (robot === 'tire_bay') {
-    const cyc = tireCycle(TIRE_VEHICLES.find((v) => v.key === CYCLE_MODEL)!);
+  if (robot === 'tire_cell') {
+    const cyc = cellCycle(CELL_VEHICLES.find((v) => v.key === CELL_MODEL)!);
     const index = new Map(cyc.steps.map((s, i) => [s.id, i]));
     const steps = cyc.steps.map((s) => ({ id: s.id, label: s.label, seconds: s.seconds }));
-    return script(steps, (id, u) => tireAngles(cyc.stateAt(index.get(id)!, u)));
+    return script(steps, (id, u) => cellAngles(cyc.stateAt(index.get(id)!, u)));
   }
   if (robot === 'charge_arm') {
     const target = { port: { x: SAMPLE_PORT.along, y: SAMPLE_PORT.height - MOUNT_HEIGHT_M, z: FLANK_STANDOFF_M }, normal: { x: 0, y: 0, z: -1 } };
@@ -509,6 +527,13 @@ export const JOINT_LABEL: Record<string, string> = {
   WAND_R_DROP1: 'Right wand stage 2', WAND_R_DROP2: 'Right wand stage 3', WAND_R_DROP3: 'Right wand stage 4',
   WAND_R_REACH1: 'Right wand reach tube 1', WAND_R_REACH2: 'Right wand reach tube 2',
   TB_PORTAL: 'Portal travel', TB_RAM_F: 'Front ram', TB_RAM_R: 'Rear ram',
+  ...Object.fromEntries((['W', 'E'] as const).flatMap((s) => {
+    const side = s === 'W' ? 'West' : 'East';
+    return [
+      [`TB_TRACK_${s}`, `${side} arm track`], [`TB_FING_${s}`, `${side} top finger`],
+      ...[1, 2, 3, 4, 5, 6].map((k) => [`TB_J${k}_${s}`, `${side} arm J${k}`]),
+    ];
+  })),
   ...Object.fromEntries((['W', 'E'] as const).flatMap((s) => {
     const side = s === 'W' ? 'West' : 'East';
     return [
