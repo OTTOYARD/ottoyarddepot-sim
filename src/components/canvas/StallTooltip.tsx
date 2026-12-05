@@ -1,7 +1,7 @@
 import { useDepotStore, type StallState } from '@/store/depotStore';
 import { useTwinStore } from '@/store/twinStore';
 import { Badge } from '@/components/ui/badge';
-import { downText, NO_CARS_SENT, stallBadge } from '@/lib/chargerFaults';
+import { CAR_INSIDE_WAITS, downText, NO_CARS_SENT, stallBadge } from '@/lib/chargerFaults';
 
 const TYPE_LABELS: Record<string, string> = {
   dcfc: 'DCFC',
@@ -32,6 +32,7 @@ export const StallDownNote = ({ stall }: { stall: Pick<StallState, 'down'> }) =>
     <div className="mt-1 text-[10px] leading-snug" data-testid="stall-down-note">
       <div className="font-semibold text-red-300">{downText(stall.down, simClock)}</div>
       <div className="text-white/80">{NO_CARS_SENT}</div>
+      {stall.down.kind === 'door' && <div className="text-white/80">{CAR_INSIDE_WAITS}</div>}
     </div>
   );
 };
@@ -57,7 +58,7 @@ export const StallTooltip = ({ svgRef }: Props) => {
   const rect = svg.getBoundingClientRect();
 
   const TOOLTIP_W = 160;
-  const TOOLTIP_H = stall.down ? 100 : 65;
+  const TOOLTIP_H = stall.down ? (stall.down.kind === 'door' ? 114 : 100) : 65;
   const PADDING = 8;
 
   let left = screenPt.x - rect.left;

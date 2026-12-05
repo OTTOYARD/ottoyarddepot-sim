@@ -584,6 +584,10 @@ def build_cabinet(m, site, cab: dict, pad_top: float, deck: float, entries: dict
     planned['CHG-LSB'] = (lsb, 'the safety controller (CHG-CSF)')
     planned['CHG-SNW'] = ([(NET_IN[0], DU_R[2] + 10.0, NET_IN[1]), (X_DU, row_mid[3], ZD), (ns_x, row_mid[3], ZD), (ns_x, ns_top, ZD)],
                           'the network switch (CHG-CNS)')
+    # the canopy safety controller's link (src/lib/siteGuard.ts, 2026-12-04): in beside the fibre through the small site
+    # shaft, up the right wiring duct and along the fourth row's duct to the safety controller
+    planned['CHG-SLK'] = ([(NET_IN[0], DU_R[2] + 10.0, NET_IN[1]), (X_DU, row_mid[3], ZD), (sf_x + 24.0, row_mid[3], ZD),
+                           (sf_x + 24.0, sf_top, ZD)], 'the safety controller (CHG-CSF)')
     return {'top': top, 'planned': planned, 'site': site_lines, 'Y_GP': pad_top + Y_GP,
             'shafts': [(-510.0, -130.0, cz - 362.0, cz - 300.0), (305.0, 355.0, cz - 350.0, cz - 315.0)],
             'devices': devs}

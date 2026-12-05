@@ -43,7 +43,8 @@ import { MODEL_TOWARD } from '@/lib/robotics/liveFollow';
 import { postFeeders } from '@/lib/siteFeeders';
 import { PEAK_FREE_AIR_M3_MIN, airMains } from '@/lib/siteAir';
 import { armRuns, canopyBoards, vacuumMains } from '@/lib/siteCanopy';
-import { archFeed } from '@/lib/siteArch';
+import { archFeed, exitArchFeed } from '@/lib/siteArch';
+import { canopyGuardPlant } from '@/lib/siteGuard';
 import { serviceBayFeeds } from '@/lib/siteService';
 import {
   CLEAN_ARM, CLEAN_PHASE_S, MAST_FOOT_MAX, MAST_FOOT_MIN, PIVOT_Y_MAX, PIVOT_Y_MIN, WAND_RETRACTED,
@@ -268,7 +269,34 @@ export function cadSpec() {
           roadConduits: f.roadConduits.map((c) => ({ to: c.to, m: Math.round(c.m * 100) / 100 })),
         };
       })(),
+      // The exit inspection arch's supply, network and road conduits (siteArch.exitArchFeed, 2026-12-04): the same machine
+      // over the outbound lane inside the west gate.
+      exitArch: (() => {
+        const f = exitArchFeed();
+        return {
+          board: f.board, loadKva: Math.round(f.loadKva * 100) / 100, feedM: Math.round(f.feedM * 10) / 10, conductor: f.conductor,
+          designAmps: Math.round(f.designAmps * 10) / 10, dropPct: Math.round(f.dropPct * 100) / 100,
+          networkM: Math.round(f.networkM * 10) / 10,
+          roadConduits: f.roadConduits.map((c) => ({ to: c.to, m: Math.round(c.m * 100) / 100 })),
+        };
+      })(),
       vacuumMains: vacuumMains().map((v) => ({ canopy: v.canopy, routeM: Math.round(v.routeM * 10) / 10 })),
+      // Each fast-charger canopy's safety controller, in its board, and its cables (siteGuard.ts, 2026-12-04): a safety
+      // link to each charger cabinet (the charge arm's CHG-SLK), a stop cable to each clean arm (the clean arm's CLN-SST)
+      // and a cable to each row-end scanner, for the 2 robots' cable schedules.
+      canopySafety: (() => {
+        const g = canopyGuardPlant();
+        const r1 = (v: number) => Math.round(v * 10) / 10;
+        return {
+          controllers: g.controllers.map((c) => ({ canopy: c.canopy, links: c.links, armStops: c.armStops, rowEnds: c.rowEnds })),
+          links: g.links.map((l) => ({ stall: l.stall, canopy: l.canopy, cableM: r1(l.cableM) })),
+          armStops: g.armStops.map((a) => ({ stall: a.stall, canopy: a.canopy, cableM: r1(a.cableM) })),
+          rowEnds: g.rowEnds.map((x) => ({ scanner: x.scannerId, canopy: x.canopy, cableM: r1(x.cableM) })),
+          crossings: g.paths.filter((p) => p.crossesCabinets).map((p) => ({
+            scanner: p.scannerId, from: p.wiredAt, to: p.stall, siteM: r1(p.siteM),
+          })),
+        };
+      })(),
       // Each service bay's OTTO-TIRE feed from TX-AUX and its fibre from the office (siteService.ts, 2026-11-17), for the
       // tire bay's cable schedule: its site runs and its cabinet's short-circuit rating.
       serviceBays: serviceBayFeeds().map((f) => ({

@@ -41,21 +41,30 @@ ENC_H, ENC_W, ENC_D = 600.0, 400.0, 200.0   # ASSUMPTION: the supply enclosure, 
                                 # contents (controller, power supplies, J1 drive, safety relay) are not laid out here.
 ENC_Y0 = 4250.0                 # its underside above grade: 350 mm over the J1 gearmotor's top, so the motor cable
                                 # drops straight, and far above every car, door and moving link (all under 3.65 m)
-# Conduit: one cable in each, so the fill limit is 53 % of the bore (NEC chapter 9, table 1: 53 % one conductor, 31 %
-# two, 40 % over two; read 2026-11-14, https://www.ecmweb.com/national-electrical-code/code-basics/article/20892946/fill-er-up).
+# Conduit fill: 53 % of the bore for one cable, 31 % for two, 40 % for more (NEC chapter 9, table 1: 53 % one conductor,
+# 31 % two, 40 % over two; read 2026-11-14, https://www.ecmweb.com/national-electrical-code/code-basics/article/20892946/fill-er-up).
+# The supply conduit holds one cable. The network conduit holds 2 since 2026-12-04: the network cable and the canopy
+# safety controller's stop cable (CLN-SST), both 24 V class circuits (src/lib/siteGuard.ts).
 # ASSUMPTION (from memory of NEC chapter 9, table 4, rigid conduit; not re-read): trade size 1/2 has a 15.3 mm bore and
 # a 21.3 mm OD; 3/4 has a 20.4 mm bore and a 26.7 mm OD.
 CONDUIT = {'1/2': (21.3, 15.3), '3/4': (26.7, 20.4)}      # trade size: (OD, bore), mm
 SUPPLY_CABLE_OD = 10.5          # ASSUMPTION: a 4 x 2.5 mm2 supply cable (the arm's motors total about 2.4 kW)
 NET_CABLE_OD = 8.0              # ASSUMPTION: an industrial Cat 6A cable
+STOP_CABLE_OD = 8.0             # ASSUMPTION: a 4 x 0.75 mm2 shielded PUR control cable (CLN-SST)
 
 
-def _conduit_for(cable_od: float) -> str:
-    """The smallest trade size whose bore one cable fills to 53 % or less."""
+def _fill_limit(n: int) -> float:
+    """NEC chapter 9, table 1: the share of a conduit's bore n cables may fill."""
+    return 0.53 if n == 1 else 0.31 if n == 2 else 0.40
+
+
+def _conduit_for(*cable_ods: float) -> str:
+    """The smallest trade size whose bore these cables fill to their limit or less."""
+    area = sum(d ** 2 for d in cable_ods)
     for size, (_, bore) in CONDUIT.items():
-        if cable_od ** 2 <= 0.53 * bore ** 2:
+        if area <= _fill_limit(len(cable_ods)) * bore ** 2:
             return size
-    raise ValueError(f'no conduit for a {cable_od} mm cable')
+    raise ValueError(f'no conduit for cables of {cable_ods} mm')
 
 
 def _stadium(L: float, w: float, h: float, r0: float, r1: float) -> cq.Workplane:
@@ -515,15 +524,18 @@ def build(spec: dict) -> Model:
                                  'Carries the arms\' supply and network cables along the canopy from its board, at grade under its south end. '
                                  'Shown for context.', {},
                                  'buy', reference=True)), Th, (0, 420, 0), 'POWER')
-    for (ex, ez, what), cod in zip(ent, (SUPPLY_CABLE_OD, NET_CABLE_OD)):
-        size = _conduit_for(cod)
+    for (ex, ez, what), cods in zip(ent, ((SUPPLY_CABLE_OD,), (NET_CABLE_OD, STOP_CABLE_OD))):
+        size = _conduit_for(*cods)
         c_od, c_id = CONDUIT[size]
+        fill = 100 * sum(d ** 2 for d in cods) / c_id ** 2
         y_c0 = ENC_Y0 + ENC_H + 15
         cd = cq.Workplane('XZ', origin=(0, y_tray, 0)).circle(c_od / 2).circle(c_id / 2).extrude(y_tray - y_c0)
         m.place(base, m.part(PartDef(f'CLN-ECD{what[0].upper()}', f'Conduit, trade size {size}, {what} drop', cd.val(), 'steel_s355',
                                      'electrical', 'rigid conduit', f'{size} x {y_tray - y_c0:.0f}', '', None,
-                                     f'Brings the {what} cable from the canopy cable tray down to the supply enclosure.',
-                                     {'cable': f'{cod:g} mm', 'fill': f'{100 * cod ** 2 / c_id ** 2:.0f} % of the bore (limit 53 %)'},
+                                     f'Brings the {what} cable' + (' and the safety stop cable' if len(cods) > 1 else '')
+                                     + ' from the canopy cable tray down to the supply enclosure.',
+                                     {'cable': ' + '.join(f'{d:g} mm' for d in cods),
+                                      'fill': f'{fill:.0f} % of the bore (limit {100 * _fill_limit(len(cods)):.0f} %)'},
                                      'make')), loc(mx + ex, 0, ez), (320, 120, 0), 'POWER')
     y_gm = col_bot + 20 + 230                      # the J1 gearmotor's top
     mcab = cq.Workplane('XZ', origin=(0, ENC_Y0 - 20, 0)).circle(6).extrude(ENC_Y0 - 20 - y_gm)
@@ -1422,6 +1434,32 @@ def _cable_schedule(m: Model, g: dict) -> None:
             L.notes.append(note)
         else:
             L.open.append('Its run from the canopy\'s board is not measured: cad/spec/robots.json has no site.cleanArmRuns (run cadSpec).')
+    # the canopy safety controller's stop (src/lib/siteGuard.ts, 2026-12-04): a person beside this arm's car, on either
+    # side, stops it through the controller in the canopy's board, whichever cabinet or post the scanner is wired to
+    guard = g['site'].get('canopySafety') or {}
+    stops = [x['cableM'] for x in guard.get('armStops', [])]
+    crossings = guard.get('crossings', [])
+    L = m.cable('CLN-SST', 'Safety stop cable 4 x 0.75 mm2, shielded, canopy safety controller to the safety relay', 'safety',
+                STOP_CABLE_OD,
+                'ASSUMPTION: a cable of its kind (4 x 0.75 mm2, shielded, PUR): 2 safe output channels and their returns',
+                'the canopy\'s safety controller, its safe outputs for this arm, in the canopy\'s board (at grade under the canopy\'s '
+                'south end)', 'the supply enclosure (CLN-ENC): its safety relay', 'POWER', bend_fixed=4 * STOP_CABLE_OD,
+                tail_b=TAIL_ENC, tails=enc_tail)
+    L.run('site', 'CLN-CTY', 'from the board, up the canopy\'s last spine column and along its cable tray to this arm, beside its '
+          'network cable: the site\'s length, not in this schedule', 0.0)
+    L.run('conduit', 'CLN-ECDN', 'down the network cable\'s rigid conduit from the tray to the enclosure\'s top (both are 24 V class '
+          'circuits; the conduit is sized for the 2)', g['ecd_mm'])
+    if stops:
+        L.notes.append(f'Its run from the canopy\'s board: {min(stops):.1f} to {max(stops):.1f} m by arm, '
+                       f'{sum(stops) / len(stops):.1f} m on average over the {len(stops)} arms, with the board\'s tail, the site\'s and '
+                       'not in this schedule (measured on the site plan: src/lib/siteGuard.ts; each arm in cad/spec/robots.json, '
+                       'site.canopySafety.armStops).')
+        L.notes.append('Every guard field of this arm\'s car stops it through this cable: the riser scanner and the cabinet-back or '
+                       f'row-end scanner of its own stall. {len(crossings)} of the canopies\' fields reach it from the cabinet of the '
+                       'stall before it (site.canopySafety.crossings). A relay takes wired channels, not a safety profile over '
+                       'Ethernet, so this is not the network cable.')
+    else:
+        L.open.append('Its run from the canopy\'s board is not measured: cad/spec/robots.json has no site.canopySafety (run cadSpec).')
     L = m.cable('CLN-EMC', 'J1 motor cable, power and feedback, 12 mm', 'power', 12.0, 'EN 50525', 'the J1 drive in the supply enclosure',
                 'the J1 gearmotor', 'POWER', bend_fixed=48.0, tail_a=TAIL_ENC, tail_b=TAIL_DEV, tails=f'{enc_tail}; {dev_tail}')
     L.run('drawn', 'CLN-EMC', 'straight down from the enclosure\'s gland to the gearmotor', g['emc_mm'])

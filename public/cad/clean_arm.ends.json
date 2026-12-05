@@ -1,8 +1,8 @@
 {
  "robot": "clean_arm",
- "glbSha256": "c74855aee828c33e",
+ "glbSha256": "a28cc5ac65fc67c1",
  "heldWithinMm": 1.0,
  "lines": 21,
  "openEnds": [],
- "seconds": 10.9
+ "seconds": 12.3
 }

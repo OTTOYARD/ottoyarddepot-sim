@@ -1,6 +1,6 @@
 // The charging halls' door gate (hallDoorGate.ts): the twin's answer read fail-open, and a door open for its car.
 import { describe, expect, it } from "vitest";
-import { bodyReachX, doorOpenFor, doorShut, readHallDoorMode, type DoorLine } from "./hallDoorGate";
+import { bodyAcross, bodyReachX, doorOpenFor, doorShut, readHallDoorMode, readStuckDoorStalls, type DoorLine } from "./hallDoorGate";
 
 const west: DoorLine = { stallId: "DCFC-03", x: 85.5, y0: 100, y1: 108.8, inward: 1 };
 
@@ -50,5 +50,30 @@ describe("one stall door", () => {
   });
   it("does not open for a car that moves inside the next stall", () => {
     expect(doorOpenFor(west, [{ x: 93, y: 118, moving: true, stallId: "DCFC-04" }])).toBe(false);
+  });
+});
+
+describe("a stuck door (otto-q-core 0859)", () => {
+  it("reads the twin's stuck list, and anything malformed as none stuck", () => {
+    expect(readStuckDoorStalls({ hall_doors: { stuck: [{ stall_id: "a" }, { stall_id: "" }, { stall_id: 7 }, {}] } })).toEqual(["a"]);
+    expect(readStuckDoorStalls({ hall_doors: { stuck: null } })).toEqual([]);
+    expect(readStuckDoorStalls({ hall_doors: null })).toEqual([]);
+    expect(readStuckDoorStalls(null)).toEqual([]);
+  });
+  it("is down in any weather, with the car inside parked or its own car coming", () => {
+    expect(doorShut("held_open", west, [], true)).toBe(true);
+    expect(doorShut("none", west, [], true)).toBe(true);
+    expect(doorShut("working", west, [{ x: 95, y: 104, moving: false, stallId: "DCFC-03" }], true)).toBe(true);
+    expect(doorShut("working", west, [{ x: 80, y: 125, moving: true, stallId: "DCFC-03" }], true)).toBe(true);
+    expect(doorShut("working", west, [{ x: 93, y: 105, moving: true, stallId: null }], true)).toBe(true);
+  });
+  it("is never drawn through a car's body across its line", () => {
+    const across = [{ x: 86, y: 104, moving: false, stallId: null }];
+    expect(bodyAcross(west, across)).toBe(true);
+    expect(doorShut("working", west, across, true)).toBe(false);
+  });
+  it("leaves every other door as it was", () => {
+    expect(doorShut("held_open", west, [], false)).toBe(false);
+    expect(doorShut("working", west, [], false)).toBe(true);
   });
 });

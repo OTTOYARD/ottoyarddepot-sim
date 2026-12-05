@@ -59,13 +59,15 @@ function ChargerStall({ stall, fill, stroke }: { stall: StallState; fill: string
   const cab = { x: pad.cx, y: pad.cy };
   const cabDeg = (pad.th * 180) / Math.PI;
   const fault = stall.down?.kind === 'fault';
+  // a mark stands over the stall (StallFaultMarks) for a charger fault or a stuck hall door; the number moves under it
+  const marked = fault || stall.down?.kind === 'door';
   return (
     <>
       <rect x={-len / 2} y={-wid / 2} width={len} height={wid} transform={`translate(${x} ${y}) rotate(${deg})`}
         fill={fill} stroke={stroke} strokeWidth={fault ? 0.8 : 0.5} opacity={0.9} rx={0.6} />
       <rect x={-cw / 2} y={-cd / 2} width={cw} height={cd} transform={`translate(${cab.x} ${cab.y}) rotate(${cabDeg})`}
         fill={fault ? '#ff5a5a' : '#d4d8dd'} opacity={0.85} rx={0.2} />
-      <text x={x} y={fault ? y + 3.6 : y + 1} textAnchor="middle" fontSize={3} fill="#ffffff" pointerEvents="none">
+      <text x={x} y={marked ? y + 3.6 : y + 1} textAnchor="middle" fontSize={3} fill="#ffffff" pointerEvents="none">
         {stall.id.split('-')[1]}
       </text>
     </>
@@ -77,8 +79,9 @@ function ChargerStall({ stall, fill, stroke }: { stall: StallState; fill: string
  * due to a fault"): a warning triangle and the word, upright over the stall whatever
  * its bearing, so it reads in shape and in words, not by the red alone. The stall
  * number moves under it. Drawn only where the twin says the charger is Faulted
- * (stall.down.kind 'fault'); a stall offline for another reason keeps the plain
- * crosshatch. The tooltip and the "chargers down" chip carry the reason and the time.
+ * (stall.down.kind 'fault'), or its hall door stuck shut (kind 'door', otto-q-core 0859,
+ * tagged DOOR); a stall offline for another reason keeps the plain crosshatch. The
+ * tooltip and the "chargers down" chip carry the reason and the time.
  *
  * Drawn in its own layer over the cars and the robots (StallFaultMarks, below), not with
  * the stall: every fast charger's arms stand on the plan whether or not it works
@@ -167,12 +170,13 @@ export const Stall = memo(({ stall }: StallProps) => {
 
 Stall.displayName = 'Stall';
 
-/** Every faulted charger's FAULT mark, as a layer over the cars and the robots (see FaultMark). */
+/** Every faulted charger's FAULT mark and every stuck hall door's DOOR mark, as a layer over the cars and the robots
+ *  (see FaultMark). */
 export function StallFaultMarks() {
   const stalls = useDepotStore((s) => s.stalls);
   return (
     <g aria-label="Charger faults" pointerEvents="none">
-      {stalls.filter((st) => (st.type === 'dcfc' || st.type === 'l2') && st.down?.kind === 'fault').map((st) => (
+      {stalls.filter((st) => (st.type === 'dcfc' || st.type === 'l2') && (st.down?.kind === 'fault' || st.down?.kind === 'door')).map((st) => (
         <FaultMark key={st.id} x={st.position.x} y={st.position.y - 0.9} tag={downTag(st.down!)} />
       ))}
     </g>

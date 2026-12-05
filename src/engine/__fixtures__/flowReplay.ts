@@ -233,7 +233,9 @@ function hasLockCycle(d: DriverInternals): boolean {
   return false;
 }
 
-export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, opts: FlowOptions = {}): FlowReport {
+/** The replay itself, in steps: it yields (nothing) after each poll's share of the motion (each frame's, for a fixture
+ *  with no wall clock), so a caller may let other work run between them. Both callers below run every step in order. */
+export function* replaySteps(fixtureName: keyof typeof FIXTURES | MotionFixture, opts: FlowOptions): Generator<void, FlowReport, void> {
   const F0 = typeof fixtureName === "string" ? FIXTURES[fixtureName] : fixtureName;
   const F = opts.playAt && F0.frames.every((f) => typeof f.wall_ms === "number")
     ? retime(F0, opts.playAt)
@@ -395,6 +397,7 @@ export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, o
         opts.onPoll?.(poll, twinMotionDriver);
         viewerCensus();
         for (let i = 0; i < stepsPerPoll; i++) stepOnce();
+        yield;
       }
     } else {
       const stepsPerFrame = Math.round((opts.settleSeconds ?? 30) / dt);
@@ -402,6 +405,7 @@ export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, o
         applyFrame(f, states, world);
         twinMotionDriver.reconcile(snapshotOf(F, states, f.t, world));
         for (let i = 0; i < stepsPerFrame; i++) stepOnce();
+        yield;
       }
     }
 
@@ -448,6 +452,55 @@ export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, o
   } finally {
     Object.defineProperty(perf, "now", { configurable: true, writable: true, value: realNow });
   }
+}
+
+/** Run every step, in one go. */
+export function runSteps<T>(steps: Generator<void, T, void>): T {
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * Run every step, for a caller that must not hold the thread: after every `everyMs` of work it awaits `pause` (one turn
+ * of the event loop, say) before the next step. One replay is over half a minute in one call on a CI runner, and a test
+ * worker that holds its thread for 60 s fails the run (src/test/setup.ts). A replay runs on its own clock in place of
+ * performance.now; the real clock is put back for the length of each pause, so nothing else reads the replay's.
+ */
+export async function runStepsAsync<T>(steps: Generator<void, T, void>, pause: () => Promise<void>, everyMs = 250): Promise<T> {
+  const perf = globalThis.performance;
+  const realNow = perf.now.bind(perf);
+  const setNow = (value: () => number) => Object.defineProperty(perf, "now", { configurable: true, writable: true, value });
+  let since = Date.now();
+  try {
+    for (;;) {
+      const s = steps.next();
+      if (s.done) return s.value;
+      if (Date.now() - since >= everyMs) {
+        const replayNow = perf.now;
+        setNow(realNow);
+        try { await pause(); } finally { setNow(replayNow); }
+        since = Date.now();
+      }
+    }
+  } finally {
+    steps.return(undefined as unknown as T);   // an error in a pause: the replay's own finally restores the clock
+  }
+}
+
+/** A pause for runStepsAsync in a test: one macrotask turn, so the worker reads what the test runner sent it. */
+export const eventLoopTurn = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
+
+export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, opts: FlowOptions = {}): FlowReport {
+  return runSteps(replaySteps(fixtureName, opts));
+}
+
+/** The same replay, with a pause between polls (runStepsAsync). */
+export function replayFlowAsync(
+  fixtureName: keyof typeof FIXTURES | MotionFixture, opts: FlowOptions, pause: () => Promise<void> = eventLoopTurn,
+): Promise<FlowReport> {
+  return runStepsAsync(replaySteps(fixtureName, opts), pause);
 }
 
 /** The fixture as it would have arrived had the run been played at `speedX`: the

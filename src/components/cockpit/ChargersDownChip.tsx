@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useTwinStore } from '@/store/twinStore';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { backText, chargersDown, chargersDownLabel, downLabel, downSentence } from '@/lib/chargerFaults';
+import { backText, chargersDown, chargersDownLabel, downLabel, downSentence, freeText } from '@/lib/chargerFaults';
 
 /**
  * "N chargers down" — the red chip on the live depot status (the desktop top bar and the
@@ -30,7 +30,8 @@ export function ChargersDownChip({ variant, side = 'bottom' }: {
 
   const simClock = snapshot?.run?.sim_clock ?? null;
   const label = chargersDownLabel(down.length);
-  const rows = down.map((c) => ({ ...c, label: downLabel(c.down), back: backText(c.down.until, simClock) }));
+  const rows = down.map((c) => ({ ...c, label: downLabel(c.down),
+    back: c.down.kind === 'door' ? freeText(c.down.until, simClock) : backText(c.down.until, simClock) }));
   const title = [`${label}. OTTO-Q sends no car to them.`, ...down.map((c) => downSentence(c.name, c.down, simClock))].join('\n');
 
   return (

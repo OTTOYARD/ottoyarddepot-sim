@@ -138,15 +138,18 @@ const ROLLED = 0.9;
 /** Seconds a curtain takes up and down, on the wall clock: the door trade's high-speed class moves a 3.0 m door in
  *  about 4 s up and 5 s down (docs/CHARGE-HALL.md, issue 4). */
 const UP_S = 4, DOWN_S = 5;
+/** A stuck door's hazard band, across the foot of its curtain (plan units, 0.19 m). */
+const STUCK_BAND = 0.4;
 
 /**
  * THE STALL DOORS' CURTAINS, which move. The twin says whether the doors work or stand open (otto-q-core 0850); when
  * they work, a door is down unless a car needs it (hallDoorGate). This draws each curtain on its way to that state.
- * Mount it OUTSIDE StaticMerge: it changes each frame.
+ * A door the twin reports stuck shut (0859) is down in any weather, and its bottom bar is drawn hazard-banded so it
+ * reads as out of use from the yard. Mount it OUTSIDE StaticMerge: it changes each frame.
  */
 export function HallDoorCurtains() {
   const lines = useMemo<DoorLine[]>(() => hallDoors().map((d) => ({ stallId: d.stallId, x: d.x, y0: d.y0, y1: d.y1, inward: d.side === 'W' ? 1 : -1 })), []);
-  const mats = useMemo(() => ({ slats: hallCurtain(), steel: galvanizedSteel() }), []);
+  const mats = useMemo(() => ({ slats: hallCurtain(), steel: galvanizedSteel(), stuck: hazardBand() }), []);
   const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const curtains = useRef<(THREE.Mesh | null)[]>([]);
   const bars = useRef<(THREE.Mesh | null)[]>([]);
@@ -155,15 +158,22 @@ export function HallDoorCurtains() {
     // a door's travel is a rate of the world: it runs at the playback speed (TwinMotionDriver.playbackSpeed)
     const dt = Math.min(frameDt, 0.25) * Math.max(1, twinMotionDriver.playbackSpeed());
     const mode = twinMotionDriver.hallDoorMode();
-    const cars = mode === 'working' ? twinMotionDriver.hallDoorCars() : [];
+    const stuck = lines.map((d) => twinMotionDriver.hallDoorStuck(d.stallId));
+    const cars = mode === 'working' || stuck.some(Boolean) ? twinMotionDriver.hallDoorCars() : [];
     lines.forEach((d, i) => {
-      const want = doorShut(mode, d, cars) ? 1 : 0;
+      const want = doorShut(mode, d, cars, stuck[i]) ? 1 : 0;
       const f = down.current[i] + Math.sign(want - down.current[i]) * Math.min(Math.abs(want - down.current[i]), dt / (want ? DOWN_S : UP_S));
       down.current[i] = f;
       const h = ROLLED + (HEAD - 0.05 - ROLLED) * f;       // the curtain's drawn height
       const c = curtains.current[i], b = bars.current[i];
       if (c) { c.scale.y = h; c.position.y = HEAD - h / 2; }
-      if (b) b.position.y = HEAD - h - 0.05;
+      if (b) {
+        // a stuck door: a hazard band across the curtain's foot, tall enough to read from the yard
+        b.scale.y = stuck[i] ? STUCK_BAND : 0.1;
+        b.position.y = stuck[i] ? HEAD - h + STUCK_BAND / 2 : HEAD - h - 0.05;
+        const m = stuck[i] ? mats.stuck : mats.steel;
+        if (b.material !== m) b.material = m;
+      }
     });
   });
   return (

@@ -290,12 +290,48 @@ export const ARRIVAL_ARCH_UNITS = {
  *  south face; `h` over the deck. ASSUMPTION: a class size, 0.48 x 0.60 x 1.58 m. */
 export const ARRIVAL_ARCH_PEDESTAL = { gapU: 0.2, alongU: 1.25, h: 3.3 } as const;
 
-/** The pedestal's footprint on the plan: the west leg's width across the lane, `alongU` along it, `gapU` south of it. */
-export function arrivalArchPedestal(): { x0: number; x1: number; y0: number; y1: number; h: number } {
-  const a = ARRIVAL_ARCH, p = ARRIVAL_ARCH_PEDESTAL;
-  const x1 = a.cx - a.clear / 2, y0 = a.cy + a.depth / 2 + p.gapU;
-  return { x0: x1 - a.leg, x1, y0, y1: y0 + p.alongU, h: p.h };
+/** The section of a gate arch, in plan units (ARRIVAL_ARCH's fields), wherever it stands, and which leg its pedestal
+ *  stands south of (the west one unless it says so). */
+export interface GateArchGeom {
+  cx: number; cy: number; clear: number; leg: number; depth: number; head: number; top: number; plate: number;
+  pedestal?: 'west' | 'east';
 }
+
+/** The pedestal's footprint on the plan: its leg's width across the lane, `alongU` along it, `gapU` south of it. */
+export function gateArchPedestal(a: GateArchGeom): { x0: number; x1: number; y0: number; y1: number; h: number } {
+  const p = ARRIVAL_ARCH_PEDESTAL;
+  const y0 = a.cy + a.depth / 2 + p.gapU;
+  const x0 = a.pedestal === 'east' ? a.cx + a.clear / 2 : a.cx - a.clear / 2 - a.leg;
+  return { x0, x1: x0 + a.leg, y0, y1: y0 + p.alongU, h: p.h };
+}
+
+/** The arrival arch's pedestal. */
+export function arrivalArchPedestal(): { x0: number; x1: number; y0: number; y1: number; h: number } {
+  return gateArchPedestal(ARRIVAL_ARCH);
+}
+
+/** THE EXIT INSPECTION ARCH (Chase, 2026-12-03: "arches at the entrance and exit of the depot that confirm arrival and
+ *  departure"; built 2026-12-04, BUILD_QUEUE item D in otto-q-core). The same machine as the arrival arch, over the
+ *  outbound lane inside the west gate (EGRESS). It confirms which car is leaving and reads it as it goes, so OTTO-Q can
+ *  close the visit's custody record (otto-q-core migration 0855: ottoq_record_gate_pass, ottoq_visit_custody). It confirms
+ *  and never decides (CLAUDE.md rule 9): a car that reaches it with work open raises an alert, and nothing here holds it.
+ *  It stands where every recorded departing car drives straight: on both recorded runs (fresh0922 and busyday), every
+ *  moving car between y 198 and 204 had its centre at x 96.80, heading due south, and the cars on that line stay straight
+ *  from y 190 to 206 (measured 2026-12-04). Its section is the arrival arch's, so the camera coverage checked there on
+ *  every fleet vehicle holds here (sitePlan.gateArches.test.ts holds the two sections equal). Cars go through it south,
+ *  so its tire plates lie south of it, the way the car goes on. Its pedestal stands south of the EAST leg: past the arch
+ *  the departing cars turn east for the gate, and the rear of a turning car comes within 0.48 m of a pedestal south of
+ *  the west leg, under the 0.5 m every structure keeps; south of the east leg every recorded car keeps 0.96 m, as from
+ *  the legs (exitArch.replay.test.ts, measured 2026-12-04). ASSUMPTION: as the arrival arch's. */
+export const EXIT_ARCH = { cx: 96.8, cy: 201, clear: 8.0, leg: 1.0, depth: 1.7, head: 6.7, top: 8.0, plate: 4.2, pedestal: 'east' } as const;
+
+/** The exit arch's pedestal: south of its east leg, toward the gate, clear of the cars that turn east past the arch. */
+export function exitArchPedestal(): { x0: number; x1: number; y0: number; y1: number; h: number } {
+  return gateArchPedestal(EXIT_ARCH);
+}
+
+/** Which way the cars go through each gate arch: north into the depot, south out of it. */
+export const GATE_ARCH_TRAVEL = { arrival: 'north', exit: 'south' } as const;
 
 /** THE CANOPY PLANT (2026-11-16): what a fast-charger canopy's 10 OTTO-CLEAN ARMs take from the site that is not the
  *  depot's compressed air (siteAir.ts). It stands at grade under the canopy's south end, either side of its last spine
