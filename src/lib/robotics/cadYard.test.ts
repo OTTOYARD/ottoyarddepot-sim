@@ -18,8 +18,9 @@
 //   - the wash machine: inside every bay of the wash hall; the frame 1.0 u off the car; a brush pressed in no
 //     deeper than its bristles give, every other moving part 0.2 u off the car; 0.25 u off an open door; the
 //     wands into the car only through an open door; a car driving under the retracted machine clears it;
-//   - the tire bay's machine: inside both service bays at every step of every fleet car's wheel change; a car driving
-//     through clears it at home; and everything it stands up to a car's height lies inside the site plan's solids.
+//   - the tire bay's machine (OTTO-TIRE v2, 2 arms on tracks): inside both service bays at every step of every fleet
+//     car's wheel change and rotation; both arms off the car on the lift, the head at the body only at a wheel; a car
+//     driving through clears it at home; and everything it stands up to a car's height lies inside the plan's solids.
 // Vertices are sampled (the depot model's own), as armClearance samples the procedural arm's. No network: the
 // models are read from disk.
 // ============================================================================
@@ -52,7 +53,10 @@ import { CAR_HALF_WIDTH_U, CAR_TOP_U } from '@/lib/ottoWash/carShape';
 import { WASH_SHELL, PARTITION_T, OPS_SHELL, tireBaySolids } from '@/lib/structurePlan';
 import { BAY_STALL_Y } from '@/lib/sitePlan';
 import { TIRE_BAY } from '@/lib/ottoTire/tireBayFit';
-import { TIRE_VEHICLES, homeState, tireAngles, tireCycle } from '@/lib/ottoTire/tireProgram';
+import { TIRE_VEHICLES } from '@/lib/ottoTire/tireProgram';
+import { LIFT } from '@/lib/ottoTire/tireSpec';
+import { cellAngles, cellCycle, cellHome } from '@/lib/ottoTire/tireCellProgram';
+import { FLEET_SPECS } from '@/lib/fleetModels';
 import { cadArmRigSource, partOfMesh, subOf } from './cadClearance';
 import { ARM_REACH, headIK } from '@/lib/ottoChargeArm/mateSolver';
 import { indexCad, poseCad, type CadModel } from './cadModel';
@@ -599,26 +603,26 @@ describe('OTTO-WASH, as the yard draws it (its CAD): the bay and the car', () =>
 });
 
 // ═════════════════════════════════════════════════════════════════ OTTO-TIRE ═══
-describe('OTTO-TIRE, as the yard draws it (its CAD): the service bay and a car driving through', () => {
+describe('OTTO-TIRE v2, as the yard draws it (its CAD): the service bay, the car on the lift, and a car driving through', () => {
   let model: CadModel;
   let parts: Sampled[];
   beforeAll(async () => {
-    const scene = await depotSceneFromDisk('tire_bay');
+    const scene = await depotSceneFromDisk('tire_cell');
     model = indexCad(scene);
     parts = sampled(scene);
   });
   const poseAt = (a: Record<string, number>) => { poseCad(model, a); model.root.updateMatrixWorld(true); };
-  // every step's end, for every fleet car (a step moves each joint straight from one end to the other)
-  const ALL = TIRE_VEHICLES.flatMap((v) => {
-    const c = tireCycle(v);
-    return [homeState(), ...c.steps.map((st) => st.end)].map((st) => tireAngles(st));
-  });
-  const home = tireAngles(homeState());
+  // the middle and the end of every step of both jobs, for every fleet car
+  const STATES = TIRE_VEHICLES.flatMap((v) => (['replacement', 'rotation'] as const).flatMap((job) => {
+    const c = cellCycle(v, job);
+    return c.steps.flatMap((st, i) => [0.5, 1].map((u) => ({ v, job, id: st.id, q: c.stateAt(i, u) })));
+  }));
+  const home = cellAngles(cellHome());
 
   it('stands inside both service bays at every step: off the partitions and the end walls (its cabinets on the north wall), under the deck', () => {
     let wide = 0, wAt = '', north = -Infinity, nAt = '', south = Infinity, sAt = '', top = 0, tAt = '';
-    for (const a of ALL) {
-      poseAt(a);
+    for (const st of [{ q: cellHome() }, ...STATES]) {
+      poseAt(cellAngles(st.q));
       for (const s of parts) {
         const r = sphere(s, vs);
         if (Math.abs(vs.x) + r <= wide && vs.z + r <= north && vs.z - r >= south && vs.y + r <= top) continue;
@@ -630,18 +634,67 @@ describe('OTTO-TIRE, as the yard draws it (its CAD): the service bay and a car d
         });
       }
     }
-    if (process.env.CAD_REPORT) console.log('tire bay extents, m', { wide, wAt, north, nAt, south, sAt, top, tAt });
-    // the narrower half of either bay: from the drive line to the partition's face
-    expect(TIRE_BAY.halfWidth - wide, `${wAt} stands ${(TIRE_BAY.halfWidth - wide).toFixed(4)} m from a partition`).toBeGreaterThanOrEqual(0.03);
-    // the bay cabinet, the power unit and the conduits down from the building's tray stand on the north wall, and nothing
-    // passes into it; the south-west safety scanner and the south emergency stop stand by the south wall, off it (a car
-    // driving in clears all of it: the next test)
+    if (process.env.CAD_REPORT) console.log('tire cell extents, m', JSON.stringify({ wide, wAt, north, nAt, south, sAt, top, tAt }));
+    // the narrower half of either bay: from the drive line to the partition's face. The wheel walls' back frames stand
+    // on the partitions
+    expect(TIRE_BAY.halfWidth - wide, `${wAt} stands ${(TIRE_BAY.halfWidth - wide).toFixed(4)} m from a partition`).toBeGreaterThanOrEqual(0.01);
+    // the cabinets and the conduits down from the building's tray stand on the north wall, and nothing passes into it
     expect(north - TIRE_BAY.north, `${nAt} passes the north wall's face`).toBeLessThanOrEqual(1e-4);
     expect(TIRE_BAY.south + south, `${sAt} stands ${(TIRE_BAY.south + south).toFixed(3)} m from the south wall`).toBeGreaterThanOrEqual(0.03);
     expect(top, `${tAt} reaches ${top.toFixed(3)} m`).toBeLessThan(TIRE_BAY.roofDeck - 0.3);
-  }, 300_000);
+  }, 600_000);
 
-  it('clears a car driving through at home: under the parked portal, between the parked heads, over the flush lift', () => {
+  it('keeps both arms off the car on the lift at every step: only the head comes to the body, and only at a wheel', () => {
+    // The car's body as a box in the bay frame (its plan outline, from its lowest sill to its roof), raised by the lift.
+    // A wheel head works in the wheel's arch: there the box is the body's side less the tyre's own depth.
+    // the carriage and the arm's first 3 links; the wrist (J4, J5), which follows the head to the wheel; the head
+    const arm = parts.filter((s) => onJoint(s.mesh, /^TB_(TRACK|J[1-3])_[WE]$/) && !onJoint(s.mesh, /^TB_J[4-6]_[WE]$/));
+    const wrist = parts.filter((s) => onJoint(s.mesh, /^TB_J[45]_[WE]$/) && !onJoint(s.mesh, /^TB_J6_[WE]$/));
+    const head = parts.filter((s) => onJoint(s.mesh, /^TB_J6_[WE]$/));
+    expect(arm.length).toBeGreaterThan(10);
+    expect(wrist.length).toBeGreaterThan(2);
+    expect(head.length).toBeGreaterThan(50);
+    let worstArm = Infinity, armAt = '', worstWrist = Infinity, wristAt = '', worstHead = Infinity, headAt = '';
+    for (const st of STATES) {
+      const d = FLEET_SPECS.find((f) => f.key === st.v.key)!.dims;
+      const rise = Math.max(0, (Math.max(0, st.q.liftF - st.v.sillFront) + Math.max(0, st.q.liftR - st.v.sillRear)) / 2);
+      const hx = d.width / 2, z0 = st.v.bodyOffsetZ - d.length / 2, z1 = st.v.bodyOffsetZ + d.length / 2;
+      const y0 = Math.min(st.v.sillFront, st.v.sillRear) + rise, y1 = d.height + rise;
+      // distance outside the box (negative: inside it)
+      const out = (q: THREE.Vector3): number => Math.max(Math.abs(q.x) - hx, z0 - q.z, q.z - z1, y0 - q.y, q.y - y1);
+      poseAt(cellAngles(st.q));
+      for (const s of arm) {
+        const r = sphere(s, vs);
+        if (out(vs) - r >= worstArm) continue;
+        eachVertex(s, (q) => { const o = out(q); if (o < worstArm) { worstArm = o; armAt = `${s.part} ${st.v.key} ${st.job} ${st.id}`; } });
+      }
+      for (const s of wrist) {
+        const r = sphere(s, vs);
+        if (out(vs) - r >= worstWrist) continue;
+        eachVertex(s, (q) => { const o = out(q); if (o < worstWrist) { worstWrist = o; wristAt = `${s.part} ${st.v.key} ${st.job} ${st.id}`; } });
+      }
+      // the wheel's arch: within the tyre's radius and 0.15 m of an axle, below the tyre's top and 0.15 m
+      const archR = st.v.tyreR + 0.15;
+      for (const s of head) {
+        const r = sphere(s, vs);
+        if (out(vs) - r >= worstHead) continue;
+        eachVertex(s, (q) => {
+          const inArch = (Math.abs(q.z - st.v.frontZ) <= archR || Math.abs(q.z - st.v.rearZ) <= archR) && q.y <= rise + 2 * st.v.tyreR + 0.15;
+          // in the arch the head may go as deep as the tyre does; and under the rim (the 2 rollers the tyre sits on:
+          // below the suspension's lower arm, which stands inside the rim) 0.10 m past the tyre's inner face
+          const underRim = q.y <= st.v.centreY - LIFT.serviceRise + rise - st.v.rimR;
+          const o = inArch ? Math.max(Math.abs(q.x) - (st.v.faceX - st.v.tyreW - (underRim ? 0.10 : 0)), z0 - q.z, q.z - z1) : out(q);
+          if (o < worstHead) { worstHead = o; headAt = `${s.part} ${st.v.key} ${st.job} ${st.id}`; }
+        });
+      }
+    }
+    if (process.env.CAD_REPORT) console.log('tire cell to the car, m', JSON.stringify({ worstArm, armAt, worstWrist, wristAt, worstHead, headAt }));
+    expect(worstArm, `${armAt}: ${worstArm.toFixed(3)} m from the car's body`).toBeGreaterThan(0.10);
+    expect(worstWrist, `${wristAt}: ${worstWrist.toFixed(3)} m from the car's body`).toBeGreaterThan(0.05);
+    expect(worstHead, `${headAt}: ${worstHead.toFixed(3)} m into the car's body`).toBeGreaterThan(0);
+  }, 900_000);
+
+  it('clears a car driving through at home: between the parked arms and the walls, over the flush lift and the tracks\' covers', () => {
     poseAt(home);
     let worst = Infinity, at = '';
     for (const s of parts) {
@@ -651,6 +704,7 @@ describe('OTTO-TIRE, as the yard draws it (its CAD): the service bay and a car d
         if (out < worst) { worst = out; at = s.part; }
       });
     }
+    if (process.env.CAD_REPORT) console.log('tire cell drive-through, u', worst, at);
     expect(worst, `${at} stands ${worst.toFixed(3)} u from the car's swept box`).toBeGreaterThan(1.0);
   });
 
@@ -669,11 +723,13 @@ describe('OTTO-TIRE, as the yard draws it (its CAD): the service bay and a car d
       eachVertex(s, (q) => {
         if (q.y <= 0.002 || q.y >= carTop) return;
         if (boxes.some((b) => q.x >= b.x0 - 0.01 && q.x <= b.x1 + 0.01 && q.z >= b.z0 - 0.01 && q.z <= b.z1 + 0.01)) return;
-        const e = outside.get(s.part) ?? [Infinity, -Infinity, Infinity, -Infinity];
-        outside.set(s.part, [Math.min(e[0], q.x), Math.max(e[1], q.x), Math.min(e[2], q.z), Math.max(e[3], q.z)]);
+        const e = outside.get(`${s.sub}/${s.part}`) ?? [Infinity, -Infinity, Infinity, -Infinity];
+        outside.set(`${s.sub}/${s.part}`, [Math.min(e[0], q.x), Math.max(e[1], q.x), Math.min(e[2], q.z), Math.max(e[3], q.z)]);
       });
     }
-    expect([...outside].map(([p, e]) => `${p}: x ${e[0].toFixed(3)}..${e[1].toFixed(3)}, z ${e[2].toFixed(3)}..${e[3].toFixed(3)}`)).toEqual([]);
+    const left = [...outside].map(([p, e]) => `${p}: x ${e[0].toFixed(3)}..${e[1].toFixed(3)}, z ${e[2].toFixed(3)}..${e[3].toFixed(3)}`);
+    if (process.env.CAD_REPORT) console.log('tire cell outside the solids\n' + left.join('\n'));
+    expect(left).toEqual([]);
   });
 });
 

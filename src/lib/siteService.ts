@@ -3,7 +3,7 @@
 // load, its feed from TX-AUX and that feed's conductor and fault current, and its network from the office.
 //
 // Chase, 2026-11-17, asked for the service bays' robotic wheel change "with electrical design for the machine and into
-// the yard itself". The machine's own lines are its CAD's (cad/otto_cad/robots/tire_bay.py, the cable schedule); this file
+// the yard itself". The machine's own lines are its CAD's (cad/otto_cad/robots/tire_cell.py, the cable schedule); this file
 // carries them on from the bay's cabinet to the depot's electrical yard, as siteCanopy.ts does for the canopies' boards.
 //
 // THE SUPPLY: 480 V, 3 phase, 60 Hz, from TX-AUX, the one-line's unit for the battery, the building and the canopies'
@@ -21,9 +21,11 @@
 // 2008/industrial-machinery/page/0/1, and a summary of it: https://codebookcity.com/codearticles/nec/necarticle670-675.htm,
 // both read through a web search on 2026-11-17; check the edition the site adopts). The largest motor is the lift pump's
 // 5 hp: 7.6 A at 460 V by NEC Table 430.250 (https://static.elliottelectric.com/StaticPages/ElectricalReferences/
-// ElectricalTables/FullLoad_Current.aspx, read through a web search on 2026-11-17). Every servo and nutrunner drive is
-// counted at its motor's rating, all at once (ASSUMPTION: the class sizes in the CAD's parts list; the drives' own input
-// ratings replace them when the drives are chosen), at a drive's input power factor 0.95 and efficiency 0.92 (ASSUMPTION).
+// ElectricalTables/FullLoad_Current.aspx, read through a web search on 2026-11-17). Since 2026-12-04 the machine is
+// OTTO-TIRE v2 (2 robot arms on tracks): each arm's controller is counted at its connected rating, 8 kVA (ASSUMPTION: a
+// class figure for a 210 kg arm with a 7th axis; the supplier's data sheet replaces it), and every head drive and
+// nutrunner at its motor's rating, all at once (ASSUMPTION: the class sizes in the CAD's parts list), at a drive's input
+// power factor 0.95 and efficiency 0.92 (ASSUMPTION).
 //
 // THE CONDUCTOR is the smallest copper size whose 75 °C ampacity (NEC Table 310.16: 10 AWG 35 A, 8 AWG 50 A, 6 AWG 65 A,
 // 4 AWG 85 A; https://elliottelectric.com/StaticPages/ElectricalReferences/ElectricalTables/Allowable_Ampacities.aspx, read
@@ -39,7 +41,7 @@ import { AUX_TRANSFORMER, BESS_YARD, BUILDING, SERVICE_BAY_XS } from './sitePlan
 import { WALL_T } from './structurePlan';
 import { FEEDER_ROUTE, NETWORK_ALLOWANCE, NETWORK_SWITCH } from './siteFeeders';
 import { awgMm2, copperOhmPerM } from './siteCanopy';
-import { CABINETS } from './ottoTire/tireSpec';
+import { CABINETS } from './ottoTire/tireCellSpec';
 
 const M = 0.4785;                                       // metres per plan unit (sitePlan's yardstick)
 
@@ -60,24 +62,27 @@ export const SERVICE_NET_RISE_M = SERVICE_TRAY.heightM - 1.5;
 export const SERVICE_SUPPLY = { volts: 480, drivePf: 0.95, driveEff: 0.92 } as const;
 
 /**
- * Each robot's drives, kW (the CAD's class sizes, tire_bay.py): its trolley and slew (their drives in the portal cabinet),
- * and behind the slip ring its Z, its tilt (the joint actuator's motor), the head's small drives (cluster 0.1, scroll 0.05,
- * grip 0.1, clamp 0.2, 2 rollers 0.1, 4 cup cylinders 0.2, vacuum pump 0.05) and its 5 nutrunners. Each of the portal's 2
- * travel drives, and the 2 cabinets' controls, computers, 24 V and 48 V supplies and fans.
+ * Each arm controller's connected rating, kVA: the arm's 6 joints and its track's motor as a 7th axis (the CAD's TB-ACB,
+ * class size, ASSUMPTION). And each head's drives behind its drive box, kW (the CAD's class sizes, tire_cell.py): the
+ * small drives (cluster 0.1, scroll 0.05, grip 0.1, clamp 0.2, 2 rollers 0.1, 4 cup cylinders 0.2, vacuum pump 0.05,
+ * the top finger's slide 0.1) and its 5 nutrunners. And the bay cabinet's controls, computers, 24 V and 48 V supplies
+ * and fans.
  */
-export const ROBOT_DRIVES_KW = { trolley: 0.4, slew: 0.4, z: 1.0, tilt: 1.0, headSmall: 0.8, nutrunner: 1.0, nutrunners: 5 } as const;
-export const TRAVEL_DRIVE_KW = 2.0;
+export const ARM_CONTROLLER_KVA = 8;
+export const HEAD_DRIVES_KW = { headSmall: 0.9, nutrunner: 1.0, nutrunners: 5 } as const;
 export const CONTROLS_KW = 2.0;
-const R = ROBOT_DRIVES_KW;
+const R = HEAD_DRIVES_KW;
 
-/** Every load of one bay's machine at 480 V: the lift pump's motor by NEC Table 430.250, and each drive by its motor's kW. */
+/** Every load of one bay's machine at 480 V: the lift pump's motor by NEC Table 430.250, each arm controller by its
+ *  connected kVA, and each drive by its motor's kW. */
 export const SERVICE_LOADS = [
   { name: 'Lift pump motor, 5 hp', kind: 'motor', amps: 7.6 },
-  { name: 'Portal travel drives, 2 x 2.0 kW', kind: 'drive', kw: 2 * TRAVEL_DRIVE_KW },
-  { name: 'West robot: trolley, slew, Z, tilt and head drives', kind: 'drive', kw: R.trolley + R.slew + R.z + R.tilt + R.headSmall },
-  { name: 'West robot: 5 nutrunners, 1.0 kW each', kind: 'drive', kw: R.nutrunners * R.nutrunner },
-  { name: 'East robot: trolley, slew, Z, tilt and head drives', kind: 'drive', kw: R.trolley + R.slew + R.z + R.tilt + R.headSmall },
-  { name: 'East robot: 5 nutrunners, 1.0 kW each', kind: 'drive', kw: R.nutrunners * R.nutrunner },
+  { name: 'West arm controller: 6 joints and the track, 8 kVA', kind: 'kva', kva: ARM_CONTROLLER_KVA },
+  { name: 'East arm controller: 6 joints and the track, 8 kVA', kind: 'kva', kva: ARM_CONTROLLER_KVA },
+  { name: 'West head: its small drives', kind: 'drive', kw: R.headSmall },
+  { name: 'West head: 5 nutrunners, 1.0 kW each', kind: 'drive', kw: R.nutrunners * R.nutrunner },
+  { name: 'East head: its small drives', kind: 'drive', kw: R.headSmall },
+  { name: 'East head: 5 nutrunners, 1.0 kW each', kind: 'drive', kw: R.nutrunners * R.nutrunner },
   { name: 'Controls, computers, supplies and fans', kind: 'other', kw: CONTROLS_KW },
 ] as const;
 
@@ -85,23 +90,25 @@ export const SERVICE_LOADS = [
  * The machine's one-line below the bay's feed: what protects each supply and what it is carried in (the CAD's cabinets and
  * cable schedule name the same, cadCables.test.ts). The feed: a 3-pole breaker at TX-AUX's low-voltage board, the bay
  * cabinet's lockable main switch (NEC 670.4(B)), and a short-circuit rating the cabinet is marked with (NEC 670.3(A)). In
- * the bay cabinet: the pump's motor circuit protector and contactor, and the portal's feeder, in 4G10 through the floor
- * chain. In the portal cabinet: each robot's feeder, in 4G2.5 through its trolley chain and across its slip ring. A
- * conductor sized in mm2 is held to the AWG size it has more copper than: NEC 240.4(D) protects 14 AWG at 15 A and 10 AWG
- * at 30 A (read through a web search on 2026-11-17:
+ * the bay cabinet: the pump's motor circuit protector and contactor; each arm controller's feeder, 30 A in 10 AWG under
+ * the floor to the controller's own main switch; and each head drive box's feeder, 15 A in 4G2.5 through the track's
+ * chain and along the arm. A conductor sized in mm2 is held to the AWG size it has more copper than: NEC 240.4(D)
+ * protects 14 AWG at 15 A and 10 AWG at 30 A (read through a web search on 2026-11-17:
  * https://www.ecmweb.com/national-electrical-code/code-basics/article/20885916/article-240-overcurrent-protection).
  */
 export const SERVICE_ONE_LINE = {
-  feedBreakerA: 50,
-  mainSwitchA: 60,
+  feedBreakerA: 60,
+  mainSwitchA: 100,
   sccrKa: 10,
-  portalFeederA: 40, portalFeederMm2: 10,
-  robotFeederA: 15, robotFeederMm2: 2.5,
+  armFeederA: 30, armFeederAwg: 10,
+  headFeederA: 15, headFeederMm2: 2.5,
 } as const;
 
-/** A load's current at 480 V: a motor's table current, a drive's or a control load's input current. */
+/** A load's current at 480 V: a motor's table current, a controller's from its kVA, a drive's or a control load's input current. */
 export const loadAmps = (l: (typeof SERVICE_LOADS)[number]): number =>
-  'amps' in l ? l.amps : (l.kw * 1000) / (Math.sqrt(3) * SERVICE_SUPPLY.volts * SERVICE_SUPPLY.drivePf * (l.kind === 'drive' ? SERVICE_SUPPLY.driveEff : 1));
+  'amps' in l ? l.amps
+    : 'kva' in l ? (l.kva * 1000) / (Math.sqrt(3) * SERVICE_SUPPLY.volts)
+      : (l.kw * 1000) / (Math.sqrt(3) * SERVICE_SUPPLY.volts * SERVICE_SUPPLY.drivePf * (l.kind === 'drive' ? SERVICE_SUPPLY.driveEff : 1));
 
 /** The bay's supply current by NEC 670.4(A): 125 % of the largest motor's plus the sum of the rest. */
 export function serviceDesignAmps(): number {
@@ -114,14 +121,12 @@ export function serviceDesignAmps(): number {
 const driveAmps = (kw: number): number => (kw * 1000) / (Math.sqrt(3) * SERVICE_SUPPLY.volts * SERVICE_SUPPLY.drivePf * SERVICE_SUPPLY.driveEff);
 /** NEC 670.4(A) over a group of drives: 125 % of the largest one's current plus the sum of the rest. */
 const groupAmps = (kws: number[]): number => 0.25 * driveAmps(Math.max(...kws)) + kws.reduce((s, k) => s + driveAmps(k), 0);
-const behindSlipRing = (): number[] => [R.z, R.tilt, R.headSmall, ...Array.from({ length: R.nutrunners }, () => R.nutrunner)];
 
-/** One robot's supply across its slip ring: what turns with the slew (its feeder in the portal cabinet carries it). */
-export const robotSupplyAmps = (): number => groupAmps(behindSlipRing());
+/** One arm controller's supply: its connected rating (its feeder in the bay cabinet carries it). */
+export const armSupplyAmps = (): number => (ARM_CONTROLLER_KVA * 1000) / (Math.sqrt(3) * SERVICE_SUPPLY.volts);
 
-/** The portal's supply through the floor chain: both robots, their trolleys and slews, and the 2 travel drives. */
-export const portalSupplyAmps = (): number =>
-  groupAmps([...behindSlipRing(), ...behindSlipRing(), R.trolley, R.slew, R.trolley, R.slew, TRAVEL_DRIVE_KW, TRAVEL_DRIVE_KW]);
+/** One head drive box's supply through its track's chain: the head's small drives and its 5 nutrunners. */
+export const headSupplyAmps = (): number => groupAmps([R.headSmall, ...Array.from({ length: R.nutrunners }, () => R.nutrunner)]);
 
 /** Copper conductors by NEC Table 310.16, 75 °C column (AWG, amperes). */
 export const AMPACITY_75C = [[10, 35], [8, 50], [6, 65], [4, 85], [3, 100], [2, 115]] as const;
@@ -179,8 +184,8 @@ export function serviceBayFeeds(): ServiceBayFeed[] {
     const netM = pathLength(net) * M * NETWORK_ALLOWANCE.lie + SERVICE_NET_RISE_M + NETWORK_ALLOWANCE.endsM;
     return { bay: (i + 1) as 1 | 2, cabinet, route, routeM, feedM, netM };
   });
-  // one size for both bays: the smallest that carries the load and keeps the farther bay's drop under 3 %
-  const pick = AMPACITY_75C.find(([n, a]) => a >= amps && bays.every((b) => dropPctAmps(amps, b.feedM, awgMm2(n)) < 3))
+  // one size for both bays: the smallest that carries the load and the feed's breaker, and keeps the farther bay's drop under 3 %
+  const pick = AMPACITY_75C.find(([n, a]) => a >= Math.max(amps, SERVICE_ONE_LINE.feedBreakerA) && bays.every((b) => dropPctAmps(amps, b.feedM, awgMm2(n)) < 3))
     ?? AMPACITY_75C[AMPACITY_75C.length - 1];
   const [n, a] = pick;
   return bays.map((b) => ({

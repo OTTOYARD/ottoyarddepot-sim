@@ -311,7 +311,7 @@ fed straight from its transformer, and each feed's length is measured in `src/li
 - **The 3D yard DRAWS each car as its vehicle model (2026-11-13); nothing else reads the model.**
   `fleetModels/assign.ts` names a car's model from the twin's row (`port.profile`, else make and model),
   `fleetModels/yardLod.ts` bakes a light model (at most 12,000 triangles, `yardLod.test.ts`) and
-  `three/fleetYard.ts` draws every car of a model instanced (at most 15 draw calls a model, one in the
+  `three/fleetYard.ts` draws every car of a model instanced (at most 16 draw calls a model, one in the
   shadow pass). The traffic body, every clearance, every robot, the charge-port ring and the 2D plan
   are still the one generic car above, which is also what a car the row does not name is drawn as.
   The models differ from it in size (3.63 to 5.03 m long): do not "fix" that in the renderer. A new
@@ -370,10 +370,26 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `tireSpec.ts` free of site imports. The bay's feed from TX-AUX and the machine's feeders are `siteService.ts`
   (`SERVICE_ONE_LINE`), and the CAD's cable schedule must name the same ratings (`cadCables.test.ts`). The build checks
   every conduit's fill (NEC Chapter 9, Table 1) and raises on an overfilled one. OTTO-Q has no wheel service yet, so the
-  yard draws each machine at home and the cockpits carry its facts but show no live state. ⚠️ A changed `tireSpec`, a
-  new fleet car or new wheel facts needs `CAD_SPEC_WRITE=1` for `cadSpec` and `cadPoses`, then `cad/build.py tire_bay`,
-  `cad/clash.py tire_bay --baseline` and `cad/line_ends.py tire_bay`, then `ROBOT_FACTS_WRITE=1` for the facts file
-  and its copy to both cockpits.
+  yard draws each machine at home and the cockpits carry its facts but show no live state.
+- **OTTO-TIRE is now 2 arms and 2 wheel walls, key `tire_cell` (2026-12-04).** Chase found the first machine could not
+  return a used wheel to a rack or take one from stock, and asked for arms. The paragraph above describes the first
+  machine; what it says about `WHEEL_FACTS`, the import cycle, the feed and the conduit fill still holds.
+  `docs/OTTO-TIRE-V2-DESIGN.md` (section 12 is what is built). Numbers `src/lib/ottoTire/tireCellSpec.ts`, kinematics
+  `tireArm.ts`, program `tireCellProgram.ts`, live session `tireSession.ts`, CAD `cad/otto_cad/robots/tire_cell.py`, 2D
+  `src/components/canvas/TireCell2D.tsx`, plan solids `structurePlan.tireBaySolids` from `tireCellSpec.PLAN`.
+  `tireProgram.ts`, `tireSpec.ts` and `cad/otto_cad/robots/tire_bay.py` stay as libraries the new machine reads (wheel
+  facts, lift, head parts): do not delete them, and `tire_bay` is in no build list. `cadYard.test.ts` measures the arm
+  against each fleet car at each wheel; a changed head, finger or arm must keep it. ⚠️ A changed `tireCellSpec`, a new
+  fleet car or new wheel facts needs `CAD_SPEC_WRITE=1` for `cadSpec` and `cadPoses`, then `cad/build.py tire_cell`,
+  `cad/clash.py tire_cell --baseline` and `cad/line_ends.py tire_cell`, then `ROBOT_FACTS_WRITE=1` for the facts file
+  and its copy to both cockpits. ⚠️ Two keys are kept for the cockpits: the facts file's entry is still `tire_bay`
+  (`machineFacts.FACTS_KEY`), and a link with `robot=tire_bay` opens `tire_cell` (`cockpitLinks.LINK_ROBOT_ALIAS`).
+  **Wheels are drawn (2026-12-04, design doc 12.6).** Each program step carries a `WheelBook`; `tireWheels.wheelPlaces`
+  gives each wheel's place; `tireWheels.test.ts` proves no wheel jumps, is lost or is doubled at a change of the book,
+  so a new step that moves a wheel must change the book at the instant the head's grip changes. A yard car's wheel is
+  its own baked part (`yardLod` `wheel`/`wheels`), drawn 4 times a car, so a car on the lift can show a bare axle.
+  The program works where the yard's car stands (body centre on the lift mark, `tireVehicle`). ⚠️ The wall's stock in
+  the yard is a stand-in: OTTO-Q has no record of a wall's contents.
 - **A car's doors are per flank, and on the charger's flank per OPENING (2026-11-13, per opening 2026-11-14).**
   Every charger stands on the car's left (the cleaning arm's PORT flank), and an open left door leaf is where the
   charge arm stands or passes. Chase: charge and clean together where the design allows, one after the other only
@@ -569,7 +585,7 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `src/lib/twin/robotFacts.json`: when the file changes, copy it to both**, with the wire types
   (`src/lib/ottoTwin.ts` to their `src/lib/twin/types.ts`) if those moved. What a machine is DOING they read from the
   snapshot and the depot cards, never from that file. A cockpit opens this tab on one machine with
-  `/?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_bay>` (`cockpitLinks.ts`): keep those keys. The tab's
+  `/?tab=robotics&robot=<charge_arm|clean_arm|wash_gantry|tire_cell>` (`cockpitLinks.ts`): keep those keys, and `tire_bay`, which opens `tire_cell`. The tab's
   banner links back to PULSE's Robots tab (`pulseRobotsUrl`, `/?tab=robots`).
   `docs/OTTO-ROBOTICS-CAD.md`, "What the two cockpits show".
 - **From above, the roofs fade (2026-10-20):** the solar modules and roof membranes go to 16% when the camera looks

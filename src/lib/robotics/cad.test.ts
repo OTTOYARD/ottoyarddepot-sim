@@ -30,9 +30,10 @@ import { CLEAN_ARM_NODES } from '@/lib/ottoCleanArm/buildCleanArm';
 import { cleanJointsAt, sidesFor } from '@/lib/ottoCleanArm/cleanArmPose';
 import { WASH_GANTRY, WASH_HOME_DY } from '@/lib/ottoWash/washSpec';
 import { WASH_SHELL } from '@/lib/structurePlan';
-import { HEAD as TIRE_HEAD, LIFT as TIRE_LIFT, PORTAL as TIRE_PORTAL, SLEW, TROLLEY, ZAXIS } from '@/lib/ottoTire/tireSpec';
-import { homeState, tireAngles } from '@/lib/ottoTire/tireProgram';
-import { cleanAngles, cycleScript, posePresets, type Bom, type Manifest, type RobotKey } from './catalog';
+import { HEAD as TIRE_HEAD, LIFT as TIRE_LIFT } from '@/lib/ottoTire/tireSpec';
+import { ARM as CELL_ARM, FINGER as CELL_FINGER, TRACK as CELL_TRACK } from '@/lib/ottoTire/tireCellSpec';
+import { cellAngles, cellHome } from '@/lib/ottoTire/tireCellProgram';
+import { CAD_KEYS, cleanAngles, cycleScript, posePresets, type Bom, type Manifest, type RobotKey } from './catalog';
 
 const PUB = resolve(__dirname, '../../../public/cad');
 const manifest = JSON.parse(readFileSync(`${PUB}/manifest.json`, 'utf8')) as Manifest;
@@ -53,7 +54,7 @@ const byName = (g: Gltf, name: string) => g.nodes.find((n) => n.name === name ||
 const t = (n: GNode | undefined) => n?.translation ?? [0, 0, 0];
 const jointOf = (n: GNode | undefined) => n?.extras?.joint as { name: string; axis: number[]; stowed: number; kind: string; limits: number[] } | undefined;
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: files', (k) => {
+describe.each([...CAD_KEYS])('%s: files', (k) => {
   const bom = bomOf(k);
   const g = glbOf(k);
   const entry = manifest.robots.find((r) => r.key === k)!;
@@ -194,24 +195,22 @@ describe('wash machine: the twin\'s machine', () => {
   });
 });
 
-describe('tire bay: the twin\'s machine', () => {
-  const g = glbOf('tire_bay');
+describe('tire bay: the twin\'s machine (OTTO-TIRE v2)', () => {
+  const g = glbOf('tire_cell');
   const joints = new Map(g.nodes.map(jointOf).filter((j): j is NonNullable<typeof j> => !!j).map((j) => [j.name, j]));
-  const home = tireAngles(homeState());
+  const home = cellAngles(cellHome());
   const lim = (name: string) => joints.get(name)!.limits;
   it('has exactly the joints the twin\'s program drives, and stows at the program\'s home', () => {
     expect([...joints.keys()].sort()).toEqual(Object.keys(home).sort());
     for (const [name, v] of Object.entries(home)) expect(joints.get(name)!.stowed, name).toBeCloseTo(v, 4);
   });
-  it('gives each joint the travel tireSpec gives it (the GLB writes a limit to 4 decimals)', () => {
-    expect(lim('TB_PORTAL')).toEqual([expect.closeTo(TIRE_PORTAL.travelFrom, 4), expect.closeTo(TIRE_PORTAL.travelTo, 4)]);
+  it('gives each joint the travel its spec gives it (the GLB writes a limit to 4 decimals)', () => {
     expect(lim('TB_RAM_F')).toEqual([0, expect.closeTo(TIRE_LIFT.fullRise, 4)]);
     expect(lim('TB_RAM_R')).toEqual([0, expect.closeTo(TIRE_LIFT.fullRise, 4)]);
     for (const s of ['W', 'E']) {
-      expect(lim(`TB_TROL_${s}`)).toEqual([expect.closeTo(TROLLEY.from, 4), expect.closeTo(TROLLEY.to, 4)]);
-      expect(lim(`TB_SLEW_${s}`)).toEqual([expect.closeTo(SLEW.from, 4), expect.closeTo(SLEW.to, 4)]);
-      expect(lim(`TB_Z_${s}`)).toEqual([0, expect.closeTo(ZAXIS.to - ZAXIS.from, 4)]);
-      expect(lim(`TB_TILT_${s}`)).toEqual([expect.closeTo(-TIRE_HEAD.tilt, 4), expect.closeTo(TIRE_HEAD.tilt, 4)]);
+      expect(lim(`TB_TRACK_${s}`)).toEqual([expect.closeTo(CELL_TRACK.travelFrom, 4), expect.closeTo(CELL_TRACK.travelTo, 4)]);
+      CELL_ARM.limits.forEach(([lo, hi], i) => expect(lim(`TB_J${i + 1}_${s}`), `J${i + 1}`).toEqual([expect.closeTo(lo, 4), expect.closeTo(hi, 4)]));
+      expect(lim(`TB_FING_${s}`)).toEqual([expect.closeTo(CELL_FINGER.to, 4), expect.closeTo(CELL_FINGER.from, 4)]);
       expect(lim(`TB_ACLU_${s}`)).toEqual([expect.closeTo(-TIRE_HEAD.aRange, 4), expect.closeTo(TIRE_HEAD.aRange, 4)]);
       expect(lim(`TB_GRIP_${s}`)).toEqual([0, expect.closeTo(TIRE_HEAD.grip, 4)]);
       expect(lim(`TB_COVER_${s}`)).toEqual([0, expect.closeTo(TIRE_HEAD.cover, 4)]);
@@ -220,13 +219,14 @@ describe('tire bay: the twin\'s machine', () => {
       for (const f of ['F', 'R']) expect(lim(`TB_RCH${f}_${s}`)).toEqual([0, expect.closeTo(TIRE_LIFT.reach[1] - TIRE_LIFT.reach[0], 4)]);
     }
   });
-  it('stands the portal\'s 2 rail beams where tireSpec does, along its whole rail', () => {
-    const rails = g.nodes.filter((n) => n.extras?.part === 'TB-RLB').map((n) => t(n)[0]).sort((a, b) => a - b);
-    expect(rails).toEqual([expect.closeTo(-TIRE_PORTAL.railX, 4), expect.closeTo(TIRE_PORTAL.railX, 4)]);
+  it('stands each arm\'s carriage on its track, the spec\'s distance from the drive line', () => {
+    // each carriage's node is in its own side's frame (the east side's is the west's turned about the lift mark)
+    const xs = g.nodes.filter((n) => /^Carriage[WE]$/.test(n.name ?? '')).map((n) => Math.abs(t(n)[0]));
+    expect(xs).toEqual([expect.closeTo(CELL_TRACK.x, 4), expect.closeTo(CELL_TRACK.x, 4)]);
   });
 });
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: the twin\'s moves fit the CAD\'s joints', (k) => {
+describe.each([...CAD_KEYS])('%s: the twin\'s moves fit the CAD\'s joints', (k) => {
   const g = glbOf(k);
   const joints = new Map(g.nodes.map(jointOf).filter((j): j is NonNullable<typeof j> => !!j).map((j) => [j.name, j as typeof j & { limits: [number, number] }]));
   const inside = (where: string, angles: Record<string, number>) => {
@@ -269,7 +269,7 @@ const baseline = JSON.parse(readFileSync(resolve(__dirname, '../../../cad/clash_
 const posesFile = JSON.parse(readFileSync(resolve(__dirname, '../../../cad/spec/poses.json'), 'utf8')) as
   { robots: Record<RobotKey, { id: string }[]> };
 
-describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey[])('%s: clash check', (k) => {
+describe.each([...CAD_KEYS])('%s: clash check', (k) => {
   const rep = JSON.parse(readFileSync(`${PUB}/${k}.clash.json`, 'utf8')) as {
     glbSha256: string; poses: string[]; clashes: unknown[]; floating: unknown[]; counts: Record<string, number>;
   };
@@ -287,6 +287,6 @@ describe.each(['charge_arm', 'clean_arm', 'wash_gantry', 'tire_bay'] as RobotKey
   });
 });
 
-it.each(['wash_gantry', 'clean_arm', 'charge_arm', 'tire_bay'] as RobotKey[])('%s: no clash and no floating part at any pose', (k) => {
+it.each(['wash_gantry', 'clean_arm', 'charge_arm', 'tire_cell'] as RobotKey[])('%s: no clash and no floating part at any pose', (k) => {
   expect(baseline[k]).toEqual({ clashes: 0, floatingGroups: 0 });
 });

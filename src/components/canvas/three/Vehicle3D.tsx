@@ -47,7 +47,7 @@ import type { Vehicle } from '@/engine/types';
 // EACH CAR IS NOW DRAWN AS ITS OWN VEHICLE MODEL (2026-11-13): a car the twin's
 // row names (lib/fleetModels/assign.ts) is drawn as that model's light yard
 // model (lib/fleetModels/yardLod.ts, fleetYard.ts): one more set of instanced
-// meshes per model, at most 15 draw calls for every car of a model together.
+// meshes per model, at most 16 draw calls for every car of a model together.
 // A car the row does not name, and every car until its model is baked, is the
 // generic car below. This is a drawing choice only: the pose, the charge port,
 // the hover badge and the owner marks are the generic car's, unchanged, and the
@@ -444,7 +444,10 @@ export function VehicleFleet({ vehicles }: { vehicles: Vehicle[] }) {
       const mf = r.model ? modelFleets.get(r.model) : undefined;
       if (mf) {
         // This car's own vehicle model, at the generic car's pose; its doors open by the same door store value.
-        writeModelCar(mf, r.slot, d.x, yl, d.z, d.yaw, open ? open.right : 0, open ? open.left : 0, r.status !== null, open?.rightEach, open?.leftEach);
+        // On the lift its wheels hang on their suspension, and an axle the tire machine has stripped is drawn bare.
+        const lw = liftStore.wheels(r.id);
+        writeModelCar(mf, r.slot, d.x, yl, d.z, d.yaw, open ? open.right : 0, open ? open.left : 0, r.status !== null, open?.rightEach, open?.leftEach,
+          lw && { drop: lw.drop * PLAN_UNITS_PER_METRE, bare: lw.bare });
       } else {
         // Tyres rest ON the deck, the same grade the OTTO-CHARGE ARM mounts off.
         writeYaw(car, i, d.x, yl, d.z, d.yaw);

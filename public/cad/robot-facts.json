@@ -510,16 +510,17 @@
    "stallType": "service_bay",
    "where": "One in each service bay.",
    "summary": [
-    "A wheel change line in each service bay. The lift rises out of the floor and lifts the car 0.5 m.",
-    "A portal on 2 floor rails carries 2 wheel robots, one each side of the car.",
-    "Each head takes off the 5 nuts and keeps each one in its socket. It sets the old wheel in a rack and puts on a new one.",
-    "It tightens each nut to the car's torque. Its cameras check each step."
+    "A wheel service cell in each service bay. The lift rises out of the floor and lifts the car 0.5 m.",
+    "A robot arm on a floor track stands each side of the car. Each carries the wheel head.",
+    "Each head takes off the 5 nuts and keeps each one in its socket. It tightens each nut to the car's torque.",
+    "A wheel that comes off goes into the wall. A new wheel comes out of the wall.",
+    "In a rotation each wheel moves between the front and the rear on its own side."
    ],
    "owner": [
-    "A machine changes the wheels of your car in the service bay. No person lifts a wheel.",
-    "It fits a new set when the tread is worn. It rotates your tyres once a quarter.",
+    "Two robot arms change the wheels of your car in the service bay. No person lifts a wheel.",
+    "They fit a new set when the tread is worn. They rotate your tyres once a quarter.",
     "A flat tyre is not changed here. The car comes in on a tow truck and is changed where it is parked.",
-    "Your car stands on steel locks while the robots work, never on the oil.",
+    "Your car stands on steel locks while the arms work, never on the oil.",
     "Each nut stays in its own socket until it is back on. Each one is tightened to your car's torque.",
     "The torque and the angle of every nut are recorded.",
     "Your car leaves only when every wheel is back on and checked."
@@ -535,7 +536,7 @@
    "steps": [
     {
      "id": "home",
-     "label": "Ready. The portal and both robots wait at the exit end",
+     "label": "Ready. Both arms wait north of the wheel wall",
      "seconds": 2
     },
     {
@@ -559,9 +560,9 @@
      "seconds": 12
     },
     {
-     "id": "f_portal",
-     "label": "The portal moves to the front wheels",
-     "seconds": 6
+     "id": "f_go",
+     "label": "The arms go to the front wheels",
+     "seconds": 4
     },
     {
      "id": "f_lower",
@@ -570,7 +571,7 @@
     },
     {
      "id": "f_approach",
-     "label": "The heads come in, 0.10 m off the tyres. The cameras find each wheel and its nuts",
+     "label": "The heads come in, 0.10 m off the tyres. The cameras find each wheel and its nuts and measure the tread. The reader takes each tyre pressure sensor's number",
      "seconds": 6
     },
     {
@@ -580,7 +581,7 @@
     },
     {
      "id": "f_cups_on",
-     "label": "The cups take hold of the cover",
+     "label": "The cups take hold of the front cover",
      "seconds": 3
     },
     {
@@ -595,12 +596,17 @@
     },
     {
      "id": "f_cover_turn",
-     "label": "Each robot turns to its portal leg with the cover",
+     "label": "Each head turns to the wall side with the cover",
      "seconds": 4
     },
     {
+     "id": "f_cover_go",
+     "label": "The arms carry the covers to the tool stations",
+     "seconds": 3
+    },
+    {
      "id": "f_cover_nest",
-     "label": "Each cover goes into its nest on the portal leg",
+     "label": "Each cover goes into its nest",
      "seconds": 5
     },
     {
@@ -609,8 +615,13 @@
      "seconds": 3
     },
     {
+     "id": "f_cover_return",
+     "label": "The arms go back to the front wheels",
+     "seconds": 3
+    },
+    {
      "id": "f_cover_back",
-     "label": "Each robot turns back to the car",
+     "label": "Each head turns back to the car",
      "seconds": 4
     },
     {
@@ -620,7 +631,7 @@
     },
     {
      "id": "f_grip",
-     "label": "The rollers close on each tyre below its centre. The cluster turns to the nuts",
+     "label": "The rollers close on each front tyre below its centre and the finger comes down on its top. The cluster turns to the nuts",
      "seconds": 5
     },
     {
@@ -640,7 +651,7 @@
     },
     {
      "id": "f_pull",
-     "label": "Each wheel comes straight off its studs",
+     "label": "Each front wheel comes straight off its hub. The force sensor feels it come free",
      "seconds": 4
     },
     {
@@ -655,72 +666,72 @@
     },
     {
      "id": "f_turn_old",
-     "label": "Each robot turns its old wheel to the wall side",
+     "label": "Each head turns its old wheel to the wall side",
      "seconds": 4
     },
     {
-     "id": "f_to_old",
-     "label": "The portal carries the old wheels to the OLD racks",
-     "seconds": 6
-    },
-    {
-     "id": "f_rack_near",
-     "label": "The heads move each wheel up to its cradle",
+     "id": "f_to_cell",
+     "label": "The arms carry the old wheels to their cells in the wheel wall",
      "seconds": 3
     },
     {
-     "id": "f_rack_in",
-     "label": "The heads move each wheel over its cradle",
+     "id": "f_cell_near",
+     "label": "The heads move each wheel up to its cell",
      "seconds": 3
     },
     {
-     "id": "f_rack_down",
-     "label": "The heads set each old wheel down in its cradle",
-     "seconds": 4
+     "id": "f_cell_in",
+     "label": "The heads move each wheel in over its rollers",
+     "seconds": 3
     },
     {
-     "id": "f_release",
-     "label": "The rollers open",
+     "id": "f_cell_down",
+     "label": "The heads set each wheel down on its rollers. The cell's sensor sees it",
      "seconds": 2
     },
     {
-     "id": "f_rack_out",
-     "label": "The heads back away from the old wheels",
+     "id": "f_release",
+     "label": "The rollers and the finger open",
+     "seconds": 2
+    },
+    {
+     "id": "f_cell_out",
+     "label": "The heads back away from the wheels",
      "seconds": 3
     },
     {
-     "id": "f_to_new",
-     "label": "The portal goes to the NEW racks",
-     "seconds": 9
-    },
-    {
-     "id": "f_new_in",
-     "label": "The heads move over the new wheels",
+     "id": "f_new_to_take",
+     "label": "The arms go to the new wheels in the wheel wall",
      "seconds": 3
     },
     {
-     "id": "f_new_grip",
-     "label": "The rollers close on each new tyre",
+     "id": "f_new_take_in",
+     "label": "The heads move over the wheels",
      "seconds": 3
     },
     {
-     "id": "f_new_up",
-     "label": "The heads lift the new wheels out of their cradles",
-     "seconds": 4
+     "id": "f_new_take_grip",
+     "label": "The rollers close on each tyre and the finger comes down",
+     "seconds": 3
     },
     {
-     "id": "f_new_out",
-     "label": "The heads back away from the racks",
+     "id": "f_new_take_up",
+     "label": "The heads lift the wheels off their rollers",
+     "seconds": 2
+    },
+    {
+     "id": "f_new_take_out",
+     "label": "The heads back away from the wall with the wheels",
      "seconds": 3
     },
     {
      "id": "f_to_axle",
-     "label": "The portal carries the new wheels to the front hubs",
-     "seconds": 7
+     "label": "The arms carry the wheels to the front hubs",
+     "seconds": 3
     },
     {
      "id": "f_turn_car",
-     "label": "Each robot turns the new wheel to the car",
+     "label": "Each head turns the wheel to the car",
      "seconds": 4
     },
     {
@@ -729,18 +740,13 @@
      "seconds": 3
     },
     {
-     "id": "f_lower_hub",
-     "label": "The heads go down to the hubs' height",
-     "seconds": 4
-    },
-    {
      "id": "f_align",
-     "label": "The cameras find the studs. The rollers turn each wheel to them",
+     "label": "The cameras find the front studs. The rollers turn each wheel to them",
      "seconds": 6
     },
     {
      "id": "f_mount",
-     "label": "Each wheel goes onto its hub, on the studs and the centre bore",
+     "label": "Each wheel goes onto its front hub, on the studs and the centre bore. The force sensor guides it on",
      "seconds": 5
     },
     {
@@ -749,9 +755,14 @@
      "seconds": 3
     },
     {
+     "id": "f_seat",
+     "label": "All 5 run down. Then each is tightened to 53 N m in a star order. The wheel seats on the hub",
+     "seconds": 12
+    },
+    {
      "id": "f_torque",
-     "label": "All 5 run down. Then each is tightened to 175 N m in a star order",
-     "seconds": 23
+     "label": "Each is tightened to 175 N m in a star order. The head records each torque and angle",
+     "seconds": 14
     },
     {
      "id": "f_nuts_out",
@@ -760,7 +771,7 @@
     },
     {
      "id": "f_open",
-     "label": "The rollers open",
+     "label": "The rollers and the finger open",
      "seconds": 2
     },
     {
@@ -775,12 +786,17 @@
     },
     {
      "id": "f_cover_fetch",
-     "label": "Each robot turns to its portal leg",
+     "label": "Each head turns to the wall side",
      "seconds": 4
     },
     {
+     "id": "f_cover_get",
+     "label": "The arms go to the tool stations",
+     "seconds": 3
+    },
+    {
      "id": "f_cups_reach",
-     "label": "The cups come out to the cover in the nest",
+     "label": "The cups come out to the cover in its nest",
      "seconds": 5
     },
     {
@@ -789,8 +805,13 @@
      "seconds": 3
     },
     {
+     "id": "f_cover_bring",
+     "label": "The arms carry the covers to the front wheels",
+     "seconds": 3
+    },
+    {
      "id": "f_cover_return",
-     "label": "Each robot turns back to the car with the cover",
+     "label": "Each head turns back to the car with the cover",
      "seconds": 4
     },
     {
@@ -809,14 +830,9 @@
      "seconds": 3
     },
     {
-     "id": "f_up",
-     "label": "The heads go up to the travel height",
-     "seconds": 3
-    },
-    {
-     "id": "r_portal",
-     "label": "The portal moves to the rear wheels",
-     "seconds": 6
+     "id": "r_go",
+     "label": "The arms go to the rear wheels",
+     "seconds": 4
     },
     {
      "id": "r_lower",
@@ -825,7 +841,7 @@
     },
     {
      "id": "r_approach",
-     "label": "The heads come in, 0.10 m off the tyres. The cameras find each wheel and its nuts",
+     "label": "The heads come in, 0.10 m off the tyres. The cameras find each wheel and its nuts and measure the tread. The reader takes each tyre pressure sensor's number",
      "seconds": 6
     },
     {
@@ -835,7 +851,7 @@
     },
     {
      "id": "r_cups_on",
-     "label": "The cups take hold of the cover",
+     "label": "The cups take hold of the rear cover",
      "seconds": 3
     },
     {
@@ -850,12 +866,17 @@
     },
     {
      "id": "r_cover_turn",
-     "label": "Each robot turns to its portal leg with the cover",
+     "label": "Each head turns to the wall side with the cover",
      "seconds": 4
     },
     {
+     "id": "r_cover_go",
+     "label": "The arms carry the covers to the tool stations",
+     "seconds": 6
+    },
+    {
      "id": "r_cover_nest",
-     "label": "Each cover goes into its nest on the portal leg",
+     "label": "Each cover goes into its nest",
      "seconds": 5
     },
     {
@@ -864,8 +885,13 @@
      "seconds": 3
     },
     {
+     "id": "r_cover_return",
+     "label": "The arms go back to the rear wheels",
+     "seconds": 6
+    },
+    {
      "id": "r_cover_back",
-     "label": "Each robot turns back to the car",
+     "label": "Each head turns back to the car",
      "seconds": 4
     },
     {
@@ -875,7 +901,7 @@
     },
     {
      "id": "r_grip",
-     "label": "The rollers close on each tyre below its centre. The cluster turns to the nuts",
+     "label": "The rollers close on each rear tyre below its centre and the finger comes down on its top. The cluster turns to the nuts",
      "seconds": 5
     },
     {
@@ -895,7 +921,7 @@
     },
     {
      "id": "r_pull",
-     "label": "Each wheel comes straight off its studs",
+     "label": "Each rear wheel comes straight off its hub. The force sensor feels it come free",
      "seconds": 4
     },
     {
@@ -910,72 +936,72 @@
     },
     {
      "id": "r_turn_old",
-     "label": "Each robot turns its old wheel to the wall side",
+     "label": "Each head turns its old wheel to the wall side",
      "seconds": 4
     },
     {
-     "id": "r_to_old",
-     "label": "The portal carries the old wheels to the OLD racks",
-     "seconds": 6
-    },
-    {
-     "id": "r_rack_near",
-     "label": "The heads move each wheel up to its cradle",
+     "id": "r_to_cell",
+     "label": "The arms carry the old wheels to their cells in the wheel wall",
      "seconds": 3
     },
     {
-     "id": "r_rack_in",
-     "label": "The heads move each wheel over its cradle",
+     "id": "r_cell_near",
+     "label": "The heads move each wheel up to its cell",
      "seconds": 3
     },
     {
-     "id": "r_rack_down",
-     "label": "The heads set each old wheel down in its cradle",
-     "seconds": 4
+     "id": "r_cell_in",
+     "label": "The heads move each wheel in over its rollers",
+     "seconds": 3
     },
     {
-     "id": "r_release",
-     "label": "The rollers open",
+     "id": "r_cell_down",
+     "label": "The heads set each wheel down on its rollers. The cell's sensor sees it",
      "seconds": 2
     },
     {
-     "id": "r_rack_out",
-     "label": "The heads back away from the old wheels",
+     "id": "r_release",
+     "label": "The rollers and the finger open",
+     "seconds": 2
+    },
+    {
+     "id": "r_cell_out",
+     "label": "The heads back away from the wheels",
      "seconds": 3
     },
     {
-     "id": "r_to_new",
-     "label": "The portal goes to the NEW racks",
-     "seconds": 9
-    },
-    {
-     "id": "r_new_in",
-     "label": "The heads move over the new wheels",
+     "id": "r_new_to_take",
+     "label": "The arms go to the new wheels in the wheel wall",
      "seconds": 3
     },
     {
-     "id": "r_new_grip",
-     "label": "The rollers close on each new tyre",
+     "id": "r_new_take_in",
+     "label": "The heads move over the wheels",
      "seconds": 3
     },
     {
-     "id": "r_new_up",
-     "label": "The heads lift the new wheels out of their cradles",
-     "seconds": 4
+     "id": "r_new_take_grip",
+     "label": "The rollers close on each tyre and the finger comes down",
+     "seconds": 3
     },
     {
-     "id": "r_new_out",
-     "label": "The heads back away from the racks",
+     "id": "r_new_take_up",
+     "label": "The heads lift the wheels off their rollers",
+     "seconds": 2
+    },
+    {
+     "id": "r_new_take_out",
+     "label": "The heads back away from the wall with the wheels",
      "seconds": 3
     },
     {
      "id": "r_to_axle",
-     "label": "The portal carries the new wheels to the rear hubs",
-     "seconds": 7
+     "label": "The arms carry the wheels to the rear hubs",
+     "seconds": 3
     },
     {
      "id": "r_turn_car",
-     "label": "Each robot turns the new wheel to the car",
+     "label": "Each head turns the wheel to the car",
      "seconds": 4
     },
     {
@@ -984,18 +1010,13 @@
      "seconds": 3
     },
     {
-     "id": "r_lower_hub",
-     "label": "The heads go down to the hubs' height",
-     "seconds": 4
-    },
-    {
      "id": "r_align",
-     "label": "The cameras find the studs. The rollers turn each wheel to them",
+     "label": "The cameras find the rear studs. The rollers turn each wheel to them",
      "seconds": 6
     },
     {
      "id": "r_mount",
-     "label": "Each wheel goes onto its hub, on the studs and the centre bore",
+     "label": "Each wheel goes onto its rear hub, on the studs and the centre bore. The force sensor guides it on",
      "seconds": 5
     },
     {
@@ -1004,9 +1025,14 @@
      "seconds": 3
     },
     {
+     "id": "r_seat",
+     "label": "All 5 run down. Then each is tightened to 53 N m in a star order. The wheel seats on the hub",
+     "seconds": 12
+    },
+    {
      "id": "r_torque",
-     "label": "All 5 run down. Then each is tightened to 175 N m in a star order",
-     "seconds": 23
+     "label": "Each is tightened to 175 N m in a star order. The head records each torque and angle",
+     "seconds": 14
     },
     {
      "id": "r_nuts_out",
@@ -1015,7 +1041,7 @@
     },
     {
      "id": "r_open",
-     "label": "The rollers open",
+     "label": "The rollers and the finger open",
      "seconds": 2
     },
     {
@@ -1030,12 +1056,17 @@
     },
     {
      "id": "r_cover_fetch",
-     "label": "Each robot turns to its portal leg",
+     "label": "Each head turns to the wall side",
      "seconds": 4
     },
     {
+     "id": "r_cover_get",
+     "label": "The arms go to the tool stations",
+     "seconds": 6
+    },
+    {
      "id": "r_cups_reach",
-     "label": "The cups come out to the cover in the nest",
+     "label": "The cups come out to the cover in its nest",
      "seconds": 5
     },
     {
@@ -1044,8 +1075,13 @@
      "seconds": 3
     },
     {
+     "id": "r_cover_bring",
+     "label": "The arms carry the covers to the rear wheels",
+     "seconds": 6
+    },
+    {
      "id": "r_cover_return",
-     "label": "Each robot turns back to the car with the cover",
+     "label": "Each head turns back to the car with the cover",
      "seconds": 4
     },
     {
@@ -1064,14 +1100,14 @@
      "seconds": 3
     },
     {
-     "id": "r_up",
+     "id": "up",
      "label": "The heads go up to the travel height",
      "seconds": 3
     },
     {
      "id": "park",
-     "label": "The portal and both robots go back to the exit end",
-     "seconds": 8
+     "label": "Both arms go back north of the wheel wall",
+     "seconds": 6
     },
     {
      "id": "lift_down",
@@ -1097,11 +1133,23 @@
    "facts": [
     {
      "label": "Time",
-     "value": "About 8.9 min for all 4 wheels. The 2 robots change a front pair, then a rear pair."
+     "value": "About 8.8 min for all 4 wheels. The 2 arms change a front pair, then a rear pair."
     },
     {
      "label": "Rotation",
-     "value": "About 9 min. Each front wheel waits in a rack. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover."
+     "value": "About 8.3 min. Each front wheel waits in a cell of the wall. The rear wheel goes onto the front hub. Then the front wheel goes onto the rear hub. Each wheel keeps its own cover."
+    },
+    {
+     "label": "Arms",
+     "value": "A bought 6-axis industrial arm stands on each carriage. The model draws its links as envelopes. It reaches a wheel on the car and a cell of the wall from one place on its track."
+    },
+    {
+     "label": "Tracks",
+     "value": "Each track lies in a pit in the floor: 2 rails, a rack, and a cable chain in a trench between them. Covers close the pit flush with the floor, so a person walks over it. Brush strips close the 3 slots."
+    },
+    {
+     "label": "Wheel wall",
+     "value": "Each side wall has 7 columns by 2 tiers of cradles: 14 wheels a side, 28 in the bay. The floor tier takes the wheels that come off. A person rolls them out and rolls new wheels in."
     },
     {
      "label": "Lift",
@@ -1124,8 +1172,16 @@
      "value": "Each spindle's transducer records torque and angle for every nut. Pitch circle: 100 to 130 mm."
     },
     {
+     "label": "Torque check",
+     "value": "Ring C is the torque check: 5 hex stubs on torque sensors. The nutrunners tighten against them once a day."
+    },
+    {
      "label": "Grip",
-     "value": "2 powered rollers close on the tread below the wheel's centre and hold it by its shape."
+     "value": "2 powered rollers close on the tread below the wheel's centre and hold it by its shape. With the 2 rollers under the wheel's centre it holds the tyre at 3 points."
+    },
+    {
+     "label": "Force sensor",
+     "value": "With it the arm feels the wheel touch the hub and the studs, and pushes the wheel on gently."
     },
     {
      "label": "Cameras",
@@ -1133,19 +1189,11 @@
     },
     {
      "label": "Wheel covers",
-     "value": "Takes an aero cover off the wheel before the nuts, and presses it back on after."
-    },
-    {
-     "label": "Racks",
-     "value": "Each side has 2 cradles for NEW wheels and 2 for OLD wheels, on the floor outside the door opening. A sensor in each cradle sees a wheel. A person rolls wheels in and out and never lifts one."
+     "value": "Takes an aero cover off the wheel before the nuts, and presses it back on after. A removed aero cover waits in a nest. There are 2 nests a side, one for each axle in a rotation."
     },
     {
      "label": "Wheel bolts",
-     "value": "Holds the head's second socket set, for a car with 17 mm wheel bolts. The head puts its 21 mm sockets into the empty ring and takes the 17 mm set from the other."
-    },
-    {
-     "label": "Clear height",
-     "value": "The beam's underside is 3.10 m up: 0.66 m over the tallest fleet car on the lift."
+     "value": "Ring A takes the head's 21 mm sockets. Ring B holds the 17 mm set."
     },
     {
      "label": "Supply",
@@ -1153,11 +1201,12 @@
     }
    ],
    "safety": [
-    "2 safety laser scanners at opposite corners watch the bay's floor. A person in the bay stops every motion.",
-    "Emergency stops at the south door, on each portal leg and on the cabinet stop every motion.",
+    "2 floor scanners at opposite corners watch the whole floor. A person in the bay stops every motion.",
+    "The doors' closed contacts keep the cell from running with a door open.",
     "The robots start only with all 4 pawls in and the oil let off: the car stands on steel.",
-    "The safety controller in the cabinet cuts each drive's torque (safe torque off) and locks the lift.",
-    "The portal waits at the exit end. A car drives in and out under nothing."
+    "Each arm's controller limits its speed and the space it may move in.",
+    "A person loads the wall only when no car is in the bay and both arms are parked.",
+    "Both arms wait at the exit end, beside the walls. A car drives in and out between them."
    ]
   }
  ]

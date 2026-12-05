@@ -737,6 +737,181 @@
       "TB_RCHR_E": 0
     }
   },
+  "tireCell": {
+    "arm": {
+      "a1": 0.312,
+      "d1": 0.67,
+      "a2": 1.075,
+      "a3": 0.225,
+      "d4": 1.28,
+      "d6": 0.215,
+      "payloadKg": 210,
+      "j5Nm": 1360,
+      "j6Nm": 735,
+      "massKg": 1090,
+      "limits": [
+        [
+          -3.2289,
+          3.2289
+        ],
+        [
+          -1.0472,
+          1.3265
+        ],
+        [
+          -1.3963,
+          2.3562
+        ],
+        [
+          -6.2831,
+          6.2831
+        ],
+        [
+          -2.1817,
+          2.1817
+        ],
+        [
+          -6.2831,
+          6.2831
+        ]
+      ]
+    },
+    "track": {
+      "x": 2.7,
+      "travelFrom": -4,
+      "travelTo": 4,
+      "park": 3.2,
+      "pitDepth": 0.33,
+      "pitHalfW": 0.5,
+      "pitFrom": -4.75,
+      "pitTo": 4.75,
+      "deckY": 0.12,
+      "carriageHalfL": 0.55,
+      "carriageHalfW": 0.45,
+      "off": 1.2,
+      "mps": 1.5
+    },
+    "hang": {
+      "back": 0.2,
+      "up": 0.405,
+      "sensorT": 0.045,
+      "hangerH": 0.175
+    },
+    "finger": {
+      "to": 0.34,
+      "from": 0.43,
+      "padHalfW": 0.06,
+      "padL": 0.09
+    },
+    "wall": {
+      "cols": 7,
+      "pitch": 0.92,
+      "faceX": 3.811,
+      "tierBottom": [
+        0.08,
+        1
+      ],
+      "tyreWMax": 0.3,
+      "tyreRMax": 0.385,
+      "frameX0": 4.115,
+      "frameX1": 4.195,
+      "top": 1.95,
+      "parkCol": 6
+    },
+    "tools": {
+      "z": 4.4,
+      "nestDz": 0.7,
+      "faceX": 3.65,
+      "ringY": [
+        0.45,
+        1.07,
+        1.69
+      ],
+      "pcd": 0.1143,
+      "engage": 0.03,
+      "hexOnHead": 21,
+      "seatY": 0.62
+    },
+    "turnStand": {
+      "z": 3.6,
+      "r": 0.55,
+      "depth": 0.25
+    },
+    "cabinets": {
+      "bay": {
+        "x": 3.7,
+        "w": 0.8,
+        "d": 0.5,
+        "h": 2
+      },
+      "hpu": {
+        "x": 2.96,
+        "w": 0.46,
+        "d": 0.44,
+        "h": 1.15
+      },
+      "armW": {
+        "x": -3.05,
+        "w": 0.72,
+        "d": 0.56,
+        "h": 1.1
+      },
+      "armE": {
+        "x": -3.81,
+        "w": 0.72,
+        "d": 0.56,
+        "h": 1.1
+      }
+    },
+    "stowed": {
+      "TB_TRACK_W": 3.2,
+      "TB_J1_W": 1.3258,
+      "TB_J2_W": -0.3496,
+      "TB_J3_W": 0.6238,
+      "TB_J4_W": 0,
+      "TB_J5_W": 1.2966,
+      "TB_J6_W": 1.3258,
+      "TB_GRIP_W": 0,
+      "TB_CLAMPL_W": 0.37,
+      "TB_CLAMPR_W": 0.37,
+      "TB_ACLU_W": 0,
+      "TB_PCD1_W": 0.0071,
+      "TB_PCD2_W": 0.0071,
+      "TB_PCD3_W": 0.0071,
+      "TB_PCD4_W": 0.0071,
+      "TB_PCD5_W": 0.0071,
+      "TB_COVER_W": 0,
+      "TB_FING_W": 0.43,
+      "TB_TRACK_E": 3.2,
+      "TB_J1_E": -1.3258,
+      "TB_J2_E": -0.3496,
+      "TB_J3_E": 0.6238,
+      "TB_J4_E": 0,
+      "TB_J5_E": 1.2966,
+      "TB_J6_E": -1.3258,
+      "TB_GRIP_E": 0,
+      "TB_CLAMPL_E": 0.37,
+      "TB_CLAMPR_E": 0.37,
+      "TB_ACLU_E": 0,
+      "TB_PCD1_E": 0.0071,
+      "TB_PCD2_E": 0.0071,
+      "TB_PCD3_E": 0.0071,
+      "TB_PCD4_E": 0.0071,
+      "TB_PCD5_E": 0.0071,
+      "TB_COVER_E": 0,
+      "TB_FING_E": 0.43,
+      "TB_RAM_F": 0,
+      "TB_RAM_R": 0,
+      "TB_SWF_W": 0,
+      "TB_RCHF_W": 0,
+      "TB_SWF_E": 0,
+      "TB_RCHF_E": 0,
+      "TB_SWR_W": 0,
+      "TB_RCHR_W": 0,
+      "TB_SWR_E": 0,
+      "TB_RCHR_E": 0
+    }
+  },
   "car": {
     "length": 4.6893,
     "width": 1.914,
@@ -1042,8 +1217,8 @@
         "feedM": 73,
         "fibreM": 33.5,
         "conductor": "3 x 6 AWG copper and an equipment ground",
-        "designAmps": 41.2,
-        "dropPct": 1.74,
+        "designAmps": 47.5,
+        "dropPct": 2.01,
         "faultKa": 2.87
       },
       {
@@ -1051,8 +1226,8 @@
         "feedM": 81.8,
         "fibreM": 42.4,
         "conductor": "3 x 6 AWG copper and an equipment ground",
-        "designAmps": 41.2,
-        "dropPct": 1.96,
+        "designAmps": 47.5,
+        "dropPct": 2.26,
         "faultKa": 2.56
       }
     ]

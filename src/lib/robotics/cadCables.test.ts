@@ -22,7 +22,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { PUBLIC_CAD, depotSceneFromDisk } from '@/test/cadDisk';
 import { flexDefs } from './flexLines';
-import { ROBOT_KEYS, type Bom, type Manifest, type RobotKey } from './catalog';
+import { CAD_KEYS, type Bom, type Manifest, type RobotKey } from './catalog';
 import { SERVICE_ONE_LINE, serviceBayFeeds } from '@/lib/siteService';
 
 const manifest = JSON.parse(readFileSync(`${PUBLIC_CAD}/manifest.json`, 'utf8')) as Manifest;
@@ -30,14 +30,14 @@ const bomOf = (k: RobotKey) => JSON.parse(readFileSync(`${PUBLIC_CAD}/${k}.bom.j
 const flexIds = new Map<RobotKey, Set<string>>();
 const contents = new Map<RobotKey, { chain: string; id: string }[]>();
 beforeAll(async () => {
-  for (const k of ROBOT_KEYS) {
+  for (const k of CAD_KEYS) {
     const defs = flexDefs(await depotSceneFromDisk(k));
     flexIds.set(k, new Set(defs.map((d) => d.id)));
     contents.set(k, defs.flatMap((d) => (d.contents ?? []).map((c) => ({ chain: d.id, id: c.id }))));
   }
 });
 
-describe.each(ROBOT_KEYS)('%s: the cable schedule', (k) => {
+describe.each(CAD_KEYS)('%s: the cable schedule', (k) => {
   const bom = bomOf(k);
   const cables = bom.cables ?? [];
   const ids = new Set(bom.lines.map((l) => l.id));
@@ -269,7 +269,7 @@ describe('OTTO-CLEAN ARM: its supply and network from the canopy\'s board (2026-
 });
 
 describe('every robot\'s cable schedule (2026-11-16)', () => {
-  it.each(ROBOT_KEYS)('%s has no open line', (k) => {
+  it.each(CAD_KEYS)('%s has no open line', (k) => {
     expect((bomOf(k).cables ?? []).filter((c) => c.open.length > 0).map((c) => c.id)).toEqual([]);
   });
 });
@@ -302,8 +302,8 @@ describe('OTTO-WASH: the lines the schedule left open on 2026-11-15', () => {
   });
 });
 
-describe('OTTO-TIRE: the bay\'s electrical design, as the cable schedule and the cabinets carry it (2026-11-17)', () => {
-  const bom = bomOf('tire_bay');
+describe('OTTO-TIRE: the bay\'s electrical design, as the cable schedule and the cabinets carry it (2026-11-17; v2 2026-12-04)', () => {
+  const bom = bomOf('tire_cell');
   const cables = bom.cables ?? [];
   const line = (id: string) => cables.find((c) => c.id === id)!;
   const L = SERVICE_ONE_LINE;
@@ -317,13 +317,16 @@ describe('OTTO-TIRE: the bay\'s electrical design, as the cable schedule and the
     const cab = bom.lines.find((l) => l.id === 'TB-BCB')!;
     expect(cab.spec['main switch']).toContain(`${L.mainSwitchA} A`);
   });
-  it('feeds the portal and each robot on the feeders siteService holds to their loads', () => {
-    expect(line('TB-PSUP').from).toContain(`(${L.portalFeederA} A)`);
-    expect(line('TB-PSUP').spec).toContain(`4G${L.portalFeederMm2} mm2`);
+  it('feeds each arm controller and each head drive box on the feeders siteService holds to their loads', () => {
     for (const s of ['W', 'E']) {
-      expect(line(`TB-${s}SUP`).from).toContain(`(${L.robotFeederA} A)`);
-      expect(line(`TB-${s}SUP`).spec).toContain(`4G${L.robotFeederMm2} mm2`);
+      const arm = line(`TB-ACF${s}`);
+      expect(arm.name).toContain(`${L.armFeederAwg} AWG`);
+      expect(arm.spec).toContain(`${L.armFeederA} A`);
+      const head = line(`TB-HFD${s}`);
+      expect(head.from).toContain(`(${L.headFeederA} A)`);
+      expect(head.spec).toContain(`4G${L.headFeederMm2} mm2`);
     }
+    expect(bom.lines.find((l) => l.id === 'TB-BCB')!.spec.contents).toContain(`2 arm controller feeders (${L.armFeederA} A), 2 head drive box feeders (${L.headFeederA} A)`);
   });
   it('fills no conduit past NEC Chapter 9 Table 1 (each conduit\'s line in the parts list says its fill)', () => {
     const conduits = bom.lines.filter((l) => /^Conduit|sleeve/i.test(l.name) && l.spec.fill);

@@ -13,7 +13,7 @@
 // car whose bay's machine is out of its home is, and the way home is bounded (tireSession.FINISH_S).
 // ============================================================================
 import {
-  advanceTireSession, carRise, IDLE_TIRE, tireLetsCarMove, type TireInput, type TireSession,
+  advanceTireSession, carRise, carWheelsOf, IDLE_TIRE, tireLetsCarMove, type TireInput, type TireSession,
 } from "@/lib/ottoTire/tireSession";
 
 /** The step the gate feeds the reducer, sim seconds: a frame's sim time is played in steps of at most this. */
@@ -75,13 +75,13 @@ export class TireGate {
     return [...this.sessions].filter(([, s]) => !tireLetsCarMove(s)).map(([id]) => id);
   }
 
-  /** Each car on a lift, and how far its body is raised (metres): what liftStore is synced to. */
-  lifts(): [string, number][] {
-    const out: [string, number][] = [];
+  /** Each car on a lift, how far its body is raised (metres) and what its wheels show: what liftStore is synced to. */
+  lifts(): [string, number, { drop: number; bare: readonly [boolean, boolean] }][] {
+    const out: [string, number, { drop: number; bare: readonly [boolean, boolean] }][] = [];
     for (const s of this.sessions.values()) {
       if (!s.vehicleId) continue;
       const m = carRise(s);
-      if (m > 0) out.push([s.vehicleId, m]);
+      if (m > 0) out.push([s.vehicleId, m, carWheelsOf(s)]);
     }
     return out;
   }

@@ -9,6 +9,9 @@ import { toYardFrame, YARD_FROM_MODEL, type YardModel, type YardPartKind } from 
  *
  *   static body   one InstancedMesh per finish (paint, gloss, matte, rim, lamps: at most five), all on ONE
  *                 instance-matrix buffer, the car's own pose
+ *   wheels        one wheel's geometry (tyre and rim: 2 finishes), 4 instances a car on one buffer: the car's pose times
+ *                 each wheel's place. On a service bay's lift the wheels hang on their suspension, and an axle whose
+ *                 wheels the tire machine has taken off is drawn bare (liftStore)
  *   doors         each door its own geometry (panel, and window where it has one) on its own buffer: the car's pose
  *                 times the door's rig pose (rig.doorPose), so a door opens as the full model's does
  *   status        the light strips, on their own buffer and colour (hidden for a car that is not being worked on)
@@ -64,7 +67,8 @@ const SHARED = {
   shadow: new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
 };
 
-function materialFor(kind: YardPartKind, finish: YardModel['finish']): THREE.Material {
+/** The yard's material for a finish: the tire machine draws a wheel it carries with the car's own (TireBay.tsx). */
+export function materialFor(kind: YardPartKind, finish: YardModel['finish']): THREE.Material {
   return kind === 'paint' ? paintMaterial(finish) : SHARED[kind];
 }
 
@@ -116,6 +120,8 @@ export interface ModelFleet {
   pick: THREE.InstancedMesh;
   body: THREE.InstancedMesh[];
   doors: ModelFleetDoor[];
+  /** The 4 wheels: 4 instances a car (slot * 4 + wheel), each wheel's node in the car's yard frame and its axle. */
+  wheels: { m: THREE.InstancedBufferAttribute; meshes: THREE.InstancedMesh[]; local: THREE.Matrix4[]; axle: (0 | 1)[] };
   status: THREE.InstancedMesh;
   shadow: THREE.InstancedMesh;
   /** Every mesh, the painted body first. */
@@ -158,13 +164,27 @@ export function makeModelFleet(model: YardModel, capacity: number): ModelFleet {
       meshes: d.parts.map((p) => mesh(p.geometry, materialFor(p.kind, model.finish), m)),
     };
   });
+  const wheelM = matrixBuffer(capacity * 4);
+  const wheels = {
+    m: wheelM,
+    meshes: model.wheel.map((p) => {
+      const x = new THREE.InstancedMesh(p.geometry, materialFor(p.kind, model.finish), capacity * 4);
+      x.instanceMatrix = wheelM;
+      x.frustumCulled = false;
+      x.count = 0;
+      x.raycast = () => {};
+      return x;
+    }),
+    local: model.wheels.map((w) => new THREE.Matrix4().multiplyMatrices(YARD_FROM_MODEL, w.local)),
+    axle: model.wheels.map((w) => w.axle),
+  };
   const status = mesh(geo.status, SHARED.status, matrixBuffer(capacity));
   status.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   const shadow = mesh(geo.shadow, SHARED.shadow, carM);
   shadow.castShadow = true;
   // the shadow body is not a thing to point at
   shadow.raycast = () => {};
-  const meshes = [...body, ...doors.flatMap((d) => d.meshes), status, shadow];
+  const meshes = [...body, ...wheels.meshes, ...doors.flatMap((d) => d.meshes), status, shadow];
   return {
     key: model.key,
     capacity,
@@ -172,11 +192,12 @@ export function makeModelFleet(model: YardModel, capacity: number): ModelFleet {
     pick,
     body,
     doors,
+    wheels,
     status,
     shadow,
     meshes,
     draws: { main: meshes.length, shadow: 1 },
-    setCount(n) { for (const x of meshes) x.count = n; },
+    setCount(n) { for (const x of meshes) x.count = n; for (const x of wheels.meshes) x.count = n * 4; },
     dispose() { for (const x of meshes) x.dispose(); },
   };
 }
@@ -184,6 +205,11 @@ export function makeModelFleet(model: YardModel, capacity: number): ModelFleet {
 const carScratch = new THREE.Matrix4();
 const doorScratch = new THREE.Matrix4();
 const outScratch = new THREE.Matrix4();
+const dropScratch = new THREE.Matrix4();
+const wheelScratch = new THREE.Matrix4();
+
+/** A lifted car's wheels: how far they hang below the body (plan units), and each axle's hubs bare or not (front, rear). */
+export interface CarWheels { drop: number; bare: readonly [boolean, boolean] }
 
 /**
  * Write one car into its slot: the car at (x, y, z) turned `yaw` (the generic car's own transform, fleetMath.writeYaw),
@@ -192,10 +218,19 @@ const outScratch = new THREE.Matrix4();
  */
 export function writeModelCar(
   fleet: ModelFleet, slot: number, x: number, y: number, z: number, yaw: number, right: number, left: number, lit: boolean,
-  rightEach?: readonly number[], leftEach?: readonly number[],
+  rightEach?: readonly number[], leftEach?: readonly number[], wheels?: CarWheels,
 ): void {
   carScratch.makeRotationY(yaw).setPosition(x, y, z);
   carScratch.toArray(fleet.carM.array, slot * 16);
+  // the 4 wheels: on the car, hanging `drop` under a lifted body, or not drawn while the tire machine has them
+  const wa = fleet.wheels.m.array as Float32Array;
+  if (wheels && wheels.drop > 0) outScratch.multiplyMatrices(carScratch, dropScratch.makeTranslation(0, -wheels.drop, 0));
+  const base = wheels && wheels.drop > 0 ? outScratch : carScratch;
+  for (let k = 0; k < 4; k++) {
+    const at = (slot * 4 + k) * 16;
+    if (wheels?.bare[fleet.wheels.axle[k]]) wa.fill(0, at, at + 16);
+    else wheelScratch.multiplyMatrices(base, fleet.wheels.local[k]).toArray(wa, at);
+  }
   const st = fleet.status.instanceMatrix.array as Float32Array;
   if (lit) carScratch.toArray(st, slot * 16); else st.fill(0, slot * 16, slot * 16 + 16);
   // each door its own opening where given (a flank's doors front to rear), else the flank's
@@ -210,5 +245,6 @@ export function writeModelCar(
 export function commitModelFleet(fleet: ModelFleet): void {
   fleet.carM.needsUpdate = true;
   fleet.status.instanceMatrix.needsUpdate = true;
+  fleet.wheels.m.needsUpdate = true;
   for (const d of fleet.doors) d.m.needsUpdate = true;
 }
