@@ -23,10 +23,10 @@ const FOLLOW = process.argv[6] ?? null;
 const REOPEN_BEATS = Number(process.argv[7] ?? 9);
 mkdirSync(OUT, { recursive: true });
 const LOG = join(OUT, "film.jsonl");
-// 2 views of each bay, taken in turn: from inside, raised to see over the car, and from above
+// 2 views of each bay, taken in turn, both from inside and raised to see over the car: from behind it and from ahead
 const CAMS = {
-  "SVC-01": [[[34.5, 10, 83], [29, 1.5, 66]], [[29, 24, 79], [29, 0, 67]]],
-  "SVC-02": [[[7, 10, 55.5], [13, 1.5, 70]], [[13, 24, 82], [13, 0, 70]]],
+  "SVC-01": [[[34.5, 10, 83], [29, 1.5, 66]], [[23.5, 10, 51], [29, 1.5, 68]]],
+  "SVC-02": [[[7, 10, 55.5], [13, 1.5, 70]], [[18.5, 10, 85], [13, 1.5, 68]]],
 };
 
 const browser = await chromium.launch({
@@ -104,7 +104,7 @@ while (n < 400) {
   await page.evaluate(([p, t]) => window.__depotCam?.(p, t), CAMS[bay][n % 2]);
   await page.waitForTimeout(3500);
   r = await read();
-  const file = `${bay}-${String(n).padStart(3, "0")}-${n % 2 ? "above" : "inside"}.jpg`;
+  const file = `${bay}-${String(n).padStart(3, "0")}-${n % 2 ? "b" : "a"}.jpg`;
   try { await page.screenshot({ path: join(OUT, file), type: "jpeg", quality: 82, timeout: 60000 }); }
   catch (e) { note({ file, shot: "failed", why: String(e).slice(0, 120) }); }
   note({ file, read: r[bay] });
