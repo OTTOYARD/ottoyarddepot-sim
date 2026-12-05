@@ -355,8 +355,9 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    east for the gate, and the rear of a turning car came within 0.48 m of a pedestal south of the west leg, under the
    0.5 m every structure keeps. South of the east leg every recorded car keeps 0.96 m from it, and 0.65 m from the legs;
    122 cars pass through it within 0.0 degrees of south on the two recorded runs (`exitArch.replay.test.ts`). Its supply
-   and network come from **canopy A's board**: 20.6 m of route, a 24.2 m branch of 3 x 14 AWG dropping 0.65 %, the same
-   load and rules as the arrival arch; board A's own feed goes from 1.94 % to 2.07 % and stays 2 AWG
+   and network come from **canopy B's board**, the board nearest its pedestal since canopies A and B moved west
+   (2026-12-03; before that move it was board A's, 24.2 m): 33.8 m of route, a 37.8 m branch of 3 x 14 AWG dropping
+   1.01 %, the same load and rules as the arrival arch; board B's own feed goes from 2.18 % to 2.33 % and stays 2 AWG
    (`cad/spec/robots.json`, `site.exitArch`). Drawn in 3D (`ArrivalArch.tsx`, `ExitArch`) and on the 2D plan.
    **In the engine (otto-q-core 0855 and 0856, `exit_arch`, on at the twin depot)** both arches confirm each pass: a
    signed `ottoq_gate_passes` row with the car's identity (by plate, else unconfirmed) and what the arch read, and an
