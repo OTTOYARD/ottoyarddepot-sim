@@ -6,7 +6,7 @@
 // straight, inside its clear width, heading south to the west gate.
 // ============================================================================
 import { describe, expect, it } from "vitest";
-import { replayFlow } from "./__fixtures__/flowReplay";
+import { replayFlowAsync } from "./__fixtures__/flowReplay";
 import { boxGap, boxOf, exitArchSolids } from "@/lib/structurePlan";
 import { EXIT_ARCH } from "@/lib/sitePlan";
 import { CAR_LENGTH, CAR_WIDTH } from "@/engine/motion/traffic";
@@ -14,13 +14,16 @@ import { CAR_LENGTH, CAR_WIDTH } from "@/engine/motion/traffic";
 const M = 0.4785;
 const solids = exitArchSolids().map((k) => ({ kind: k.kind, box: boxOf(k.r) }));
 
+// The replay gives the event loop a turn between polls, as structureClearance's does: in one call fresh0922 held the
+// test worker 42 s on a loaded machine, and at 60 s the run fails with every test passed (src/test/setup.ts).
+
 describe("the exit inspection arch on the recorded runs", () => {
   for (const fixture of ["fresh0922", "busyday"] as const) {
-    it(`${fixture}: every moving car keeps 0.5 m from its legs and its pedestal, and the cars through it drive straight south`, () => {
+    it(`${fixture}: every moving car keeps 0.5 m from its legs and its pedestal, and the cars through it drive straight south`, async () => {
       let least = Infinity, leastPedestal = Infinity, samples = 0, worstTurn = 0;
       const through = new Set<string>();
       const lastY = new Map<string, number>();
-      replayFlow(fixture, {
+      await replayFlowAsync(fixture, {
         maxWallMs: fixture === "fresh0922" ? 420_000 : undefined,
         onStep: (poses) => {
           for (const p of poses) {
