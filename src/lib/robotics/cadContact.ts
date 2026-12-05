@@ -43,7 +43,9 @@ function partOf(o: THREE.Object3D | null): { part: string; node: THREE.Object3D 
 
 interface Piece { part: string; name: string; tris: Float32Array; box: THREE.Box3; verts: Float32Array; bvh?: MeshBVH; geo?: THREE.BufferGeometry }
 
-export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}): ContactResult {
+/** The measurement itself, in steps: it yields (nothing) after each part's share of the work, so a caller may let other
+ *  work run between parts. Both callers below run every step in order, so they return the same result. */
+function* contactSteps(scene: THREE.Object3D, opts: ContactOptions): Generator<void, ContactResult, void> {
   const tol = opts.tolerance ?? 0.001;
   scene.updateMatrixWorld(true);
   const raw: { part: string; name: string; tris: number[]; verts: number[]; box: THREE.Box3 }[] = [];
@@ -105,9 +107,11 @@ export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}):
     off += pc.tris.length;
     for (let t = 0; t < pc.tris.length / 9; t++) ownerOfTri.push(k);
   });
+  yield;
   const geoAll = new THREE.BufferGeometry();
   geoAll.setAttribute('position', new THREE.BufferAttribute(all, 3));
   const bvhAll = new MeshBVH(geoAll, { maxLeafTris: 8 });
+  yield;
   const index = geoAll.index!;                       // the hierarchy's own order: triangle t is vertices index[3t..3t+2]
   const p = new THREE.Vector3(), cp = new THREE.Vector3();
   for (let k = 0; k < N; k++) {
@@ -126,6 +130,7 @@ export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}):
       });
     }
     for (const o of touched) join(k, o);
+    yield;
   }
   geoAll.dispose();
 
@@ -156,6 +161,7 @@ export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}):
         const hit = bvhOf(L).closestPointToGeometry(S.geo!, I, t1, t2, 0, tol);
         if (hit && t1.distance <= tol) { join(i, j); joined = true; }
       }
+      yield;
     }
     if (!joined) break;
   }
@@ -175,4 +181,29 @@ export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}):
     .map(([, g]) => g);
   const floating = groups.slice(1).flat().map((k) => placements[k]);
   return { placements, groups, floating };
+}
+
+export function contactGroups(scene: THREE.Object3D, opts: ContactOptions = {}): ContactResult {
+  const steps = contactSteps(scene, opts);
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+  }
+}
+
+/**
+ * The same measurement, for a caller that must not hold the thread: after every `everyMs` of work it awaits `pause`
+ * (one turn of the event loop, say) before the next part. A robot's detail model is a minute of work in one call on a
+ * slow machine, and a test worker that holds its thread for 60 s fails the run (src/test/setup.ts).
+ */
+export async function contactGroupsAsync(
+  scene: THREE.Object3D, opts: ContactOptions, pause: () => Promise<void>, everyMs = 250,
+): Promise<ContactResult> {
+  const steps = contactSteps(scene, opts);
+  let since = Date.now();
+  for (;;) {
+    const s = steps.next();
+    if (s.done) return s.value;
+    if (Date.now() - since >= everyMs) { await pause(); since = Date.now(); }
+  }
 }

@@ -9,7 +9,7 @@
 // settles"), with the oriented 4.2 x 10.2 body — never centre distance.
 // ============================================================================
 import { describe, expect, it } from "vitest";
-import { replayFlow } from "./__fixtures__/flowReplay";
+import { replayFlowAsync } from "./__fixtures__/flowReplay";
 import { allStructureSolids, bodyHitsBox, boxOf, type Rect } from "@/lib/structurePlan";
 import { twinMotionDriver } from "./TwinMotionDriver";
 import { drawnClearance } from "./motion/RailFlow";
@@ -44,9 +44,11 @@ function probe(run: () => void, sink: ProbeResult) {
   };
 }
 
-function runProbe(name: "fresh0922" | "busyday"): ProbeResult {
+// The replay gives the event loop a turn between polls: in one call it held the test worker over 30 s on CI (Verify
+// runs 434, 436), and at 60 s the run fails with every test passed (src/test/setup.ts).
+async function runProbe(name: "fresh0922" | "busyday"): Promise<ProbeResult> {
   const res: ProbeResult = { samples: 0, hits: {}, hitCars: {} };
-  replayFlow(name, {
+  await replayFlowAsync(name, {
     maxWallMs: name === "fresh0922" ? 420_000 : undefined,
     onStep: probe(() => undefined, res),
   });
@@ -55,8 +57,8 @@ function runProbe(name: "fresh0922" | "busyday"): ProbeResult {
 
 describe("no moving car passes through a built structure (replayed motion)", () => {
   for (const fixture of ["fresh0922", "busyday"] as const) {
-    it(`${fixture}: zero body-structure intersections`, () => {
-      const r = runProbe(fixture);
+    it(`${fixture}: zero body-structure intersections`, async () => {
+      const r = await runProbe(fixture);
       const summary = Object.entries(r.hits).map(([k, n]) => `${k}: ${n} samples / ${r.hitCars[k].size} cars`);
       console.log(`${fixture}: ${r.samples} car-samples; ${summary.length ? summary.join(" · ") : "no intersections"}`);
       expect(r.samples).toBeGreaterThan(10_000);
