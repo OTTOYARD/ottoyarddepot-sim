@@ -19,6 +19,8 @@ const RUN = process.argv[2], OUT = process.argv[3];
 const EVERY = Number(process.argv[4] ?? 15) * 1000, WAIT_MIN = Number(process.argv[5] ?? 60);
 /** optional: a car to follow while waiting; its place in the yard is written every 10 seconds, to show why no job began */
 const FOLLOW = process.argv[6] ?? null;
+/** heartbeats (10 s each) a seated car may take to reach its bay in the yard before the page is opened again */
+const REOPEN_BEATS = Number(process.argv[7] ?? 9);
 mkdirSync(OUT, { recursive: true });
 const LOG = join(OUT, "film.jsonl");
 // 2 views of each bay, taken in turn: from inside, raised to see over the car, and from above
@@ -32,11 +34,19 @@ const browser = await chromium.launch({
   proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "127.0.0.1,localhost" } : undefined,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+// A small page while it waits: software GL then draws more frames a second, and the yard's cars keep nearer the sim
+// clock (the yard moves a car at most 0.1 s a frame). The page is made large when a job begins.
+const SMALL = { width: 360, height: 225 }, LARGE = { width: 1440, height: 900 };
+const ctx = await browser.newContext({ viewport: SMALL, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => appendFileSync(LOG, JSON.stringify({ pageerror: String(e).slice(0, 300) }) + "\n"));
 await page.goto(`http://127.0.0.1:8093/view.html?run=${RUN}&cam=se&spin=0`, { waitUntil: "domcontentloaded", timeout: 120000 });
 await page.waitForFunction(() => !!window.__depotCam && !!window.__twinDriver, null, { timeout: 240000 });
+// frames drawn, to write the page's frame rate beside each heartbeat
+const countFrames = () => page.evaluate(() => { window.__frames = 0; const f = () => { window.__frames++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+await countFrames();
+let framesAt = Date.now();
+const fps = async () => { const n = await page.evaluate(() => { const k = window.__frames; window.__frames = 0; return k; }); const now = Date.now(), v = n / ((now - framesAt) / 1000); framesAt = now; return Math.round(v * 10) / 10; };
 
 const read = () => page.evaluate(() => {
   const d = window.__twinDriver, out = {};
@@ -72,20 +82,22 @@ while (Date.now() - t0 < WAIT_MIN * 60000) {
   if (bay) break;
   if (FOLLOW && beat++ % 5 === 0) {
     const f = await follow();
-    note({ waiting: f, sessions: Object.fromEntries(Object.entries(r).map(([b, v]) => [b, v.session?.phase ?? null])) });
+    note({ fps: await fps(), waiting: f, sessions: Object.fromEntries(Object.entries(r).map(([b, v]) => [b, v.session?.phase ?? null])) });
     // The yard moves its cars at most 0.1 s a frame. At 1 frame a second a car drives far slower than the sim clock and
     // does not reach its bay while its seat lasts. A page opened now puts the car where OTTO-Q has it: open it again.
-    if (f.seat && f.car?.lane === "service" && !f.car.onPose && ++stuck >= 2) {
+    if (f.seat && !(f.car?.lane === "service" && f.car.onPose) && ++stuck >= REOPEN_BEATS) {
       note({ reopen: "the car is seated and has not reached the bay's place in the yard" });
       stuck = 0;
       await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
       await page.waitForFunction(() => !!window.__depotCam && !!window.__twinDriver, null, { timeout: 240000 });
+      await countFrames();
     }
   }
   await page.waitForTimeout(2000);
 }
 if (!bay) { note({ result: "no job began", read: r }); await browser.close(); process.exit(2); }
 note({ began: bay, read: r[bay] });
+await page.setViewportSize(LARGE);
 
 let n = 0, afterDone = 0;
 while (n < 400) {
