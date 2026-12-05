@@ -44,6 +44,18 @@ export function wallJobOf(s: TireSession): WallJob | null {
   return null;
 }
 
+/**
+ * The job the stock is drawn for. The yard draws a job's loose wheels only for a car it has a model for (a car drawn as
+ * the one generic car keeps its wheels), so the stock leaves that car's sets as OTTO-Q says them. A session that ran to
+ * its end names no model (it is at home): the car's own model answers, so the worn set stands in the floor tier and the
+ * new set is not drawn back in the wall in the ticks before the snapshot says the car was fitted.
+ */
+export function wallJobFor(s: TireSession, modelOf: (vehicleId: string) => string | null): WallJob | null {
+  const job = wallJobOf(s);
+  if (!job) return null;
+  return (job.state === 'working' ? s.model : modelOf(job.vehicleId)) ? job : null;
+}
+
 const int = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null);
 
 function readSets(raw: unknown): WallSet[] {
