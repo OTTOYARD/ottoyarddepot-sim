@@ -9,7 +9,7 @@ import { IDLE_TIRE, tireSessionAngles, tireVehicleForModel, tireWheelsOf, type T
 import { CYCLE_MODEL } from '@/lib/ottoTire/tireProgram';
 import { SIDES } from '@/lib/ottoTire/tireCellProgram';
 import { cellPlace, type WheelPlace } from '@/lib/ottoTire/tireWheels';
-import { SET_COLS, standInWheels, stockWheels, wallJobOf, type WheelWallStock } from '@/lib/ottoTire/wheelWall';
+import { SET_COLS, standInWheels, stockWheels, wallJobFor, type WheelWallStock } from '@/lib/ottoTire/wheelWall';
 import { vehicleModelKey } from '@/lib/fleetModels/vehicleModel';
 import { FLEET_SPECS } from '@/lib/fleetModels';
 import { yardModel, type YardModel } from '@/lib/fleetModels/yardLod';
@@ -111,7 +111,7 @@ function BayWheels({ bayId }: { bayId: string }) {
     const model = s.model ? wheelModel(s.model) : null;
     const job = model ? tireWheelsOf(s) : null;
     // the stock: the sets OTTO-Q names, less the job's own; the stand-in while the twin says nothing of the walls
-    const wallJob = model ? wallJobOf(s) : null;
+    const wallJob = wallJobFor(s, vehicleModelKey);
     const wheels = wall === undefined ? standInWheels(wallJob) : wall ? stockWheels(wall, wallJob, s.plan ?? null) : [];
     let n = 0;
     for (const side of SIDES) {

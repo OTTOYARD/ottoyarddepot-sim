@@ -21,7 +21,11 @@ const EVERY = Number(process.argv[4] ?? 15) * 1000, WAIT_MIN = Number(process.ar
 const FOLLOW = process.argv[6] ?? null;
 mkdirSync(OUT, { recursive: true });
 const LOG = join(OUT, "film.jsonl");
-const CAMS = { "SVC-01": [[33.5, 6, 82], [29, 2, 66]], "SVC-02": [[8, 6, 56.5], [13, 2, 70]] };
+// 2 views of each bay, taken in turn: from inside, raised to see over the car, and from above
+const CAMS = {
+  "SVC-01": [[[34.5, 10, 83], [29, 1.5, 66]], [[29, 24, 79], [29, 0, 67]]],
+  "SVC-02": [[[7, 10, 55.5], [13, 1.5, 70]], [[13, 24, 82], [13, 0, 70]]],
+};
 
 const browser = await chromium.launch({
   executablePath: "/opt/pw-browsers/chromium",
@@ -52,30 +56,43 @@ const note = (o) => { const line = JSON.stringify({ at: new Date().toISOString()
 const follow = () => page.evaluate((veh) => {
   const d = window.__twinDriver, e = d.entries?.get(veh);
   return {
-    car: e ? { stallId: e.stallId, lane: e.lane, vstatus: e.vstatus, onPose: !!d.onStallPose?.(e) } : null,
+    car: e ? { stallId: e.stallId, lane: e.lane, vstatus: e.vstatus, onPose: !!d.onStallPose?.(e),
+      parked: !!d.physicallyParked?.(e), at: [e.car?.x, e.car?.y, e.car?.heading].map((n) => Math.round(n * 100) / 100),
+      stall: (() => { const p = d.stallPos?.get(e.stallId); return p ? [p.x, p.y, e.stallHeading].map((n) => Math.round(n * 100) / 100) : null; })() } : null,
     seat: d.baySeatFor(veh), tire: d.tireBayFor(veh),
   };
 }, FOLLOW);
 
 // wait for a machine at work
-let bay = null, r = null, beat = 0;
+let bay = null, r = null, beat = 0, stuck = 0;
 const t0 = Date.now();
 while (Date.now() - t0 < WAIT_MIN * 60000) {
   r = await read();
   bay = Object.keys(r).find((b) => r[b].session?.phase === "working") ?? null;
   if (bay) break;
-  if (FOLLOW && beat++ % 5 === 0) note({ waiting: await follow(), sessions: Object.fromEntries(Object.entries(r).map(([b, v]) => [b, v.session?.phase ?? null])) });
+  if (FOLLOW && beat++ % 5 === 0) {
+    const f = await follow();
+    note({ waiting: f, sessions: Object.fromEntries(Object.entries(r).map(([b, v]) => [b, v.session?.phase ?? null])) });
+    // The yard moves its cars at most 0.1 s a frame. At 1 frame a second a car drives far slower than the sim clock and
+    // does not reach its bay while its seat lasts. A page opened now puts the car where OTTO-Q has it: open it again.
+    if (f.seat && f.car?.lane === "service" && !f.car.onPose && ++stuck >= 2) {
+      note({ reopen: "the car is seated and has not reached the bay's place in the yard" });
+      stuck = 0;
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
+      await page.waitForFunction(() => !!window.__depotCam && !!window.__twinDriver, null, { timeout: 240000 });
+    }
+  }
   await page.waitForTimeout(2000);
 }
 if (!bay) { note({ result: "no job began", read: r }); await browser.close(); process.exit(2); }
 note({ began: bay, read: r[bay] });
-await page.evaluate(([p, t]) => window.__depotCam?.(p, t), CAMS[bay]);
-await page.waitForTimeout(4000);
 
 let n = 0, afterDone = 0;
 while (n < 400) {
+  await page.evaluate(([p, t]) => window.__depotCam?.(p, t), CAMS[bay][n % 2]);
+  await page.waitForTimeout(3500);
   r = await read();
-  const file = `${bay}-${String(n).padStart(3, "0")}.jpg`;
+  const file = `${bay}-${String(n).padStart(3, "0")}-${n % 2 ? "above" : "inside"}.jpg`;
   try { await page.screenshot({ path: join(OUT, file), type: "jpeg", quality: 82, timeout: 60000 }); }
   catch (e) { note({ file, shot: "failed", why: String(e).slice(0, 120) }); }
   note({ file, read: r[bay] });
