@@ -101,9 +101,14 @@ function dist(a: Pt, b: Pt) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Classify a lane from its endpoint node ids (matches buildDepotLanes naming). */
+/**
+ * Classify a lane from its endpoint node ids (matches buildDepotLanes naming). A gap lane runs from the south
+ * collector to the north one, Sg<i> to Ng<i>; the one on the exit's line starts at the exit's own junction, S_eg
+ * (2026-12-03, when the canopies were spread). Read only by the stop bars: classed by Sg<i> alone, that lane lost its
+ * stop line in the 2D plan and the 3D yard.
+ */
 export function classify(from: string, to: string): LaneKind {
-  if (/^Sg\d+$/.test(from) && /^Ng\d+$/.test(to)) return "gap";
+  if (/^(Sg\d+|S_eg)$/.test(from) && /^Ng\d+$/.test(to)) return "gap";
   if (/^R\d+$/.test(from) || /^R\d+$/.test(to)) return "rear";
   if (from === "ingress" || to === "egress") return "gate";
   // north/south collectors run east-west between x-ordered junctions

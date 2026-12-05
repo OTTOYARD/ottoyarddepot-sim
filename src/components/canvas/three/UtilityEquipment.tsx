@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { MATERIALS, chainLink, ribbed, weathered } from './materials';
 import { dangerSignTexture } from './textures';
-import { AUX_TRANSFORMER, BESS_YARD, CHARGER_TRANSFORMERS, LIGHT_POLES, MV_SWITCHGEAR, TX_PAD, TX_YARD } from '@/lib/sitePlan';
+import { AUX_TRANSFORMER, BESS_YARD, CHARGER_TRANSFORMERS, LIGHT_POLES, LIGHT_POLE_FOOTING_R, MV_SWITCHGEAR, TX_PAD, TX_YARD } from '@/lib/sitePlan';
 import { toWorld, DECK_Y } from './coordUtils';
 import { StaticBatch } from './staticBatch';
 
@@ -217,8 +217,10 @@ function buildTransformerYard(): Map<string, THREE.BufferGeometry> {
  * with a handhole cover, a cap, an arm with a brace under it, and a luminaire that is a dark
  * finned housing with the lit lens on its underside (it was one glowing white block). Every
  * other pole carries a security camera dome on a short bracket.
- * The arm runs along world +X, as it did. The footing stands 0.7 u in radius where the bare
- * shaft stood 0.4 u; LIGHT_POLES' clearances in sitePlan are all 1.5 ft (about 1 u) or more.
+ * The arm runs along world +X, as it did. The footing stands LIGHT_POLE_FOOTING_R (0.7 u) in
+ * radius where the bare shaft stood 0.4 u. It is a solid (structurePlan.lightPoleSolids), so the
+ * clearance replay drives every recorded car against it: the least a car body keeps from any
+ * footing is 1.42 u (0.68 m), measured at LIGHT_POLES' positions on 2026-12-04.
  */
 function buildLightPoles(): Map<string, THREE.BufferGeometry> {
   const b = new StaticBatch();
@@ -226,7 +228,7 @@ function buildLightPoles(): Map<string, THREE.BufferGeometry> {
   LIGHT_POLES.forEach((p, i) => {
     const [x, , z] = toWorld({ x: p.x, y: p.y }, 0);
     // footing, base plate, anchor bolts
-    b.cylinder('base', x, 0, z, 0.7, 1.3, 14);
+    b.cylinder('base', x, 0, z, LIGHT_POLE_FOOTING_R, 1.3, 14);
     b.box('steel', x, 1.34, z, 0.95, 0.08, 0.95);
     for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.cylinder('galv', x + dx * 0.36, 1.38, z + dz * 0.36, 0.05, 0.16, 6);
     // tapered shaft

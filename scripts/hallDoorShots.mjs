@@ -61,8 +61,8 @@ await page.waitForTimeout(12000);
 
 // plan -> world: x = 150 - x, z = 110 - y
 const CAMS = {
-  wall: [[92, 7, -4], [64, 2.5, -14]],        // canopy A's west wall, from over the lane west of it
-  above: [[0, 64, -86], [0, 0, -14]],         // all three halls from the south
+  wall: [[127.5, 7, -4], [99.5, 2.5, -14]],  // canopy A's west wall, from over the lane west of it (hall A moved 35.5u west, 2026-12-03)
+  above: [[18, 64, -86], [18, 0, -14]],       // all three halls from the south, centred on their middle (plan x 132)
 };
 const shots = [];
 for (let i = 0; i < FRAMES; i++) {

@@ -51,10 +51,13 @@ const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
 
-/** plan -> world: x = 150 - x, z = 110 - y. From south of the canopies, high, at their middle. */
-const AERIAL = [[0, 64, -86], [0, 0, -14]];
-/** under each canopy from its west lane: the "Robots" preset (cameraPresets.ts) for A, moved 47u per canopy */
-const UNDER = { A: [[70, 5.5, 2], [52, 2.5, -6]], B: [[23, 5.5, 2], [5, 2.5, -6]], C: [[-24, 5.5, 2], [-42, 2.5, -6]] };
+/** plan -> world: x = 150 - x, z = 110 - y. From south of the canopies, high, at their middle (plan x 132 since the
+ *  canopies were spread west on 2026-12-03; it was 150). */
+const AERIAL = [[18, 64, -86], [18, 0, -14]];
+/** under each canopy from 8u west of its roof edge, looking at a point 10u inside it: the "Robots" preset
+ *  (cameraPresets.ts) for A. sitePlan.CANOPIES[].x, plan: A 52.5, B 117.5, C 182 (A and B moved west on 2026-12-03). */
+const CANOPY_X = { A: 52.5, B: 117.5, C: 182 };
+const UNDER = Object.fromEntries(Object.entries(CANOPY_X).map(([k, x]) => [k, [[150 - (x - 8), 5.5, 2], [150 - (x + 10), 2.5, -6]]]));
 const canopyOf = (id) => {
   const n = Number(/(\d+)$/.exec(id ?? "")?.[1] ?? 0);
   return n <= 10 ? "A" : n <= 20 ? "B" : "C";

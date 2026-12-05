@@ -3,14 +3,15 @@ import {
   OPS_SHELL, WASH_SHELL, SHELLS, MIN_JAMB_CLEARANCE, doorSpan, solidWallRuns, shellSolids,
   bayEquipmentSolids, canopyColumnYs, cabinetFootprints, CANOPY_MAX_SPAN, CANOPY_COLUMN,
   carportFrames, allStructureSolids, parkedBox, boxesOverlap, boxGap, boxOf, bodyHitsRect,
-  SIGN_WALL, signWallRect,
+  SIGN_WALL, signWallRect, lightPoleSolids,
 } from './structurePlan';
 import {
   CANOPIES, NORTH_LANE_Y, REAR_LANE_Y, SERVICE_BAY_XS, WASH_BAY_XS, BAY_STALL_Y,
   generateStallsV2, routeToStall, routeToEgress,
-  LOT, INGRESS, EGRESS, GATE_W, STALL_HALF_DEPTH_U,
+  LOT, INGRESS, EGRESS, GATE_W, STALL_HALF_DEPTH_U, LIGHT_POLES, LIGHT_POLE_FOOTING_R,
 } from './sitePlan';
 import { CAR_WIDTH } from '@/engine/motion/traffic';
+import { buildDepotLanes, LaneGraph } from '@/engine/motion/LaneGraph';
 
 const stalls = generateStallsV2();
 
@@ -134,6 +135,40 @@ describe('perimeter carports', () => {
       }
       expect(f.columns.length, f.runId).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('light pole footings', () => {
+  // Until 2026-12-04 no solid set held them, and the replays' cars drove through three of the eleven. The cars are
+  // measured against them by structureClearance.replay.test.ts; this holds the plan: each footing keeps 1u from the
+  // body of a car on any lane's drive line, and stands in no other solid (a hall wall, a fence, a plinth). LIGHT-10
+  // stands 0.3u outside the battery yard's fence, which it lights.
+  it('stand off every lane and every other solid', () => {
+    const g = buildDepotLanes();
+    const segGap = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+    };
+    const others = allStructureSolids().filter((k) => !k.kind.startsWith('light-pole-'));
+    const poles = lightPoleSolids();
+    expect(poles).toHaveLength(LIGHT_POLES.length);
+    const tight: string[] = [];
+    poles.forEach((k, i) => {
+      const c = LIGHT_POLES[i];
+      for (const lane of g.lanes.values()) {
+        const line = LaneGraph.offsetRight(lane.pts, g.offsetOf(lane.id));
+        for (let j = 1; j < line.length; j++) {
+          const gap = segGap(c, line[j - 1], line[j]) - CAR_WIDTH / 2 - LIGHT_POLE_FOOTING_R;
+          if (gap < 1) tight.push(`${k.kind} ${gap.toFixed(2)}u from a car on lane ${lane.id}`);
+        }
+      }
+      for (const o of others) {
+        const gap = boxGap(boxOf(k.r), o.box);
+        if (gap <= 0) tight.push(`${k.kind} overlaps ${o.kind} by ${(-gap).toFixed(2)}u`);
+      }
+    });
+    expect(tight).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 // The charging halls' door gate (hallDoorGate.ts): the twin's answer read fail-open, and a door open for its car.
 import { describe, expect, it } from "vitest";
-import { doorOpenFor, doorShut, readHallDoorMode, type DoorLine } from "./hallDoorGate";
+import { bodyReachX, doorOpenFor, doorShut, readHallDoorMode, type DoorLine } from "./hallDoorGate";
 
 const west: DoorLine = { stallId: "DCFC-03", x: 85.5, y0: 100, y1: 108.8, inward: 1 };
 
@@ -33,6 +33,17 @@ describe("one stall door", () => {
     expect(doorOpenFor(west, [{ x: 93, y: 105, moving: true, stallId: null }])).toBe(true);                // inside, moving
     expect(doorOpenFor(west, [{ x: 83, y: 104, moving: true, stallId: null }])).toBe(true);                // across the line
     expect(doorOpenFor(west, [{ x: 79, y: 104, moving: true, stallId: null }])).toBe(false);               // clear, in the lane
+  });
+  it("stays open while a body backing out at the stall angle still reaches across the line", () => {
+    // nose to the east-north-east (bearing 60, the west column's stall), backing out west-south-west: the body reaches
+    // 4.9 cos 30° + 2.0 sin 30° = 5.24u along x, past the square-on 5u (2026-12-03, the spread canopies' back-outs)
+    const angled = -Math.PI / 6;
+    expect(bodyReachX(angled)).toBeCloseTo(5.24, 2);
+    expect(doorOpenFor(west, [{ x: west.x - 5.2, y: 104, moving: true, stallId: null, heading: angled }])).toBe(true);
+    expect(doorOpenFor(west, [{ x: west.x - 5.2, y: 104, moving: true, stallId: null }])).toBe(false);   // heading unknown: 5u
+    expect(doorOpenFor(west, [{ x: west.x - 6, y: 104, moving: true, stallId: null, heading: angled }])).toBe(false); // clear
+    // a car driving north in the lane reaches 2u along x: the square-on 5u still decides, as before
+    expect(doorOpenFor(west, [{ x: 80, y: 104, moving: true, stallId: "DCFC-05", heading: -Math.PI / 2 }])).toBe(false);
   });
   it("is open with any body across its line, even one that has stopped", () => {
     expect(doorOpenFor(west, [{ x: 86, y: 104, moving: false, stallId: null }])).toBe(true);

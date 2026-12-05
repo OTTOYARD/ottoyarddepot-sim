@@ -139,6 +139,11 @@ export interface FlowReport {
     p50TripS: number;
     p95TripS: number;
     maxTripS: number;
+    /** the farthest any finished trip drove, in plan units. A car looping a block it can never enter drives the ring
+     *  again and again; the longest legitimate trip drives it once (TwinMotionDriver.flow.test, the opening burst) */
+    maxTripDistance: number;
+    /** the three longest finished trips, longest first: what a long maxTripS is made of (its distance and its stops) */
+    longestTrips: Trip[];
     /** distance / (duration * 8 u/s): 1.0 = free flow the whole way */
     meanTripEfficiency: number;
     haltsPerTrip: number;
@@ -428,6 +433,8 @@ export function replayFlow(fixtureName: keyof typeof FIXTURES | MotionFixture, o
         p50TripS: q(0.5),
         p95TripS: q(0.95),
         maxTripS: durs.length ? durs[durs.length - 1] : 0,
+        maxTripDistance: done.reduce((m, t) => Math.max(m, t.distance), 0),
+        longestTrips: [...done].sort((a, b) => b.durationS - a.durationS).slice(0, 3),
         meanTripEfficiency: eff,
         haltsPerTrip: done.length ? done.reduce((a, t) => a + t.halts, 0) / done.length : 0,
         stopAndGoTrips: done.filter((t) => t.halts >= 3).length,
@@ -459,7 +466,8 @@ export function formatFlow(name: string, r: FlowReport): string {
     `${name}: wall ${r.wallSeconds.toFixed(0)}s · motion ${r.motionSeconds.toFixed(0)}s`,
     `  stopped ${pct(f.stoppedFraction)} of ${f.taxiCarSeconds.toFixed(0)} taxi car-s · mean speed ${f.meanTaxiSpeed.toFixed(2)} u/s`,
     `  stopped by: body ${f.stoppedBy.body.toFixed(0)}s · node ${f.stoppedBy.node.toFixed(0)}s · mouth ${f.stoppedBy.mouth.toFixed(0)}s · other ${f.stoppedBy.other.toFixed(0)}s`,
-    `  trips ${f.finishedTrips} done / ${f.unfinishedTrips} unfinished · mean ${f.meanTripS.toFixed(1)}s p50 ${f.p50TripS.toFixed(1)}s p95 ${f.p95TripS.toFixed(1)}s max ${f.maxTripS.toFixed(1)}s`,
+    `  trips ${f.finishedTrips} done / ${f.unfinishedTrips} unfinished · mean ${f.meanTripS.toFixed(1)}s p50 ${f.p50TripS.toFixed(1)}s p95 ${f.p95TripS.toFixed(1)}s max ${f.maxTripS.toFixed(1)}s · farthest ${f.maxTripDistance.toFixed(0)}u`,
+    `  longest: ${f.longestTrips.map((t) => `${t.id} ${t.durationS.toFixed(1)}s ${t.distance.toFixed(0)}u (${t.halts} halts, ${t.stoppedS.toFixed(1)}s stopped)`).join(' · ')}`,
     `  efficiency ${pct(f.meanTripEfficiency)} · halts/trip ${f.haltsPerTrip.toFixed(2)} · stop-and-go trips ${f.stopAndGoTrips} · lock-cycle steps ${f.lockCycleSteps}`,
     `  taxiing peak ${f.peakTaxiing} mean ${f.meanTaxiing.toFixed(1)}`,
     `  geometry: overlap ${g.overlapPairSamples} of ${g.samples} samples (${pct(g.overlapRate)}, distinct ${g.distinctOverlapPairs}) · stuck ${g.stuckSamples} · cluster ${g.worstMovingCluster} · offMap ${g.worstOffMap}`,

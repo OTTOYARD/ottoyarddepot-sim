@@ -88,142 +88,142 @@
         {
           "post": "DCFC-01",
           "transformer": "TX-A1",
-          "acM": 60.3,
-          "netM": 46.6,
-          "dropPct": 0.59
+          "acM": 43.3,
+          "netM": 29.6,
+          "dropPct": 0.42
         },
         {
           "post": "DCFC-02",
           "transformer": "TX-A1",
-          "acM": 67.2,
-          "netM": 53.5,
-          "dropPct": 0.65
+          "acM": 50.2,
+          "netM": 36.5,
+          "dropPct": 0.49
         },
         {
           "post": "DCFC-03",
           "transformer": "TX-A1",
-          "acM": 74.1,
-          "netM": 60.4,
-          "dropPct": 0.72
+          "acM": 57.1,
+          "netM": 43.4,
+          "dropPct": 0.56
         },
         {
           "post": "DCFC-04",
           "transformer": "TX-A1",
-          "acM": 81,
-          "netM": 67.3,
-          "dropPct": 0.79
+          "acM": 64,
+          "netM": 50.3,
+          "dropPct": 0.62
         },
         {
           "post": "DCFC-05",
           "transformer": "TX-A1",
-          "acM": 87.9,
-          "netM": 74.2,
-          "dropPct": 0.86
+          "acM": 70.9,
+          "netM": 57.2,
+          "dropPct": 0.69
         },
         {
           "post": "DCFC-06",
           "transformer": "TX-A2",
-          "acM": 66.2,
-          "netM": 49.1,
-          "dropPct": 0.64
+          "acM": 49.2,
+          "netM": 32.1,
+          "dropPct": 0.48
         },
         {
           "post": "DCFC-07",
           "transformer": "TX-A2",
-          "acM": 73.1,
-          "netM": 56,
-          "dropPct": 0.71
+          "acM": 56.1,
+          "netM": 39,
+          "dropPct": 0.55
         },
         {
           "post": "DCFC-08",
           "transformer": "TX-A2",
-          "acM": 80,
-          "netM": 62.9,
-          "dropPct": 0.78
+          "acM": 63,
+          "netM": 45.9,
+          "dropPct": 0.61
         },
         {
           "post": "DCFC-09",
           "transformer": "TX-A2",
-          "acM": 86.9,
-          "netM": 69.8,
-          "dropPct": 0.85
+          "acM": 69.9,
+          "netM": 52.8,
+          "dropPct": 0.68
         },
         {
           "post": "DCFC-10",
           "transformer": "TX-A2",
-          "acM": 93.8,
-          "netM": 76.7,
-          "dropPct": 0.91
+          "acM": 76.8,
+          "netM": 59.7,
+          "dropPct": 0.75
         },
         {
           "post": "DCFC-11",
           "transformer": "TX-B1",
-          "acM": 90.2,
-          "netM": 69.7,
-          "dropPct": 0.88
+          "acM": 81.6,
+          "netM": 61.1,
+          "dropPct": 0.79
         },
         {
           "post": "DCFC-12",
           "transformer": "TX-B1",
-          "acM": 97.1,
-          "netM": 76.6,
-          "dropPct": 0.95
+          "acM": 88.5,
+          "netM": 68,
+          "dropPct": 0.86
         },
         {
           "post": "DCFC-13",
           "transformer": "TX-B1",
-          "acM": 104,
-          "netM": 83.5,
-          "dropPct": 1.01
+          "acM": 95.4,
+          "netM": 74.9,
+          "dropPct": 0.93
         },
         {
           "post": "DCFC-14",
           "transformer": "TX-B1",
-          "acM": 110.9,
-          "netM": 90.4,
-          "dropPct": 1.08
+          "acM": 102.3,
+          "netM": 81.8,
+          "dropPct": 1
         },
         {
           "post": "DCFC-15",
           "transformer": "TX-B1",
-          "acM": 117.8,
-          "netM": 97.3,
-          "dropPct": 1.15
+          "acM": 109.2,
+          "netM": 88.7,
+          "dropPct": 1.06
         },
         {
           "post": "DCFC-16",
           "transformer": "TX-B2",
-          "acM": 96.1,
-          "netM": 72.3,
-          "dropPct": 0.94
+          "acM": 87.5,
+          "netM": 63.7,
+          "dropPct": 0.85
         },
         {
           "post": "DCFC-17",
           "transformer": "TX-B2",
-          "acM": 103,
-          "netM": 79.2,
-          "dropPct": 1
+          "acM": 94.4,
+          "netM": 70.6,
+          "dropPct": 0.92
         },
         {
           "post": "DCFC-18",
           "transformer": "TX-B2",
-          "acM": 109.9,
-          "netM": 86.1,
-          "dropPct": 1.07
+          "acM": 101.3,
+          "netM": 77.5,
+          "dropPct": 0.99
         },
         {
           "post": "DCFC-19",
           "transformer": "TX-B2",
-          "acM": 116.8,
-          "netM": 93,
-          "dropPct": 1.14
+          "acM": 108.2,
+          "netM": 84.4,
+          "dropPct": 1.05
         },
         {
           "post": "DCFC-20",
           "transformer": "TX-B2",
-          "acM": 123.7,
-          "netM": 99.9,
-          "dropPct": 1.2
+          "acM": 115.1,
+          "netM": 91.3,
+          "dropPct": 1.12
         },
         {
           "post": "DCFC-21",
@@ -946,11 +946,11 @@
     "airMains": [
       {
         "to": "canopy A",
-        "lengthM": 20.1
+        "lengthM": 37.5
       },
       {
         "to": "canopy B",
-        "lengthM": 39.6
+        "lengthM": 30.9
       },
       {
         "to": "canopy C",
@@ -1150,19 +1150,19 @@
         "canopy": "A",
         "loadKw": 54,
         "archKva": 0,
-        "feedM": 117,
+        "feedM": 100,
         "conductor": "2 AWG copper",
-        "dropPct": 1.94,
-        "fibreM": 81.5
+        "dropPct": 1.66,
+        "fibreM": 64.5
       },
       {
         "canopy": "B",
         "loadKw": 54,
         "archKva": 0,
-        "feedM": 140.2,
+        "feedM": 131.5,
         "conductor": "2 AWG copper",
-        "dropPct": 2.32,
-        "fibreM": 104.7
+        "dropPct": 2.18,
+        "fibreM": 96
       },
       {
         "canopy": "C",

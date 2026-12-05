@@ -116,7 +116,7 @@ describe("depot aisles — the founder's 24 ft two-way spec", () => {
   it("the DCFC stalls are angled too, leaning toward their canopy spine and north, at the DCFC pitch", () => {
     // Since 2026-09-28 (sitePlan.chargingStalls): heading 60 on canopy A's west column,
     // 300 on its east column, rows DCFC_ROW_PITCH (14u, 22.0 ft) apart and level across
-    // the spine. The columns are where they always were.
+    // the spine. The columns moved 35.5u west with canopy A on 2026-12-03 (sitePlan.CANOPIES): x 60.5 and 74.5.
     const seed = JSON.parse(readFileSync("unreal/layoutSeed.json", "utf8"));
     const dcfc = (seed.stalls as { canopy_side: string; stall_type: string; relative_x: number; relative_y: number;
                                    stall_depth_ft: number; stall_width_ft: number; heading_degrees: number }[])
@@ -128,7 +128,7 @@ describe("depot aisles — the founder's 24 ft two-way spec", () => {
       expect(s.stall_depth_ft).toBeGreaterThanOrEqual(seed.meta.design_vehicle_ft.length);
       expect(s.stall_depth_ft).toBeLessThanOrEqual(20);
     }
-    expect(new Set(dcfc.map((s) => s.relative_x.toFixed(4)))).toEqual(new Set(["141.2894", "163.2677"]));
+    expect(new Set(dcfc.map((s) => s.relative_x.toFixed(4)))).toEqual(new Set(["85.5586", "107.5369"]));
     const ys = [...new Set(dcfc.map((s) => s.relative_y.toFixed(4)))].map(Number).sort((a, b) => b - a);
     expect(ys.length).toBe(5);
     for (let i = 1; i < ys.length; i++) expect(ys[i - 1] - ys[i]).toBeCloseTo(DCFC_ROW_PITCH * UNIT_FT, 3);

@@ -41,6 +41,29 @@ type Internals = {
 const toFeet = (x: number, y: number) => ({ x: (x - LOT.x) * UNIT_FT, y: (LOT.y + LOT.h - y) * UNIT_FT });
 const TWIN_TYPE: Record<string, string> = { dcfc: "dcfc", l2: "l2", wash: "wash_bay", service: "service_bay", staging: "staging" };
 
+/**
+ * WHERE THE CANOPIES STOOD BEFORE THEY WERE SPREAD WEST (2026-12-03): their centre spines, plan x. A layout captured
+ * before then has canopy A's and B's charger stalls in these columns (spine ± 7).
+ */
+export const CANOPY_SPINES_BEFORE_SPREAD = [103, 150, 197] as const;
+
+/**
+ * A layout captured before the canopies were spread, with their charger columns moved as the database's were: every
+ * charger stall in an old column of a canopy goes to that column of the canopy where it stands now, in feet, its row
+ * unchanged. Everything else is as captured. (otto-q-core moved the twin depot's rows by the same amounts.)
+ */
+export function withCanopiesSpread<T extends { type: string; x?: number | null; y?: number | null }>(layout: readonly T[]): T[] {
+  return layout.map((s) => {
+    if ((s.type !== "dcfc" && s.type !== "l2") || typeof s.x !== "number") return s;
+    const planX = s.x / UNIT_FT + LOT.x;
+    for (let i = 0; i < CANOPIES.length; i++) {
+      const d = planX - CANOPY_SPINES_BEFORE_SPREAD[i];
+      if (Math.abs(Math.abs(d) - 7) < 0.05) return { ...s, x: (CANOPIES[i].cx + d - LOT.x) * UNIT_FT };
+    }
+    return s;
+  });
+}
+
 /** A twin layout for a build: every stall the renderer would draw for it, in the database's
  *  shape (type names, coordinates in feet), with twin ids of its own. */
 export function twinLayout(dcfc: number, l2: number) {

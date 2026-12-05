@@ -34,12 +34,12 @@ const CAMS = {
 // --survey: the yard's fixtures up close (the cockpit's own camera presets, plus the fence, the utility yard and the road)
 const SURVEY = {
   entrance: [[50, 6, -135], [50, 3, -70]],
-  canopy: [[75, 7, -50], [47, 5, 30]],
+  canopy: [[110.5, 7, -50], [82.5, 5, 30]], // the "Canopy" preset: canopy A moved 35.5u west on 2026-12-03
   service: [[10, 9, 30], [25, 6, 75]],
   hero: [[-95, 14, -75], [-47, 6, 25]],
   bays: [[-70, 10, 38], [5, 3.5, 66]],
   rear: [[-30, 12, 108], [-10, 4, 70]],
-  robots: [[70, 5.5, 2], [52, 2.5, -6]],
+  robots: [[105.5, 5.5, 2], [87.5, 2.5, -6]], // the "Robots" preset: canopy A moved 35.5u west on 2026-12-03
   utility: [[95, 9, 62], [118, 2, 86]],
   fence: [[-120, 4, -108], [-150, 2, -84]],
   staging: [[-100, 6, -30], [-140, 1, 10]],

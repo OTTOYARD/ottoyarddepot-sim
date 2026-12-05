@@ -120,17 +120,6 @@ export const SOUTH_LANE_Y = 176.7; // south collector (two-way)
 // same concrete apron, so paint them as ONE mat, not as two separate roads.
 export const N1_LANE_Y = 50;      // NE overflow approach (y 44.7..55.3)
 
-// Pull-out travel lanes flanking each canopy (gas-pump flow: chargers feed
-// out both sides into these, then north to the collector). NO landscaping or
-// obstructions live in these lanes.
-export const GAP_LANES = { westOfA: 80, AB: 126.5, BC: 173.5, eastOfC: 220 };
-const GAP_LANE_XS = [GAP_LANES.westOfA, GAP_LANES.AB, GAP_LANES.BC, GAP_LANES.eastOfC];
-/** The pull-out lane a charging stall feeds into = the nearest flanking lane. */
-export function gapLaneX(stallX: number): number {
-  return GAP_LANE_XS.reduce((best, x) =>
-    Math.abs(x - stallX) < Math.abs(best - stallX) ? x : best, GAP_LANE_XS[0]);
-}
-
 // ---- Zone rectangles (logical coords; w/h in logical units) ----
 export const LOT = { x: 6, y: 6, w: 288, h: 200 };
 
@@ -215,11 +204,59 @@ export interface CanopyDef {
   kind: 'dcfc' | 'l2';
 }
 
+/**
+ * THE CANOPIES ARE SPREAD WEST (Chase, 2026-12-03): "the charging columns are too close together. The far 'left'
+ * charging enclosure needs to be shifted further left into the open space. and then the middle column/structure can then
+ * move over as well. Probably need to at least double the space in between them, and then make sure the lines on the
+ * ground are correct."
+ *
+ * Canopy A moved 35.5u west and canopy B 17.5u west; canopy C did not move (the temp block's TW column stands 15.8u east
+ * of its roof). The halls' walls (structurePlan.hallRect, 2.5u outside each roof edge) now stand 30.0u (14.4 m) apart
+ * between A and B and 29.5u (14.1 m) between B and C, where they stood 12.0u (5.7 m) apart: 2.5 times the space.
+ *
+ * WHY 2.5 TIMES AND NOT EXACTLY 2: the exit gate. Its spur meets the south collector at EGRESS.x (100), and a car leaving
+ * by it from the east turns left across the eastbound stream there. Spread to exactly twice, the lane between A and B sat
+ * 8.5u east of that junction, and a car waiting to turn into the lane from the eastbound stream and a car waiting to turn
+ * into the exit from the westbound stream would each stand in the other's way (RailFlow assumes the nearest junction a
+ * route does not cross is more than 20u away, NODE_MATCH). So that lane is centred ON the exit: one crossing, where the
+ * lane runs north and the exit south (LaneGraph.buildDepotLanes). Every lane between two canopies stays centred in its
+ * gap, as Chase asked of the collectors (NORTH_LANE_Y), and with C fixed that centre on x 100 sets the spread.
+ * sitePlan.canopies.test.ts holds all of this.
+ */
 export const CANOPIES: CanopyDef[] = [
-  { id: 'A', cx: 103, x: 88, w: 30, y: 80, h: 84, kind: 'dcfc' },
-  { id: 'B', cx: 150, x: 135, w: 30, y: 80, h: 84, kind: 'l2' },
+  { id: 'A', cx: 67.5, x: 52.5, w: 30, y: 80, h: 84, kind: 'dcfc' },
+  { id: 'B', cx: 132.5, x: 117.5, w: 30, y: 80, h: 84, kind: 'l2' },
   { id: 'C', cx: 197, x: 182, w: 30, y: 80, h: 84, kind: 'l2' },
 ];
+
+// Pull-out travel lanes flanking each canopy (gas-pump flow: chargers feed
+// out both sides into these, then north to the collector). NO landscaping or
+// obstructions live in these lanes.
+//
+// DERIVED FROM THE CANOPIES (2026-12-03), so a canopy that moves takes its lanes with it: the two outer lanes 8u outside
+// the outer roof edges, as they always stood, and each lane between two canopies on the middle of its gap. The lane
+// between A and B is on the exit gate's line (x 100, CANOPIES).
+export const GAP_LANES = (() => {
+  const [a, b, c] = CANOPIES;
+  return {
+    westOfA: a.x - 8,
+    AB: (a.x + a.w + b.x) / 2,
+    BC: (b.x + b.w + c.x) / 2,
+    eastOfC: c.x + c.w + 8,
+  };
+})();
+const GAP_LANE_XS = [GAP_LANES.westOfA, GAP_LANES.AB, GAP_LANES.BC, GAP_LANES.eastOfC];
+/**
+ * The pull-out lane a charging stall feeds into: the lane on its side of its canopy's spine (a west column's lane is
+ * west of its canopy). It was the NEAREST lane, which was the same answer while every lane stood 8-8.5u off a roof edge.
+ * Since the canopies were spread (2026-12-03) an inner lane stands 17.5u off its roof edges and an outer one 8u, so canopy
+ * A's east column (x 74.5) stood 25.5u from its own lane and 30u from the other: 2.25u of a car's travel from the wrong
+ * answer. The spine cannot be crossed by a stall or by a car docking at one.
+ */
+export function gapLaneX(stallX: number): number {
+  const i = CANOPIES.reduce((b, c, k) => (Math.abs(c.cx - stallX) < Math.abs(CANOPIES[b].cx - stallX) ? k : b), 0);
+  return GAP_LANE_XS[stallX < CANOPIES[i].cx ? i : i + 1];
+}
 
 /** THE ARRIVAL INSPECTION ARCH (docs/ROBOT-VISION.md section 3; built 2026-12-01). A drive-through arch over the inbound
  *  lane, inside the gate, that photographs every arriving car's body all round, and with 2 units flush in the road its
@@ -402,8 +439,8 @@ export const EAST_AVENUE = clearAisleBetween('TE', 'E');
 //
 // THE CLAIM ABOVE THIS LIST USED TO BE "NEVER in a travel lane". IT WAS FALSE, and
 // nothing checked it: check 7 tests stalls against lanes, and nothing tested
-// STRUCTURES against lanes. Measured on the built seed, FOUR of these 1.5 ft poles
-// stood inside a lane body a car actually drives:
+// STRUCTURES against lanes. Measured on the built seed, FOUR of these poles (then
+// 1.5 ft squares in the seed) stood inside a lane body a car actually drives:
 //     {36,174}   inside the south collector westbound  (body y 45.05..51.65; pole 50.24..51.74)
 //     {268,60}   inside the east avenue southbound     (body x 409.71..416.31; pole 411.31..412.81)
 //     {268,120}  inside the east avenue southbound     (same body, same x)
@@ -412,33 +449,58 @@ export const EAST_AVENUE = clearAisleBetween('TE', 'E');
 // scripts/checkLayoutGeometry.mjs asserts it — so "never in a travel lane" is an
 // enforced statement rather than a hopeful comment.
 //
+// AND "NOT IN A LANE BODY" WAS NOT "NO CAR DRIVES THROUGH IT" (2026-12-04). Each pole stands on
+// a round concrete footing LIGHT_POLE_FOOTING_R (0.7u) in radius, and until then the footings
+// were in no solid set, so no test drove a car against them. Replayed over the five recorded
+// captures, cars passed through three, the west poles at x 38: LIGHT-01, 02 and 03 by 0.40u,
+// 0.56u and 0.63u (0.19, 0.27, 0.30 m). A W stall's back-out reverses east to a cusp near
+// (33.8, y - 6.8), and its tail corner reaches x 37.6..37.9, past the footing's west edge at
+// 37.3. No car came within 3.4u of an end cap, but the end caps at y 165.3 stood inside their
+// halls: footing in the south wall (y 165.6..166.0), pole under the roof the halls carry to
+// y 166 (structurePlan.hallRect). The footings are now
+// solids (structurePlan.lightPoleSolids), so the clearance replay and the motion audit drive
+// every recorded car against them. Measured at the positions below, the least a car body
+// keeps from any footing is 1.42u (0.68 m, LIGHT-08); with the largest model the yard draws
+// (Lucid Gravity, 5.03 x 2.0 m) it is 1.13u (0.54 m, LIGHT-02).
+//
 // The count stays 11 and the ORDER is unchanged, because buildLayoutSeed names these
 // by index (LIGHT-01..11). Re-ordering would silently re-point every DB row.
 //
 // The clearances quoted against a collector below were measured with the collectors at
 // y 74 and y 172. No pole moved when both were centred (2026-11-18, NORTH_LANE_Y): the
 // south collector moved away from every pole beside it, and the north one away from the
-// poles south of it and toward LIGHT-01 (38, 60), the one pole beside it on its north
-// side. Check 9 measures the current figures (tightest then: LIGHT-01 vs lane Ng0>NW,
-// 2.98 ft).
+// poles south of it. Check 9 measures the current figures.
 export const LIGHT_POLES: { x: number; y: number }[] = [
-  // West edge: 36 -> 38 clears the west avenue's northbound body (max 46.00 ft) by
-  // 4.24 ft instead of 1.10 ft. The third pole also drops off the south collector,
-  // 174 -> 162, for 7.38 ft of clearance.
-  { x: 38, y: 60 }, { x: 38, y: 120 }, { x: 38, y: 162 },
+  // West edge: the strip between the west avenue's paint (x 37.2) and gap lane 0's (41.3).
+  // 36 -> 38 cleared the west avenue's northbound body; 38 -> 40 (2026-12-04) clears the
+  // back-out tails too. The y positions sit midway between canopy A's west-column charger
+  // rows (88 + 14i), because a car turning off gap lane 0 into one swings its tail over the
+  // gap lane's paint about two units south of its row. Least car-body gap, replayed: 2.36u,
+  // 1.46u, 1.46u (1.13, 0.70, 0.70 m); the last two are the back-out tails.
+  { x: 40, y: 57 }, { x: 40, y: 109.5 }, { x: 40, y: 153.5 },
   // East side: x=268 is INSIDE the east avenue. These three re-home onto the temp
-  // block's own column end-caps, which is where they light the work anyway:
-  // the TW/TE north caps (y=81.7, 2.26 ft north of the collector body and 1.99 ft
-  // clear of stall 1) and the TE south cap (y=165, 2.67 ft off the south collector
-  // and 1.58 ft clear of stall 12).
+  // block's own column end-caps, which is where they light the work anyway: the TW/TE
+  // north caps (y=81.7) and the TE south cap (y=165). Measured on the seed with the
+  // footing as the footprint (2026-12-04): the north caps' footings 0.89 ft from stall 1's
+  // painted box and 10.5..10.8 ft from the nearest lane body, the south cap's 1.99 ft from
+  // stall 12 and 8.95 ft from the south collector's. Least car-body gap, replayed: 1.75u,
+  // 1.75u, 2.45u (0.84, 0.84, 1.17 m).
   { x: 233.5, y: 81.7 }, { x: 260.5, y: 81.7 }, { x: 260.5, y: 165 },
-  // Canopy end-cap poles: one per canopy, on its centre spine (cx 103/150/197) at the
-  // SOUTH cap, between the roof edge (y=164) and the south collector. 166 -> 165.3
-  // splits that gap properly: collector clearance 1.09 -> 2.19 ft, roof clearance
-  // 1.65 -> 0.55 ft, so the 18u pole still never pokes through the roof.
-  { x: 103, y: 165.3 }, { x: 150, y: 165.3 }, { x: 197, y: 165.3 },
+  // Canopy end-cap poles: one per canopy, on its centre spine (CANOPIES' cx, so they move
+  // with their canopies: 2026-12-03) at the SOUTH cap, between the hall and the south
+  // collector. 165.3 was between the canopy roof's old edge (y 164) and the collector, and
+  // stood inside the hall once the halls closed it (2026-11-30). 165.3 -> 167.5 (2026-12-04):
+  // the footing (166.8..168.2) is 0.8u (0.38 m) off the south wall's outer face and 2.1u
+  // inside the collector's paint (y 170.3). Least car-body gap, replayed: A 3.30u, B 1.42u,
+  // C 1.83u (1.58, 0.68, 0.87 m), from westbound cars turning south of the halls.
+  ...CANOPIES.map((c) => ({ x: c.cx, y: 167.5 })),
   { x: 52, y: 9 }, { x: 218, y: 29 },
 ];
+
+/** A light pole's concrete footing: a round pier this many plan units in radius (0.67 m across), its top 1.04u
+ *  (0.50 m) above the deck. UtilityEquipment.buildLightPoles draws it, structurePlan.lightPoleSolids makes it a solid
+ *  every car must clear, and buildLayoutSeed writes it as the pole's footprint. */
+export const LIGHT_POLE_FOOTING_R = 0.7;
 
 // ---- Stall generation (consumed by depotStore.generateStalls) ----
 
@@ -650,7 +712,11 @@ export function generateStallsV2(
 
 type Pt = { x: number; y: number };
 
-const inCanopy = (p: Pt) => p.y >= CANOPIES[0].y - 2 && p.y <= CANOPIES[0].y + CANOPIES[0].h + 2 && p.x > 60 && p.x < 222;
+// The canopy band: from just west of the westernmost gap lane to just east of the easternmost (it was typed as x 60..222,
+// 20u west of the old west lane; the canopies were spread west on 2026-12-03 and the west lane stands at 44.5, 10u east of
+// the west avenue's northbound drive line, so the margin is 4u: half a car and a little).
+const inCanopy = (p: Pt) => p.y >= CANOPIES[0].y - 2 && p.y <= CANOPIES[0].y + CANOPIES[0].h + 2
+  && p.x > GAP_LANES.westOfA - 4 && p.x < GAP_LANES.eastOfC + 2;
 const inBays = (p: Pt) => p.y < FORECOURT_Y - 6 && p.y > REAR_LANE_Y + 6 && p.x > 64 && p.x < 220;
 
 // ---- NE overflow: TWO zones, two different lanes ----------------------------

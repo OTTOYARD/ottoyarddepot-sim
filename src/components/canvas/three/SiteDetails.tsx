@@ -6,7 +6,7 @@ import { useDepotStore } from '@/store/depotStore';
 import { BESS_YARD, INGRESS, EGRESS, LOT, BAY_PADS } from '@/lib/sitePlan';
 import { bayBollards, BOLLARD_RADIUS } from '@/lib/structurePlan';
 import { toWorld, DECK_Y } from './coordUtils';
-import { hasWheelStop, wheelStopPose, WHEEL_STOP_SIZE } from './wheelStops';
+import { hasWheelStop, wheelStopPose, WHEEL_STOP_LIFT, WHEEL_STOP_SIZE } from './wheelStops';
 
 /**
  * Site dressing layer — the small real-world details that sell the scene:
@@ -33,9 +33,9 @@ export function SiteDetails() {
   }), []);
 
   // ---- instanced wheel stops at every parking stall ----
-  // Every stop lies ACROSS its stall, square to the car (wheelStops.ts, pinned by
-  // wheelStops.test.ts): under the car's nose on the angled charger stalls, at the
-  // stall head away from the aisle on the staging runs.
+  // Every stop lies ACROSS its stall, square to the car, just ahead of the front tyres of every
+  // car the yard draws (wheelStops.ts, pinned by wheelStops.test.ts): under the car's nose on the
+  // angled charger stalls, at the stall head away from the aisle on the staging runs.
   const wheelStops = useMemo(() => {
     const parking = stalls.filter(hasWheelStop);
     const inst = new THREE.InstancedMesh(
@@ -46,7 +46,7 @@ export function SiteDetails() {
     parking.forEach((s, i) => {
       const { x, y, rotY } = wheelStopPose(s);
       const [wx, , wz] = toWorld({ x, y }, 0);
-      d.position.set(wx, DECK_Y + 0.1, wz); // 0.33u (15 cm) standing proud of the deck, not half-buried in it
+      d.position.set(wx, DECK_Y + WHEEL_STOP_LIFT, wz); // its top 0.33u (16 cm) proud of the deck, not half-buried in it
       d.rotation.set(0, rotY, 0);
       d.updateMatrix();
       inst.setMatrixAt(i, d.matrix);

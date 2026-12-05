@@ -9,10 +9,11 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { twinMotionDriver, MAX_VIEW_MULT } from "./TwinMotionDriver";
 import { useDepotStore } from "@/store/depotStore";
 import { useVehicleStore } from "@/store/vehicleStore";
+import { setChargerBuild, type ChargerBuild } from "@/lib/chargerBuild";
 import type { TwinSnapshot } from "@/lib/ottoTwin";
 import { LaneGraph, buildDepotLanes } from "./motion/LaneGraph";
 import { buildRail, movementsConflict, RailLocks, stepRail, type RailBody, type Sweep } from "./motion/RailFlow";
-import { EGRESS, GAP_LANES, NORTH_LANE_Y, SOUTH_LANE_Y, TEMP_LANE_X, LOT, UNIT_FT, planFromDbFeet } from "@/lib/sitePlan";
+import { CANOPIES, EGRESS, GAP_LANES, NORTH_LANE_Y, SOUTH_LANE_Y, TEMP_LANE_X, LOT, UNIT_FT, planFromDbFeet } from "@/lib/sitePlan";
 import { bodiesOverlap } from "./__fixtures__/replay";
 
 /** The south collector's westbound drive line: the stream beside the canopies, whose
@@ -130,30 +131,48 @@ describe("a charger back-out and the south collector", () => {
     ({ id: "X", x, y: WB_LINE, heading: Math.PI, moving, speed: moving ? 8 : 0 });
   const WB_ENVELOPE = WB_LINE - 2.1; // the westbound stream's car envelope, north edge
 
-  it("every one of the 40 charger back-outs finishes inside its gap lane, its tail clear of the collector", () => {
+  it("every charger back-out finishes inside its gap lane, its tail clear of the collector", () => {
     // The rows were pitched for exactly this (sitePlan.chargingStalls, 2026-09-28): a
     // 60° back-out finishes ~16u south of its stall, and the southernmost rows stop at
     // y 144 (DCFC) and 144.7 (L2) so that even their tails end short of the westbound
     // stream. At the old rows the southern L2 tails reached y 181, across the collector.
-    const ids = [
-      ...Array.from({ length: 10 }, (_, i) => ["dcfc", `NASH-DCFC-STALL-${String(i + 1).padStart(2, "0")}`] as const),
-      ...Array.from({ length: 30 }, (_, i) => ["l2", `NASH-L2-STALL-${String(i + 1).padStart(2, "0")}`] as const),
-    ];
-    let worst = Infinity;
-    for (const [type, code] of ids) {
-      twinMotionDriver.clear();
-      useVehicleStore.getState().reset();
-      useDepotStore.getState().regenerateStalls(10, 30, 3, 113, 2);
-      const e = leaving(code, type);
-      const end = e.reverse!.end!;
-      expect(end.hy, code).toBe(-1); // finishes facing north, up its one-way lane
-      worst = Math.min(worst, WB_ENVELOPE - (end.y + 5.1));
-      expect(drv().backOutClaims("V", end), code).toHaveLength(1);
-      // a car standing on the collector just off the lane mouth, beside where the tail
-      // stops (outside the lane's own band): only rule (e) could hold for it, and does not
-      expect(drv().chargerBackOutBlocked("V", e, [westbound(end.x + 6, false)]), code).toBe(false);
+    //
+    // SINCE THE CANOPIES WERE SPREAD WEST (2026-12-03) a lane between two canopies stands
+    // 25.5u from its stalls, not 16.5u, so those back-outs reverse 11u further along the
+    // stall's axis and finish ~5u further south: 21u, not 16u. On the twin's build (30 fast
+    // chargers, the depot the twin has since otto-q-core 0763) the southernmost row's tail
+    // still ends 1.2u short of the westbound stream. On the older L2 builds the southern L2
+    // row (0.7u further south) ends 0.5u short: still clear of it by the driver's own test
+    // (COLLECTOR_TAIL_MARGIN, 0.3u; rule (e) holds a back-out whose tail reaches it), and
+    // the twin's depot no longer has those stalls. Both are measured here.
+    const codes = (type: "dcfc" | "l2", n: number) =>
+      Array.from({ length: n }, (_, i) => [type, `NASH-${type.toUpperCase()}-STALL-${String(i + 1).padStart(2, "0")}`] as const);
+    const worstOf = (build: ChargerBuild, dcfc: number, l2: number) => {
+      let worst = Infinity;
+      for (const [type, code] of [...codes("dcfc", dcfc), ...codes("l2", l2)]) {
+        twinMotionDriver.clear();
+        useVehicleStore.getState().reset();
+        setChargerBuild(build);
+        useDepotStore.getState().regenerateStalls(dcfc, l2, 3, 113, 2);
+        const e = leaving(code, type);
+        const end = e.reverse!.end!;
+        expect(end.hy, code).toBe(-1); // finishes facing north, up its one-way lane
+        worst = Math.min(worst, WB_ENVELOPE - (end.y + 5.1));
+        expect(drv().backOutClaims("V", end), code).toHaveLength(1);
+        // a car standing on the collector just off the lane mouth, beside where the tail
+        // stops (outside the lane's own band): only rule (e) could hold for it, and does not
+        expect(drv().chargerBackOutBlocked("V", e, [westbound(end.x + 6, false)]), code).toBe(false);
+      }
+      return worst;
+    };
+    try {
+      const twin = worstOf("dcfc30", 30, 0), older = worstOf("as_built", 10, 30);
+      console.log(`BACKOUT tails to the westbound stream: 30-post build ${twin.toFixed(2)}u, as built (L2) ${older.toFixed(2)}u`);
+      expect(twin).toBeGreaterThan(0.9);
+      expect(older).toBeGreaterThan(0.3);
+    } finally {
+      setChargerBuild("as_built");
     }
-    expect(worst).toBeGreaterThan(0.9);
   });
 
   it("a back-out whose tail WOULD reach the collector waits for its traffic, then stands across the stream", () => {
@@ -165,9 +184,11 @@ describe("a charger back-out and the south collector", () => {
     const end = e.reverse!.end!;
     expect(end.x).toBeCloseTo(GAP_LANES.westOfA, 6);
     end.y = WB_ENVELOPE + 1.4 - 5.1;
-    expect(drv().chargerBackOutBlocked("V", e, [westbound(86, false)])).toBe(true);  // standing by the tail
-    expect(drv().chargerBackOutBlocked("V", e, [westbound(105, true)])).toBe(true);  // coming, too close to stop
-    expect(drv().chargerBackOutBlocked("V", e, [westbound(115, true)])).toBe(false); // will see the claim and stop
+    // westbound cars 6, 25 and 35u east of the lane mouth (the lane stood at x 80 when these were written)
+    const at = (dx: number) => GAP_LANES.westOfA + dx;
+    expect(drv().chargerBackOutBlocked("V", e, [westbound(at(6), false)])).toBe(true);  // standing by the tail
+    expect(drv().chargerBackOutBlocked("V", e, [westbound(at(25), true)])).toBe(true);  // coming, too close to stop
+    expect(drv().chargerBackOutBlocked("V", e, [westbound(at(35), true)])).toBe(false); // will see the claim and stop
     // once committed it is published at its finishing spot AND across the westbound
     // stream, where a car on the collector sees it dead ahead
     const claims = drv().backOutClaims("V", end);
@@ -416,7 +437,11 @@ describe("stall identity — the twin's stalls drawn where the twin put them", (
     const { FIXTURES } = await import("./__fixtures__/flowReplay");
     const { readFileSync } = await import("node:fs");
     const { planFromDbFeet, PARK_RUNS } = await import("@/lib/sitePlan");
-    const live = FIXTURES.live0922.stalls;
+    // captured 2026-09-22, before the canopies were spread west (2026-12-03): canopy A's and B's charger columns moved
+    // here as the database's were (withCanopiesSpread), so the capture is again what this test is about, a layout whose
+    // charger stalls stand in the right column at the old rows
+    const { withCanopiesSpread } = await import("./__fixtures__/buildout");
+    const live = withCanopiesSpread(FIXTURES.live0922.stalls);
     const seed = JSON.parse(readFileSync("unreal/layoutSeed.json", "utf8")) as { stalls: { stall_code: string; render_id: string }[] };
     const seedRun = new Map(seed.stalls.map((s) => [s.stall_code, s.render_id]));
     twinMotionDriver.setTwinStallMap(live);
@@ -489,10 +514,11 @@ describe("stall identity — the twin's stalls drawn where the twin put them", (
     // row 5 (119.5). Nearest-position would give it the wrong stall and strand another.
     const toDb = (x: number, y: number) => ({ x: (x - LOT.x) * UNIT_FT, y: (LOT.y + LOT.h - y) * UNIT_FT });
     const oldRows = [85.9, 96.5, 107.1, 117.7, 128.3, 138.9, 149.5, 160.1];
-    const layout = oldRows.map((y, i) => ({ id: `w${i}`, code: `NASH-L2-STALL-0${i + 1}`, type: "l2", ...toDb(143, y) }));
+    const westB = CANOPIES[1].cx - 7; // canopy B's west column (x 143 until the canopies were spread, 2026-12-03)
+    const layout = oldRows.map((y, i) => ({ id: `w${i}`, code: `NASH-L2-STALL-0${i + 1}`, type: "l2", ...toDb(westB, y) }));
     twinMotionDriver.setTwinStallMap(layout);
     const map = (twinMotionDriver as unknown as { twinStall: Map<string, string> }).twinStall;
-    const west = useDepotStore.getState().stalls.filter((s) => s.type === "l2" && s.position.x === 143)
+    const west = useDepotStore.getState().stalls.filter((s) => s.type === "l2" && s.position.x === westB)
       .sort((a, b) => a.position.y - b.position.y).map((s) => s.id);
     expect(layout.map((l) => map.get(l.id))).toEqual(west);
     expect(planFromDbFeet(layout[3].x, layout[3].y).y).toBeCloseTo(117.7, 6);

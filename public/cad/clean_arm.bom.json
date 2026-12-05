@@ -4963,7 +4963,7 @@
     "CLN-ADR"
    ],
    "notes": [
-    "The canopy's air main is fed from the depot's one compressor, in the service building: 20.1 to 62.7 m of main from the plant to the 3 canopies, the site's and not in this schedule (measured on the site plan: src/lib/siteAir.ts)."
+    "The canopy's air main is fed from the depot's one compressor, in the service building: 30.9 to 62.7 m of main from the plant to the 3 canopies, the site's and not in this schedule (measured on the site plan: src/lib/siteAir.ts)."
    ],
    "open": []
   },

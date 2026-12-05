@@ -12589,7 +12589,7 @@
     "CHG-SL1A"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12642,7 +12642,7 @@
     "CHG-SL1B"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12695,7 +12695,7 @@
     "CHG-SL2A"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12748,7 +12748,7 @@
     "CHG-SL2B"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12801,7 +12801,7 @@
     "CHG-SL3A"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12854,7 +12854,7 @@
     "CHG-SL3B"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -12907,7 +12907,7 @@
     "CHG-SEG"
    ],
    "notes": [
-    "Its run in the duct bank from its transformer: 60.3 to 153.6 m by post, 107.0 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from its transformer: 43.3 to 153.6 m by post, 98.4 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
@@ -13023,7 +13023,7 @@
     "CHG-SNW"
    ],
    "notes": [
-    "Its run in the duct bank from the office: 46.6 to 123.1 m by post, 84.8 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
+    "Its run in the duct bank from the office: 29.6 to 123.1 m by post, 76.3 m on average over the 30 posts, the site's and not in this schedule (measured on the site plan: src/lib/siteFeeders.ts; each post in cad/spec/robots.json, siteFeeders)."
    ],
    "open": []
   },
