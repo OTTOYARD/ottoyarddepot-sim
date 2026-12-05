@@ -37,7 +37,7 @@
 //  • the existing metrics, from the same pass: spin steps, share of turning at
 //    R < 5u, crab (> 20° between heading and motion), structure contacts.
 // ============================================================================
-import { replayFlow, type FlowOptions, type FlowReport, FIXTURES, type MotionFixture } from "./flowReplay";
+import { replaySteps, runSteps, runStepsAsync, eventLoopTurn, type FlowOptions, type FlowReport, FIXTURES, type MotionFixture } from "./flowReplay";
 import { bodiesOverlap } from "./replay";
 import { twinMotionDriver, MAX_VIEW_MULT } from "../TwinMotionDriver";
 import { pointAt, type Rail } from "../motion/RailFlow";
@@ -190,6 +190,24 @@ export function auditFixture(
   opts: FlowOptions = {},
   name = typeof fixture === "string" ? fixture : "custom",
 ): AuditReport {
+  return runSteps(auditSteps(fixture, opts, name));
+}
+
+/** The same audit, with a pause between the replay's polls (flowReplay's runStepsAsync). */
+export function auditFixtureAsync(
+  fixture: keyof typeof FIXTURES | MotionFixture,
+  opts: FlowOptions = {},
+  name = typeof fixture === "string" ? fixture : "custom",
+  pause: () => Promise<void> = eventLoopTurn,
+): Promise<AuditReport> {
+  return runStepsAsync(auditSteps(fixture, opts, name), pause);
+}
+
+function* auditSteps(
+  fixture: keyof typeof FIXTURES | MotionFixture,
+  opts: FlowOptions,
+  name: string,
+): Generator<void, AuditReport, void> {
   const d = twinMotionDriver as unknown as Internals;
   const nodes = [...buildDepotLanes().nodes.values()];
   const solidsAt = solidGrid();
@@ -273,7 +291,7 @@ export function auditFixture(
     return "catchup";
   };
 
-  const report = replayFlow(fixture, {
+  const report = yield* replaySteps(fixture, {
     ...opts,
     onPoll: (w, drv) => { pollWall = w; stepsSincePoll = 0; opts.onPoll?.(w, drv); },
     onStep: (poses) => {

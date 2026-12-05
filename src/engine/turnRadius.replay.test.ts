@@ -27,7 +27,7 @@
 // and the gate turn-in, which need layout room (the site plan), not a number here.
 // ============================================================================
 import { describe, expect, it } from "vitest";
-import { replayFlow } from "./__fixtures__/flowReplay";
+import { replayFlowAsync } from "./__fixtures__/flowReplay";
 import { gapEntry } from "./TwinMotionDriver";
 import { SOUTH_LANE_Y } from "@/lib/sitePlan";
 
@@ -35,10 +35,12 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 interface TurnReport { turningDeg: number; tightShare: number; crabShare: number; spinSteps: number }
 
-function measure(name: "fresh0922" | "busyday"): TurnReport {
+// The replay gives the event loop a turn between polls: in one call it held the test worker over 30 s on CI (Verify
+// runs 434, 436), and at 60 s the run fails with every test passed (src/test/setup.ts).
+async function measure(name: "fresh0922" | "busyday"): Promise<TurnReport> {
   const last = new Map<string, { x: number; y: number; h: number }>();
   let deg = 0, tight = 0, travel = 0, crab = 0, spin = 0;
-  replayFlow(name, {
+  await replayFlowAsync(name, {
     maxWallMs: name === "fresh0922" ? 420_000 : undefined,
     onStep: (poses) => {
       for (const p of poses) {
@@ -72,8 +74,8 @@ function measure(name: "fresh0922" | "busyday"): TurnReport {
 
 describe("cars drive round corners instead of pivoting through them (replayed motion)", () => {
   for (const fixture of ["fresh0922", "busyday"] as const) {
-    it(`${fixture}: under 32% of all turning is tighter than R = 5u`, () => {
-      const r = measure(fixture);
+    it(`${fixture}: under 32% of all turning is tighter than R = 5u`, async () => {
+      const r = await measure(fixture);
       console.log(`${fixture}: ${r.turningDeg.toFixed(0)}° of turning · ${(100 * r.tightShare).toFixed(1)}% at R < 5u · crab>20° ${(100 * r.crabShare).toFixed(2)}% of travel · spin steps ${r.spinSteps}`);
       expect(r.turningDeg).toBeGreaterThan(10_000); // the replay really exercised turning
       expect(r.tightShare).toBeLessThanOrEqual(0.32);

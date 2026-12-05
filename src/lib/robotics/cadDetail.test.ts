@@ -24,7 +24,7 @@ import { buildDepotCad, type DepotCad } from './cadDepot';
 import { DEPOT_CAD_OPTIONS } from '@/components/canvas/three/cadFleet';
 import { indexCad, poseCad, stowedAngles } from './cadModel';
 import { measureVisibility } from './cadVisibility';
-import { contactGroups } from './cadContact';
+import { contactGroupsAsync } from './cadContact';
 import { contentPolyline, contentSamples, flexDefs, polylineLength, solveFlex, type FlexDefJson } from './flexLines';
 import { DETAIL_RULES, DetailDirector } from './cadDetail';
 import { CAD_KEYS, type Manifest, type RobotKey } from './catalog';
@@ -50,6 +50,12 @@ const somePoses = (k: RobotKey) => {
 const scenes = new Map<string, THREE.Group>();
 /** Each scene indexed once, at rest: indexCad reads every joint's rest frame from the scene as it stands. */
 const indexed = new WeakMap<THREE.Object3D, ReturnType<typeof indexCad>>();
+/** One turn of the event loop, on the real timer. The contact measurement of one robot's detail model is one call of
+ *  40 to 83 s on the CI runner (tire_bay, Verify runs 404-430), and every run in which it passed 60 s failed with
+ *  "[vitest-worker]: Timeout calling onTaskUpdate" though every test passed (src/test/setup.ts). */
+const realImmediate = globalThis.setImmediate;
+const breathe = () => new Promise<void>((r) => { realImmediate(r); });
+
 const load = async (k: RobotKey, which: 'full' | 'near' | 'depot'): Promise<THREE.Group> => {
   const key = `${k}:${which}`;
   if (!scenes.has(key)) {
@@ -145,11 +151,11 @@ describe.each([...CAD_KEYS])('%s: the detail model the yard draws near the camer
     expect(seen).toEqual([]);
   }, 300_000);
 
-  it('holds together: every part touches another within 1 mm as drawn, in the detail model', () => {
+  it('holds together: every part touches another within 1 mm as drawn, in the detail model', async () => {
     // the detail model leaves parts out, so a part held only by one of them would float here. The full CAD's own contact
     // is the clash check's (cad/clash.py, on the solids, within 0.3 mm), held to no loose part by cad.test.ts.
     pose(near, {});
-    const r = contactGroups(near, { tolerance: 0.001, groundY: DECK[k], site: (id) => SITE[k].includes(id) });
+    const r = await contactGroupsAsync(near, { tolerance: 0.001, groundY: DECK[k], site: (id) => SITE[k].includes(id) }, breathe);
     expect(r.floating.map((f) => f.name)).toEqual([]);
   }, 300_000);
 });
@@ -158,7 +164,7 @@ describe.each([...CAD_KEYS])('%s: the depot model holds together within its mesh
   it('every part touches another within 10 mm, its coarsest facet (glb.py _depot_tolerance)', async () => {
     const depot = await load(k, 'depot');
     pose(depot, {});
-    const r = contactGroups(depot, { tolerance: 0.010, groundY: DECK[k], site: (id) => SITE[k].includes(id) });
+    const r = await contactGroupsAsync(depot, { tolerance: 0.010, groundY: DECK[k], site: (id) => SITE[k].includes(id) }, breathe);
     expect(r.floating.map((f) => f.name)).toEqual([]);
   }, 120_000);
 });

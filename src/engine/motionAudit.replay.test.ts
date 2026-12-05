@@ -51,7 +51,7 @@
 // enough under `npm run verify`'s parallel load for vitest's own RPC to time out.
 // ============================================================================
 import { describe, it, expect, beforeAll } from "vitest";
-import { auditFixture, formatAudit, type AuditReport } from "./__fixtures__/motionAudit";
+import { auditFixtureAsync, formatAudit, type AuditReport } from "./__fixtures__/motionAudit";
 
 interface Budget { p45: number; p45Near: number; p90: number; overlap: number; onScreen: number; tight: number; cuspOff60: number }
 
@@ -70,9 +70,9 @@ for (const w of WINDOWS) {
     // CI is a shared runner and much slower than the 5-15 s this takes locally. The event loop gets a turn
     // before each audit: without one the file's three audits ran as one block (26 s here, 51 s on a slow CI
     // runner), and a worker blocked for 60 s fails the run on Vitest's RPC timeout (TwinMotionDriver.flow.test.ts).
+    // And within each audit (2026-12-04): one audit held the worker 31 to 37 s on CI (Verify runs 434, 436).
     beforeAll(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 10));
-      r = auditFixture(w.fixture, w.opts, w.label);
+      r = await auditFixtureAsync(w.fixture, w.opts, w.label);
     }, 300_000);
 
     it("DIAGNOSTIC: the audit", () => {
