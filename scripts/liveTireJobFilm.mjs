@@ -23,10 +23,10 @@ const FOLLOW = process.argv[6] ?? null;
 const REOPEN_BEATS = Number(process.argv[7] ?? 9);
 mkdirSync(OUT, { recursive: true });
 const LOG = join(OUT, "film.jsonl");
-// 2 views of each bay, taken in turn, both from inside and raised to see over the car: from behind it and from ahead
+// 2 views of each bay from inside, taken in turn: raised to see over the car, and lower
 const CAMS = {
-  "SVC-01": [[[34.5, 10, 83], [29, 1.5, 66]], [[23.5, 10, 51], [29, 1.5, 68]]],
-  "SVC-02": [[[7, 10, 55.5], [13, 1.5, 70]], [[18.5, 10, 85], [13, 1.5, 68]]],
+  "SVC-01": [[[34.5, 10, 83], [29, 1.5, 66]], [[33.5, 6, 82], [29, 2, 66]]],
+  "SVC-02": [[[7, 10, 55.5], [13, 1.5, 70]], [[8, 6, 56.5], [13, 2, 70]]],
 };
 
 const browser = await chromium.launch({
