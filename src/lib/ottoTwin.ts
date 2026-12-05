@@ -180,6 +180,20 @@ export interface TwinLegsMeta {
   median_deviation_s: number | null;
 }
 
+
+/** otto-q-core 0859: one charging-hall stall door stuck shut (public.ottoq_hall_doors -> stuck). Times are sim clock. */
+export interface HallDoorStuck {
+  fault_id: string;
+  /** the twin's stall id */
+  stall_id: string;
+  stall_code: string | null;
+  since: string;
+  /** when the technician's repair is due to free it */
+  clears_at: string | null;
+  /** the car in the post now, if any: it finishes its charge and waits to leave */
+  car_inside: string | null;
+  source: string | null;
+}
 export interface TwinSnapshot {
   run: {
     sim_run_id: string; scenario: string; status: string;
@@ -319,8 +333,12 @@ export interface TwinSnapshot {
   energy: Record<string, number | string | null> | null;
   bess: Record<string, number | string | null> | null;
   weather: Record<string, number | string | null> | null;
-  /** otto-q-core 0850: whether the charging halls' stall doors work or stand open, from the twin's weather */
-  hall_doors?: { mode: string; reason: string; temp_c: number | null; precip: string | null; work_below_c: number } | null;
+  /** otto-q-core 0850: whether the charging halls' stall doors work or stand open, from the twin's weather.
+   *  0859: `stuck` lists each stall door stuck shut now (no car is seated there; a car inside waits to leave). */
+  hall_doors?: {
+    mode: string; reason: string; temp_c: number | null; precip: string | null; work_below_c: number;
+    stuck?: HallDoorStuck[] | null;
+  } | null;
   grid: Record<string, number | string | boolean | null> | null;
   counters: Record<string, number>;
   recent_events: { type: string; severity: string; at: string; entity: string; payload: unknown }[];

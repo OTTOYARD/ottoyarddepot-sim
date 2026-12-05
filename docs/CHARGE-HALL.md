@@ -2,8 +2,8 @@
 
 **Status:** Chase said go on 2026-11-30. Built in the twin (section 7): the walls and door openings, drawn in 2D and
 3D; the twin's word on whether the doors work or stand open (otto-q-core 0850); and curtains that move for each car.
-The 3D view sees through the walls and the doors that are down. Door time in a visit, door faults and the guards are
-not built. **Asked by Chase, 2026-11-30:** *"we need to explore making the
+The 3D view sees through the walls and the doors that are down. Door faults are built (otto-q-core 0859, 0860, and
+the renderer, 2026-12-04); door time is not a visit step, by decision (section 7). **Asked by Chase, 2026-11-30:** *"we need to explore making the
 charging canopies wider and incorporating some type of covering/walls so that the robotics and chargers and stalls are
 protected somewhat from weather (rain, ice, etc.) I'm envisioning some type of metal building, almost like large storage
 units, where garage doors can be lifted automatically when a vehicle arrives for its service. The door can open when
@@ -91,6 +91,12 @@ the hall itself becomes the first guard, and the scanners watch only people alre
 3. **A door is a new thing that can fail, and a failed door must never hold a car** (otto-q-core rule 9). So: it fails
    open or has a manual release; OTTO-Q treats a stuck door like a faulted charger and sends the car elsewhere; and the
    twin draws door faults at a rate, so OTTO-Q is tested against them.
+   **As built (0859, 0860, 2026-12-04):** a stuck post takes no car, and a car bound for it goes to another post. A car
+   already inside is not cut short: it completes its charge and then stays in the post until a technician frees the
+   door, because a car cannot drive through a door that is down. So a stuck door does hold a finished car, for the
+   repair time. That time is an assumption (30 minutes, R-24), and so is whether the door has a manual release that one
+   person can use faster (R-24 question 5). Chase accepted this on 2026-12-04: the finished car waits for the repair.
+   0861 also stops a car being sent into a stuck post by a command issued before the door stuck.
 4. **Door time is added to every visit.** The door trade's "high speed" class opens at 32 in/s or more and closes at
    24 in/s or more ([DASMA 403](https://www.dasma.com/wp-content/uploads/2024/01/DASMA403.pdf), read 2026-11-30): about
    4 s up and 5 s down for a 3.0 m door (computed). 4 movements a visit is under 20 s. A common sectional garage door is
@@ -130,8 +136,10 @@ cycle life, ice).
 | Walls and door marks on the 2D plan | `src/components/canvas/DepotSVG.tsx` | Built. |
 | Whether the doors work or stand open | otto-q-core `0850`: dials `hall_doors` (1 at the twin depot) and `hall_doors_work_below_c` (10 C, an assumption); `public.ottoq_hall_doors`; the snapshot's `hall_doors` | Built and applied 2026-11-30. The doors work when the air is colder than the dial or it rains, and stand open otherwise. No decision reads it. |
 | Which door is open, and curtains that move | `src/engine/motion/hallDoorGate.ts`, `HallDoorCurtains` in `ChargeHall.tsx` | Built. A door opens for the car bound for its stall from 21.5 m, stays open while a car moves inside by it or stands across its line, and is down otherwise. Up in 4 s, down in 5 s, at the playback speed. |
-| Door time in a visit, door faults, what OTTO-Q does about a stuck door | engine (otto-q-core) | Not built. Today no door costs a car any time. |
-| Row-end scanners, cabinet-back scanners, canopy safety controller | `structurePlan.rowEndScanners`, `cabinetBackScanners`; `src/lib/canopyGuard.ts`; drawn by `ChargeHall.tsx` and the 2D plan | Built in the twin. The row-end scanners stand on posts inside the hall, not on the end walls: a west column's end car is 8.33 m from its end wall, past the scanner's 4.0 m field. Building the guard found that no riser scanner can see a car's far side, so 24 cabinet-back scanners were added (`docs/ROBOT-VISION.md` section 2). The cabinet-back scanner and its cable are in the charge arm's CAD. |
+| Door faults, and what OTTO-Q does about a stuck door | otto-q-core `0859` (dial `hall_door_faults`, 1 at the twin depot; `public.ottoq_hall_door_faults`, `public.ottoq_hall_doors_tick`, the snapshot's `hall_doors.stuck`) and `0860` | Built and applied 2026-12-04. While the doors work, the twin draws stuck doors at 0.05 per 1,000 door-hours and frees each after 30 minutes (both assumptions, R-24). A stuck post takes no car: its charger goes Unavailable if it is empty (OCPP's ChangeAvailability), a car reserved to it is replanned, and its bookings are released. A car inside completes its charge and stays until the door is freed: no mover can take it out (0860: the dispatcher, the seats, the bays and a direct write all refuse). |
+| Door time in a visit | (decision) | Not a visit step, decided 2026-12-04 under the delegation (0859 section 0); Chase can reverse it. A door takes 4-5 s each way against minutes of charge. |
+| A stuck door on the screen | `hallDoorGate.ts` (`readStuckDoorStalls`, `doorShut`), `chargerFaults.ts` (kind `door`), `ChargeHall.tsx`, `Stall.tsx`, `StallTooltip.tsx`, `ChargersDownChip.tsx`, `TwinMotionDriver.ts` | Built. The door stays down with a hazard band and opens for no car but the one inside. The post reads "door stuck" in the chip, the badge, the tooltip and the charger list, with the repair time; the motion driver keeps the post occupied while its car is inside. |
+| Row-end scanners, cabinet-back scanners, canopy safety controller | `structurePlan.rowEndScanners`, `cabinetBackScanners`; `src/lib/canopyGuard.ts`; drawn by `ChargeHall.tsx` and the 2D plan | Built in the twin. The row-end scanners stand on posts inside the hall, not on the end walls: a west column's end car is 8.33 m from its end wall, past the scanner's 4.0 m field. Building the guard found that no riser scanner can see a car's far side, so 24 cabinet-back scanners were added (`docs/ROBOT-VISION.md` section 2). The cabinet-back scanner and its cable are in the charge arm's CAD. The canopy safety controller stands in each canopy's board (`src/lib/siteGuard.ts`, 2026-12-04): a safety link to each cabinet (`CHG-SLK`) and a stop cable to each clean arm (`CLN-SST`) are in the arms' cable schedules, and every one of the 60 fields has a stop path traced cable by cable (`docs/OTTO-ROBOTICS-CAD.md` finding 29). |
 | See into the stalls (the cutaway) | `HallXray` in `ChargeHall.tsx` | Built. The walls, roof strips and door curtains fade to 14% for every camera but a far, level one (over 62 m from every hall and under 12 degrees down). A door that is down still reads as down: its frame, hood and jamb guards stay solid. |
 | Back-out at the 30-post build; the largest fleet vehicle | `TwinMotionDriver.dcfc30.test.ts` | Measured, below. |
 

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS as U, arrivalArchPedestal } from '@/lib/sitePlan';
+import { ARRIVAL_ARCH, ARRIVAL_ARCH_UNITS as U, EXIT_ARCH, GATE_ARCH_TRAVEL, gateArchPedestal, type GateArchGeom } from '@/lib/sitePlan';
 import { StaticBatch } from './staticBatch';
 import { DECK_Y } from './coordUtils';
 import { archInner, archShell, hazardBand, ledPanel, officeGlass, safetyYellowPaint, statusLamp, treadPlate } from './buildingSkin';
@@ -20,16 +20,29 @@ import { archInner, archShell, hazardBand, ledPanel, officeGlass, safetyYellowPa
  *   - south of the west leg, its pedestal: the arch's computer, network switch and supply (siteArch.ts), its door on
  *     the west face, away from the lane.
  * It draws what the site plan holds and decides nothing. Nothing in it moves. Its legs' footprint is the structure
- * plan's (arrivalArchSolids), so the clearance tests hold the drawn arch.
+ * plan's (gateArchSolids), so the clearance tests hold the drawn arch.
+ *
+ * THE EXIT ARCH (sitePlan.EXIT_ARCH, 2026-12-04) is the same machine over the outbound lane inside the west gate. Cars go
+ * through it south, so its tire plates lie south of it, the way the car goes on. Its pedestal stands south of the east leg,
+ * clear of the cars that turn east for the gate, its door on the east face; everything else is drawn the same.
  */
 export function ArrivalArch() {
-  const geos = useMemo(() => buildArch(), []);
+  return <GateArch arch={ARRIVAL_ARCH} travel={GATE_ARCH_TRAVEL.arrival} name="arrivalArch" />;
+}
+
+/** The exit inspection arch over the outbound lane inside the west gate (sitePlan.EXIT_ARCH). */
+export function ExitArch() {
+  return <GateArch arch={EXIT_ARCH} travel={GATE_ARCH_TRAVEL.exit} name="exitArch" />;
+}
+
+function GateArch({ arch, travel, name }: { arch: GateArchGeom; travel: 'north' | 'south'; name: string }) {
+  const geos = useMemo(() => buildArch(arch, travel), [arch, travel]);
   const mats = useMemo<Record<string, THREE.Material>>(() => ({
     shell: archShell(), inner: archInner(), glass: officeGlass(), light: ledPanel(1.6), hazard: hazardBand(),
     plate: treadPlate(), yellow: safetyYellowPaint(), lamp: statusLamp('#35d07f'),
   }), []);
   return (
-    <group name="arrivalArch">
+    <group name={name}>
       {[...geos.entries()].map(([k, g]) => (
         <mesh key={k} geometry={g} material={mats[k]} castShadow={k === 'shell' || k === 'inner'} receiveShadow />
       ))}
@@ -37,8 +50,7 @@ export function ArrivalArch() {
   );
 }
 
-export function buildArch(): Map<string, THREE.BufferGeometry> {
-  const a = ARRIVAL_ARCH;
+export function buildArch(a: GateArchGeom = ARRIVAL_ARCH, travel: 'north' | 'south' = 'north'): Map<string, THREE.BufferGeometry> {
   const b = new StaticBatch();
   const y0 = a.cy - a.depth / 2, y1 = a.cy + a.depth / 2;
   const xw0 = a.cx - a.clear / 2 - a.leg, xw1 = a.cx - a.clear / 2;      // the west leg
@@ -66,23 +78,24 @@ export function buildArch(): Map<string, THREE.BufferGeometry> {
   for (const x of U.roofXU.map((u) => a.cx + u)) b.planBox('glass', { x0: x - 0.3, x1: x + 0.3, y0: a.cy - 0.1, y1: a.cy + 0.4 }, HEAD - 0.05, HEAD);
   // ── the status lamp on the east leg's top ──
   b.planBox('lamp', { x0: xe0 + 0.3, x1: xe1 - 0.3, y0: a.cy - 0.25, y1: a.cy + 0.25 }, TOP, TOP + 0.35);
-  // ── in the road, where every recorded car drives straight (y 188 to 196): the underbody unit under the arch, the
-  //    tire plates just past it at the wheel tracks ──
+  // ── in the road, where every recorded car drives straight: the underbody unit under the arch, the tire plates just
+  //    past it at the wheel tracks, the way the car goes on ──
   const ux0 = xw1 + 0.3, ux1 = xe0 - 0.3;
   const uy0 = a.cy - 0.6, uy1 = a.cy + 0.6;                              // the underbody unit, 0.57 m along the lane
   b.planBox('plate', { x0: ux0, x1: ux1, y0: uy0, y1: uy1 }, D - 0.02, D + 0.08);
   b.planBox('glass', { x0: xw1 + U.slotInsetU, x1: xe0 - U.slotInsetU, y0: a.cy - 0.12, y1: a.cy + 0.12 }, D + 0.08, D + 0.085);
   for (const yy of [uy0, uy1 - 0.12]) b.planBox('yellow', { x0: ux0, x1: ux1, y0: yy, y1: yy + 0.12 }, D + 0.08, D + 0.085);
-  const t1 = y0 - 0.3, t0 = t1 - a.plate;                                // north of the arch, the way the car goes on
+  const [t0, t1] = travel === 'north' ? [y0 - 0.3 - a.plate, y0 - 0.3] : [y1 + 0.3, y1 + 0.3 + a.plate];
   const hw = U.tireWU / 2;
   for (const dx of [-U.tireDxU, U.tireDxU]) {
     b.planBox('plate', { x0: a.cx + dx - hw, x1: a.cx + dx + hw, y0: t0, y1: t1 }, D - 0.02, D + 0.06);
     for (const xx of [a.cx + dx - hw, a.cx + dx + hw - 0.12]) b.planBox('yellow', { x0: xx, x1: xx + 0.12, y0: t0, y1: t1 }, D + 0.06, D + 0.065);
   }
-  // ── the pedestal, south of the west leg (sitePlan.arrivalArchPedestal), its door on the face away from the lane ──
-  const p = arrivalArchPedestal();
+  // ── the pedestal, south of its leg (sitePlan.gateArchPedestal), its door on the face away from the lane ──
+  const p = gateArchPedestal(a);
+  const door = a.pedestal === 'east' ? { x0: p.x1, x1: p.x1 + 0.04 } : { x0: p.x0 - 0.04, x1: p.x0 };
   b.planBox('shell', { x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 }, 0, D + p.h);
-  b.planBox('inner', { x0: p.x0 - 0.04, x1: p.x0, y0: p.y0 + 0.12, y1: p.y1 - 0.12 }, D + 0.3, D + p.h - 0.25);
+  b.planBox('inner', { ...door, y0: p.y0 + 0.12, y1: p.y1 - 0.12 }, D + 0.3, D + p.h - 0.25);
   // its vent band on the face toward the gate, and a graphite cap, so it reads as its own cabinet beside the leg
   b.planBox('inner', { x0: p.x0 + 0.1, x1: p.x1 - 0.1, y0: p.y1, y1: p.y1 + 0.03 }, D + p.h - 0.9, D + p.h - 0.35);
   b.planBox('inner', { x0: p.x0 - 0.03, x1: p.x1 + 0.03, y0: p.y0 - 0.03, y1: p.y1 + 0.03 }, D + p.h, D + p.h + 0.08);

@@ -103,7 +103,11 @@ Read from `cad/otto_cad/robots/` on 2026-11-19. Part ids are the CAD's.
     (`canopyGuard.canopySafetyFields`). A person in a charger-side field stops that car's charge arm and clean arm. A
     person in a far-side field stops that car's clean arm (the charge arm does not work there). 24 of the fields cross
     cabinets: a cabinet-back scanner hangs on the next stall's cabinet and stops this stall's clean arm. That is why
-    the stops meet in the canopy's board and not in each cabinet's own safety controller (`CHG-CSF`).
+    the stops meet in the canopy's board and not in each cabinet's own safety controller (`CHG-CSF`). **Built in the site
+    model and the CAD 2026-12-04** (`src/lib/siteGuard.ts`): a safety link from the controller to each cabinet's
+    `CHG-CSF` (`CHG-SLK`, a safety profile over Ethernet to IEC 61784-3) and a wired stop cable to each clean arm's safety
+    relay (`CLN-SST`), both in the arms' cable schedules; every field has a stop path, traced cable by cable
+    (`docs/OTTO-ROBOTICS-CAD.md` finding 29).
   - **The last stall of each column has no neighbour on its far side.** It gets a scanner of its own there: 6 at the
     30-post build, each on a 0.9 m post inside its hall where the next charger would stand, 1.62 m from its car, in
     plain sight of it (`structurePlan.rowEndScanners`). A west column's end car is 8.33 m from its hall's end wall, past
@@ -231,7 +235,8 @@ Why it is worth more than any single robot camera:
 2. **It does the perimeter walkaround.** Today a technician walks round each car for 12 minutes (`perimeter_walkaround`,
    otto-q-core G86). The arch does it in the time the car takes to drive through.
 3. **Five needs become measured, not drawn.** Tread depth (the tire job), underbody damage and leaks (fault repair),
-   body damage (cosmetic repair), sensor covers dirty (the sensor clean), and exterior soil (the wash).
+   body damage (cosmetic repair), sensor covers dirty (the sensor clean), and exterior soil (the wash). Built in the
+   engine by otto-q-core 0858 (section 8, step 3); body damage marks and does not add, until the owners decide.
 
 ### Overhead cameras on the canopies
 
@@ -307,7 +312,8 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
 2. **The guards, as Chase decided on 2026-11-22.** Built 2026-11-23: in each wash bay a safety radar at each mouth, 4
    emergency stops and the overview camera; no door closes. Built in the twin 2026-11-30: the 6 row-end scanners
    (inside the charging halls, on posts every motion test drives against), 24 cabinet-back scanners and the canopy
-   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD.
+   safety controller's field map (section 2). The cabinet-back scanner and its cable are in the charge arm's CAD. The
+   canopy safety controller and its cables are in the site model and the arms' schedules since 2026-12-04 (section 2).
 3. **The arrival inspection arch. Built 2026-12-01** (Chase: "Keep the 60 scanners, keep building"). It stands over the
    inbound lane inside the gate, not before the gate queue: outside the fence is the public road. Its place is where every
    recorded car drives straight, between y 190 and 196, on the lane's drive line (`sitePlan.ARRIVAL_ARCH`): legs 3.83 m
@@ -317,8 +323,8 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    (otto-q-core 0851, `arrival_arch`, on at the twin depot): the arch does the perimeter walkaround**, a machine's step of
    about 30 seconds with no technician, still required. Checked on night demo run 0c665fe5: 102 walkarounds, all by the
    arch, started a median 75 seconds after the car reached the gate. It found that a walkaround never left a service
-   record, whoever did it; 0852 adds it to the operation catalog. Not built: the tread, underbody and body readings as
-   measured needs (the twin still draws them at arrival).
+   record, whoever did it; 0852 adds it to the operation catalog. Its readings became measured needs on 2026-12-04
+   (0858, below).
    **Kept by Chase on 2026-12-01**, for the record of each car's condition at the gate in a depot that serves several
    owners. **Redrawn the same day as the bought machine it is:** a powder-coated shell with graphite inner faces, light
    strips and camera windows, and its underbody unit and tire plates raised on the deck where every car drives straight
@@ -340,6 +346,39 @@ card (a re-clean, a re-mate, a fault), and rule 9 holds the car until it is done
    pedestal's heater (4.12 kVA, ASSUMPTION). Board C's own feed stays 2 AWG with the arch added: 2.89 % against 2.70 %
    before. Its network is a 22.4 m Cat 6A cable from board C's switch, well inside 90 m. Its road conduits: 1.18 m to
    the underbody unit, 0.26 m on to the west tire plate, 0.91 m across to the east one.
+   **And an exit arch, built 2026-12-04** (Chase, 2026-12-03: "arches at the entrance and exit of the depot that confirm
+   arrival and departure ... talk to OTTO-Q and then be relayed to operators in their app"; "okay just start" the next
+   day). The same machine over the outbound lane inside the west gate (`sitePlan.EXIT_ARCH`), where every recorded
+   departing car drives straight south at x 96.80 from y 190 to 206. Its section is the arrival arch's, so the coverage
+   above holds for it (`sitePlan.gateArches.test.ts` holds the two equal). Cars go through it south, so its tire plates
+   lie south of it. **Its pedestal stands south of its east leg, not its west one:** past the arch the departing cars turn
+   east for the gate, and the rear of a turning car came within 0.48 m of a pedestal south of the west leg, under the
+   0.5 m every structure keeps. South of the east leg every recorded car keeps 0.96 m from it, and 0.65 m from the legs;
+   122 cars pass through it within 0.0 degrees of south on the two recorded runs (`exitArch.replay.test.ts`). Its supply
+   and network come from **canopy A's board**: 20.6 m of route, a 24.2 m branch of 3 x 14 AWG dropping 0.65 %, the same
+   load and rules as the arrival arch; board A's own feed goes from 1.94 % to 2.07 % and stays 2 AWG
+   (`cad/spec/robots.json`, `site.exitArch`). Drawn in 3D (`ArrivalArch.tsx`, `ExitArch`) and on the 2D plan.
+   **In the engine (otto-q-core 0855 and 0856, `exit_arch`, on at the twin depot)** both arches confirm each pass: a
+   signed `ottoq_gate_passes` row with the car's identity (by plate, else unconfirmed) and what the arch read, and an
+   alert when a car arrives unannounced, its plate cannot be read, its condition changed in custody, or it goes out with
+   work open. The exit arch confirms and never decides (rule 9): a car with work open raises
+   `gate.departed_with_open_work`, and nothing at the arch holds it. Each visit leaves one custody record
+   (`ottoq_visit_custody`: condition in and out, damage that appeared in custody, the services done, and whether the car
+   left ready), and `ottoq_gate_board` is the cockpits' one read: one owner's cars for OrchestrAV, all owners' for
+   OTTO-PULSE. Found on the first run with it: 16 of the twin depot's 116 cars have no plate on record, so their passes
+   read identity unconfirmed (14 of the 16 passed an arch on that run).
+   **What the arrival arch reads is now what the car needs** (otto-q-core 0858, `arch_measured_needs`, on at the twin
+   depot, applied 2026-12-04). The car's visit is made when it is called home, a mean 6.1 sim-minutes before it reaches
+   the arch, so the arch adds to a visit that is already open. Each need its reading finds goes onto that visit as
+   required work, marked with the pass that found it (`measured_by`), and a step already there is marked and kept
+   required. The thresholds are the engine's own: tread under 3.0 mm is the tire job; soil at 0.35 or more the sensor
+   clean, at 0.75 or more the wash too; any underbody finding a fault repair. Each added step is a signed
+   `gate.need_found` event under the pass. A real arch posts the same way (`ottoq_record_gate_pass`, source `device`).
+   Two readings raise nothing, on purpose. **Body damage** only marks a cosmetic repair already on the visit: which
+   damage must be repaired before a car leaves is its owner's call under its contract, put to Chase. **Sensor health**
+   is not read: in the twin it is set once at the run's start and never moves, so a clean could never clear the need it
+   raised (otto-q-core G559). In the twin the tread and body readings come from the car state the visit was made from,
+   and the underbody reads `not_modeled`, so the arch adds no service-bay work there (rule 15).
 4. **The canopy overhead cameras**, and a stall-occupancy check in OTTO-Q against them.
 5. **Proof records on the service record** in the engine.
 6. **Camera views in the twin.**

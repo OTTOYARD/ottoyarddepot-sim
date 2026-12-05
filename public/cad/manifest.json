@@ -20,13 +20,13 @@
     "cables": "charge_arm.cables.csv"
    },
    "cables": {
-    "lines": 44,
-    "routeM": 175.2,
-    "orderM": 188.9
+    "lines": 45,
+    "routeM": 176.5,
+    "orderM": 190.4
    },
    "bytes": {
     "glb": 9249204,
-    "stepZip": 9309587,
+    "stepZip": 9309416,
     "step": 48745612,
     "depot": 867340,
     "near": 6411148
@@ -135,16 +135,16 @@
     "cables": "clean_arm.cables.csv"
    },
    "cables": {
-    "lines": 18,
-    "routeM": 12.7,
-    "orderM": 16.4
+    "lines": 19,
+    "routeM": 13.4,
+    "orderM": 17.4
    },
    "bytes": {
     "glb": 2637280,
-    "stepZip": 1570827,
-    "step": 8723491,
+    "stepZip": 1571195,
+    "step": 8723952,
     "depot": 683176,
-    "near": 3423892
+    "near": 3423888
    },
    "mesh": {
     "vertices": 106730,
@@ -158,24 +158,24 @@
     "meshes": 104,
     "nodes": 131
    },
-   "depotSha256": "04f5da4812d3c202",
+   "depotSha256": "c6a7f0139dfe8e71",
    "nearMesh": {
     "vertices": 139722,
     "triangles": 172912,
     "meshes": 137,
     "nodes": 295
    },
-   "nearSha256": "dba0a41c971f81d8",
+   "nearSha256": "09acebee98d97e1c",
    "totals": {
     "parts": 303,
     "uniqueParts": 151,
     "fasteners": 153,
-    "massKg": 376.95,
+    "massKg": 377.27,
     "boughtLines": 99,
     "madeLines": 52,
     "referenceLines": 4
    },
-   "glbSha256": "c74855aee828c33e",
+   "glbSha256": "a28cc5ac65fc67c1",
    "stepCheck": {
     "namedParts": 308,
     "solids": 440,
@@ -260,8 +260,8 @@
    },
    "bytes": {
     "glb": 9831016,
-    "stepZip": 8347076,
-    "step": 44471699,
+    "stepZip": 8347026,
+    "step": 44472806,
     "depot": 1074972,
     "near": 7091668
    },
@@ -394,9 +394,9 @@
     "orderM": 867.6
    },
    "bytes": {
-    "glb": 4491576,
-    "stepZip": 3651796,
-    "step": 23591805,
+    "glb": 4491592,
+    "stepZip": 3652134,
+    "step": 23593053,
     "depot": 743776,
     "near": 2094296
    },
@@ -429,7 +429,7 @@
     "madeLines": 63,
     "referenceLines": 3
    },
-   "glbSha256": "4b9478235506e3f6",
+   "glbSha256": "c5bc85ee0434c1b3",
    "stepCheck": {
     "namedParts": 1838,
     "solids": 1840,

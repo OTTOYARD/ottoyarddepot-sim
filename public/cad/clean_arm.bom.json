@@ -10,7 +10,7 @@
   "parts": 303,
   "uniqueParts": 151,
   "fasteners": 153,
-  "massKg": 376.95,
+  "massKg": 377.27,
   "boughtLines": 99,
   "madeLines": 52,
   "referenceLines": 4
@@ -299,7 +299,7 @@
    "order": 12,
    "partCount": 12,
    "fastenerCount": 4,
-   "massKg": 38.067,
+   "massKg": 38.388,
    "uniqueParts": 8
   },
   {
@@ -4027,7 +4027,7 @@
    "reference": true,
    "function": "Carries the arms' supply and network cables along the canopy from its board, at grade under its south end. Shown for context.",
    "spec": {
-    "in the cable schedule": "CLN-SPW, 0.68 m from end to end; CLN-SNW, 0.68 m from end to end"
+    "in the cable schedule": "CLN-SPW, 0.68 m from end to end; CLN-SNW, 0.68 m from end to end; CLN-SST, 0.68 m from end to end"
    },
    "uses": [
     {
@@ -4038,24 +4038,24 @@
   },
   {
    "id": "CLN-ECDN",
-   "name": "Conduit, trade size 1/2, network drop",
+   "name": "Conduit, trade size 3/4, network drop",
    "category": "electrical",
    "make": "make",
    "standard": "rigid conduit",
-   "size": "1/2 x 675",
+   "size": "3/4 x 675",
    "grade": "",
    "material": "Structural steel S355, hot-dip galvanised",
    "materialKey": "steel_s355",
    "qty": 1,
-   "massKg": 0.9139,
-   "totalMassKg": 0.9139,
+   "massKg": 1.2349,
+   "totalMassKg": 1.2349,
    "torqueNm": null,
    "reference": false,
-   "function": "Brings the network cable from the canopy cable tray down to the supply enclosure.",
+   "function": "Brings the network cable and the safety stop cable from the canopy cable tray down to the supply enclosure.",
    "spec": {
-    "cable": "8 mm",
-    "fill": "27 % of the bore (limit 53 %)",
-    "in the cable schedule": "CLN-SNW, 0.68 m from end to end"
+    "cable": "8 mm + 8 mm",
+    "fill": "31 % of the bore (limit 31 %)",
+    "in the cable schedule": "CLN-SNW, 0.68 m from end to end; CLN-SST, 0.68 m from end to end"
    },
    "uses": [
     {
@@ -4403,6 +4403,60 @@
    ],
    "notes": [
     "Its run from the canopy's board, up the last column and along the cable tray, with the board's tail: 19.1 to 47.4 m by arm, 33.2 m on average over the 30 arms, the site's and not in this schedule (measured on the site plan: src/lib/siteCanopy.ts; each arm in cad/spec/robots.json, site.cleanArmRuns)."
+   ],
+   "open": []
+  },
+  {
+   "id": "CLN-SST",
+   "name": "Safety stop cable 4 x 0.75 mm2, shielded, canopy safety controller to the safety relay",
+   "kind": "safety",
+   "od": 8.0,
+   "spec": "ASSUMPTION: a cable of its kind (4 x 0.75 mm2, shielded, PUR): 2 safe output channels and their returns",
+   "from": "the canopy's safety controller, its safe outputs for this arm, in the canopy's board (at grade under the canopy's south end)",
+   "to": "the supply enclosure (CLN-ENC): its safety relay",
+   "sub": "POWER",
+   "runs": [
+    {
+     "kind": "site",
+     "via": "CLN-CTY",
+     "where": "from the board, up the canopy's last spine column and along its cable tray to this arm, beside its network cable: the site's length, not in this schedule",
+     "mm": 0.0,
+     "tol": 0.0,
+     "bend": null,
+     "moving": false,
+     "range": null
+    },
+    {
+     "kind": "conduit",
+     "via": "CLN-ECDN",
+     "where": "down the network cable's rigid conduit from the tray to the enclosure's top (both are 24 V class circuits; the conduit is sized for the 2)",
+     "mm": 675.0,
+     "tol": 0.0,
+     "bend": null,
+     "moving": false,
+     "range": null
+    }
+   ],
+   "routeMm": 675.0,
+   "tolMm": 0.0,
+   "tails": {
+    "a": 0.0,
+    "b": 300.0,
+    "basis": "300 mm inside the supply enclosure to its terminal (ASSUMPTION)"
+   },
+   "orderMm": 1000.0,
+   "bendMm": {
+    "fixed": 32.0,
+    "moving": 0.0,
+    "tightestFixed": null,
+    "tightestMoving": null
+   },
+   "pieces": [
+    "CLN-ECDN"
+   ],
+   "notes": [
+    "Its run from the canopy's board: 18.6 to 46.9 m by arm, 32.8 m on average over the 30 arms, with the board's tail, the site's and not in this schedule (measured on the site plan: src/lib/siteGuard.ts; each arm in cad/spec/robots.json, site.canopySafety.armStops).",
+    "Every guard field of this arm's car stops it through this cable: the riser scanner and the cabinet-back or row-end scanner of its own stall. 24 of the canopies' fields reach it from the cabinet of the stall before it (site.canopySafety.crossings). A relay takes wired channels, not a safety profile over Ethernet, so this is not the network cable."
    ],
    "open": []
   },

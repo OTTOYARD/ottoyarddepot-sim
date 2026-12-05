@@ -39,7 +39,7 @@
 // may be at most 90 m of fixed cable and 10 m of cords (ANSI/TIA-568-B, sourced in siteFeeders.ts): every arm's run is
 // held under 90 m by siteCanopy.test.ts.
 // ============================================================================
-import { AUX_TRANSFORMER, BESS_YARD, BUILDING, CANOPIES, canopyPlants, generateStallsV2, type CanopyPlant } from './sitePlan';
+import { ARRIVAL_ARCH, AUX_TRANSFORMER, BESS_YARD, BUILDING, CANOPIES, EXIT_ARCH, canopyPlants, generateStallsV2, type CanopyPlant } from './sitePlan';
 import { CANOPY_COLUMN, cabinetFootprints, canopyColumnYs } from './structurePlan';
 import { FEEDER_ROUTE, NETWORK_ALLOWANCE, NETWORK_SWITCH } from './siteFeeders';
 import { PURLIN_UNDERSIDE_U, canopyRoofAt, placeCleanArm } from './ottoCleanArm/cleanArmPlacement';
@@ -115,7 +115,7 @@ export interface CanopyBoard {
   netM: number;
   /** the board's load, kW: its arms and its producer */
   loadKw: number;
-  /** the arrival arch's load, kVA, on the one board that feeds it (siteArch.ts), else 0 */
+  /** the gate arches' load, kVA: each arch's on the board that feeds it (siteArch.ts), else 0 */
   archKva: number;
   /** the conductor chosen (one size for the 3 boards) and the drop it gives this board, per cent of 480 V */
   conductor: string;
@@ -176,7 +176,8 @@ export function armRuns(): ArmRun[] {
 /** Each canopy's board: its feed from TX-AUX and its fibre from the office, in the 30-post build. */
 export function canopyBoards(): CanopyBoard[] {
   const { plants } = layout();
-  const arch = archBoard(plants).canopy;
+  // the boards that feed a gate arch: each arch from the board nearest its pedestal (siteArch.ts)
+  const archBoards = [ARRIVAL_ARCH, EXIT_ARCH].map((a) => archBoard(plants, a).canopy);
   const runs = armRuns();
   const { stripX, forecourtY } = FEEDER_ROUTE;
   const yardSouth = BESS_YARD.y + BESS_YARD.h - 1.5;
@@ -195,7 +196,7 @@ export function canopyBoards(): CanopyBoard[] {
     const netM = pathLength(net) * M * NETWORK_ALLOWANCE.lie + NETWORK_ALLOWANCE.endsM;
     const arms = runs.filter((r) => r.canopy === p.canopy).length;
     const loadKw = arms * (CANOPY_LOAD.armKw + CANOPY_LOAD.producerKwPerArm);
-    const archKva = p.canopy === arch ? archLoadKva() : 0;
+    const archKva = archBoards.filter((c) => c === p.canopy).length * archLoadKva();
     return { canopy: p.canopy, route, routeM, feedM, netM, loadKw, archKva };
   });
   // the arch's kVA counted as if in phase with the board's own load (an upper bound on the current), on all 3 phases

@@ -46,7 +46,7 @@ import { useVehicleStore } from "@/store/vehicleStore";
 import { useSimulationStore } from "@/store/simulationStore";
 import type { Vehicle, VehicleStatus } from "@/engine/types";
 import type { TwinSnapshot, TwinLeg } from "@/lib/ottoTwin";
-import { stallDownOf, sameDown, type ChargerDown } from "@/lib/chargerFaults";
+import { stallDownInFrame, stuckDoorDowns, sameDown, type ChargerDown } from "@/lib/chargerFaults";
 import {
   INGRESS, EGRESS, gapLaneX, SOUTH_LANE_Y, REAR_LANE_Y, PARK_RUNS, TEMP_LANE_X,
   WEST_AISLE_X, EAST_AISLE_X, NORTH_LANE_Y, N1_LANE_Y, QUEUE_Y, FORECOURT_Y, planFromDbFeet, generateStallsV2,
@@ -754,6 +754,9 @@ class TwinMotionDriver {
    *  Both evaluations of the charge arm read it: a faulted charger ends its session now, whatever the stall's
    *  cleaning arm is doing (roboticService.armSessionInput). Rebuilt wholesale each reconcile, like the tethers. */
   private twinChargerFaulted = new Set<string>();
+  /** Renderer stall ids whose charging-hall door the twin reports stuck shut (otto-q-core 0859; stuckDoorDowns, kind
+   *  'door'). The curtains draw these down. Not a charger fault: the car inside keeps its charge. Rebuilt each reconcile. */
+  private twinDoorStuck = new Set<string>();
   /** Seconds of demate still owed per renderer stall id, measured at snapshot time.
    *  Resolved HERE, against the snapshot's own sim clock, so no consumer has to convert
    *  a backend sim timestamp into the renderer's seconds-of-day frame — mixing those two
@@ -1160,6 +1163,8 @@ class TwinMotionDriver {
   /** The twin's word on the charging halls' stall doors (otto-q-core 0850). Held open until a snapshot says otherwise. */
   private hallDoors: HallDoorMode = "held_open";
   hallDoorMode(): HallDoorMode { return this.hallDoors; }
+  /** The twin reports this stall's hall door stuck shut (otto-q-core 0859): the curtain is drawn down. */
+  hallDoorStuck(rendererStallId: string): boolean { return this.twinDoorStuck.has(rendererStallId); }
   /** Every car as the yard draws it now, for the hall doors (hallDoorGate.doorOpenFor). */
   hallDoorCars(): DoorCar[] {
     const out: DoorCar[] = [];
@@ -1780,6 +1785,7 @@ class TwinMotionDriver {
     this.stallTypes.clear();
     this.stallPos.clear();
     this.twinChargerFaulted.clear();
+    this.twinDoorStuck.clear();
     // hand the depot clock back to manual control — leaving twin mode means no
     // backend owns it any more, and a slider left disabled would be a dead UI.
     useSimulationStore.getState().releaseLiveSimTime();
@@ -1824,6 +1830,7 @@ class TwinMotionDriver {
     // the cars they were mated to do not.
     this.armGate.clear();
     this.twinChargerFaulted.clear();
+    this.twinDoorStuck.clear();
     this.cleanGate.clear();
     this.cabinCleans.clear();
     this.vehicleModels.clear();
@@ -3010,11 +3017,15 @@ class TwinMotionDriver {
     // instruction and a stale one would steer a car to a stall it no longer has.
     const reservedFor = new Map<string, string>();
     const snapClockMs = Date.parse(String(snap.run?.sim_clock ?? ""));
+    // A STUCK HALL DOOR (otto-q-core 0859) is a third reason a stall is out of use: the engine seats no car there, so
+    // it leaves the pool like a fault. Unlike a fault it keeps the car inside, which the twin still places on the
+    // stall (claimDown below honours that) and whose charge goes on (twinChargerFaulted holds only kind 'fault').
+    const doorDowns = stuckDoorDowns(snap);
     for (const ss of snap.stalls_status ?? []) {
       const rsid = this.twinStall.get(ss.id);
       if (!rsid) continue;
       const st = String(ss.status ?? "").toLowerCase();
-      const down = stallDownOf(ss);
+      const down = stallDownInFrame(ss, doorDowns);
       if (down) {
         twinFaulted.add(rsid);
         twinDown.set(rsid, down);
@@ -3044,8 +3055,14 @@ class TwinMotionDriver {
         );
       }
     }
+    // a stuck door on a stall the frame's rows do not list (an empty stuck post reads 'maintenance')
+    for (const [tid, down] of doorDowns) {
+      const rsid = this.twinStall.get(tid);
+      if (rsid && !twinDown.has(rsid)) { twinFaulted.add(rsid); twinDown.set(rsid, down); }
+    }
     this.twinTethered = tethered;
     this.twinChargerFaulted = new Set([...twinDown].filter(([, d]) => d.kind === "fault").map(([sid]) => sid));
+    this.twinDoorStuck = new Set([...twinDown].filter(([, d]) => d.kind === "door").map(([sid]) => sid));
     this.twinTetherLeftS = tetherLeft;
     this.twinTetherDirection = tetherDir;
     this.twinTetherPhase = tetherPhase;
@@ -3634,7 +3651,9 @@ class TwinMotionDriver {
       if (qe && !qe.tracker && qe.stallId) desiredStatus.set(qe.stallId, "occupied");
     }
     for (const s of stalls) {
-      const want: StallStatus = twinFaulted.has(s.id) ? "offline" : (desiredStatus.get(s.id) ?? "available");
+      // a stuck door's post keeps the car inside it painted as occupied (0859); empty, it reads offline like a fault
+      const keepCar = twinDown.get(s.id)?.kind === "door" && desiredStatus.get(s.id) === "occupied";
+      const want: StallStatus = twinFaulted.has(s.id) && !keepCar ? "offline" : (desiredStatus.get(s.id) ?? "available");
       if (s.status !== want) depot.setStallStatus(s.id, want);
       // …and WHY, for the plan's FAULT tag, the 3D beacon and the tooltip. Written
       // only on a change, like the status: a store write re-renders every stall.

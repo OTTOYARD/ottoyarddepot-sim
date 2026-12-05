@@ -11,7 +11,7 @@ import { DepotGround } from './three/DepotGround';
 import { DepotBuilding } from './three/DepotBuilding';
 import { SolarCanopy } from './three/SolarCanopy';
 import { ChargeHall, HallDoorCurtains, HallXray } from './three/ChargeHall';
-import { ArrivalArch } from './three/ArrivalArch';
+import { ArrivalArch, ExitArch } from './three/ArrivalArch';
 import { armStallsKey } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import { ChargingField } from './three/ChargingField';
 import { WashBays } from './three/WashBays';
@@ -316,6 +316,8 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
           <HallDoorCurtains key={`${config.dcfcCount}/${config.l2Count}`} />
           {/* the arrival inspection arch over the inbound lane, inside the gate (sitePlan.ARRIVAL_ARCH) */}
           <StaticMerge name="arrivalArch"><ArrivalArch /></StaticMerge>
+          {/* the exit inspection arch over the outbound lane, inside the west gate (sitePlan.EXIT_ARCH) */}
+          <StaticMerge name="exitArch"><ExitArch /></StaticMerge>
           <group name="chargersDcfc"><ChargingField type="dcfc" count={config.dcfcCount} /></group>
           <group name="chargersL2"><ChargingField type="l2" count={config.l2Count} /></group>
           <StaticMerge name="washBays" version={`${config.washBayCount}/${washCad ? 'cad' : 'simple'}`}>

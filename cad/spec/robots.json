@@ -1158,10 +1158,10 @@
       {
         "canopy": "B",
         "loadKw": 54,
-        "archKva": 0,
+        "archKva": 4.12,
         "feedM": 131.5,
         "conductor": "2 AWG copper",
-        "dropPct": 2.18,
+        "dropPct": 2.33,
         "fibreM": 96
       },
       {
@@ -1197,6 +1197,29 @@
         }
       ]
     },
+    "exitArch": {
+      "board": "B",
+      "loadKva": 4.12,
+      "feedM": 37.8,
+      "conductor": "3 x 14 AWG copper and an equipment ground",
+      "designAmps": 7.2,
+      "dropPct": 1.01,
+      "networkM": 37.8,
+      "roadConduits": [
+        {
+          "to": "underbody unit",
+          "m": 1.18
+        },
+        {
+          "to": "west tire plate",
+          "m": 0.26
+        },
+        {
+          "to": "east tire plate",
+          "m": 0.91
+        }
+      ]
+    },
     "vacuumMains": [
       {
         "canopy": "A",
@@ -1211,6 +1234,510 @@
         "routeM": 84
       }
     ],
+    "canopySafety": {
+      "controllers": [
+        {
+          "canopy": "A",
+          "links": 10,
+          "armStops": 10,
+          "rowEnds": 2
+        },
+        {
+          "canopy": "B",
+          "links": 10,
+          "armStops": 10,
+          "rowEnds": 2
+        },
+        {
+          "canopy": "C",
+          "links": 10,
+          "armStops": 10,
+          "rowEnds": 2
+        }
+      ],
+      "links": [
+        {
+          "stall": "DCFC-01",
+          "canopy": "A",
+          "cableM": 47.8
+        },
+        {
+          "stall": "DCFC-02",
+          "canopy": "A",
+          "cableM": 40.9
+        },
+        {
+          "stall": "DCFC-03",
+          "canopy": "A",
+          "cableM": 34
+        },
+        {
+          "stall": "DCFC-04",
+          "canopy": "A",
+          "cableM": 27.1
+        },
+        {
+          "stall": "DCFC-05",
+          "canopy": "A",
+          "cableM": 20.2
+        },
+        {
+          "stall": "DCFC-06",
+          "canopy": "A",
+          "cableM": 38.3
+        },
+        {
+          "stall": "DCFC-07",
+          "canopy": "A",
+          "cableM": 31.4
+        },
+        {
+          "stall": "DCFC-08",
+          "canopy": "A",
+          "cableM": 24.5
+        },
+        {
+          "stall": "DCFC-09",
+          "canopy": "A",
+          "cableM": 17.6
+        },
+        {
+          "stall": "DCFC-10",
+          "canopy": "A",
+          "cableM": 10.7
+        },
+        {
+          "stall": "DCFC-11",
+          "canopy": "B",
+          "cableM": 47.8
+        },
+        {
+          "stall": "DCFC-12",
+          "canopy": "B",
+          "cableM": 40.9
+        },
+        {
+          "stall": "DCFC-13",
+          "canopy": "B",
+          "cableM": 34
+        },
+        {
+          "stall": "DCFC-14",
+          "canopy": "B",
+          "cableM": 27.1
+        },
+        {
+          "stall": "DCFC-15",
+          "canopy": "B",
+          "cableM": 20.2
+        },
+        {
+          "stall": "DCFC-16",
+          "canopy": "B",
+          "cableM": 38.3
+        },
+        {
+          "stall": "DCFC-17",
+          "canopy": "B",
+          "cableM": 31.4
+        },
+        {
+          "stall": "DCFC-18",
+          "canopy": "B",
+          "cableM": 24.5
+        },
+        {
+          "stall": "DCFC-19",
+          "canopy": "B",
+          "cableM": 17.6
+        },
+        {
+          "stall": "DCFC-20",
+          "canopy": "B",
+          "cableM": 10.7
+        },
+        {
+          "stall": "DCFC-21",
+          "canopy": "C",
+          "cableM": 47.8
+        },
+        {
+          "stall": "DCFC-22",
+          "canopy": "C",
+          "cableM": 40.9
+        },
+        {
+          "stall": "DCFC-23",
+          "canopy": "C",
+          "cableM": 34
+        },
+        {
+          "stall": "DCFC-24",
+          "canopy": "C",
+          "cableM": 27.1
+        },
+        {
+          "stall": "DCFC-25",
+          "canopy": "C",
+          "cableM": 20.2
+        },
+        {
+          "stall": "DCFC-26",
+          "canopy": "C",
+          "cableM": 38.3
+        },
+        {
+          "stall": "DCFC-27",
+          "canopy": "C",
+          "cableM": 31.4
+        },
+        {
+          "stall": "DCFC-28",
+          "canopy": "C",
+          "cableM": 24.5
+        },
+        {
+          "stall": "DCFC-29",
+          "canopy": "C",
+          "cableM": 17.6
+        },
+        {
+          "stall": "DCFC-30",
+          "canopy": "C",
+          "cableM": 10.7
+        }
+      ],
+      "armStops": [
+        {
+          "stall": "DCFC-01",
+          "canopy": "A",
+          "cableM": 46.2
+        },
+        {
+          "stall": "DCFC-02",
+          "canopy": "A",
+          "cableM": 39.3
+        },
+        {
+          "stall": "DCFC-03",
+          "canopy": "A",
+          "cableM": 32.4
+        },
+        {
+          "stall": "DCFC-04",
+          "canopy": "A",
+          "cableM": 25.5
+        },
+        {
+          "stall": "DCFC-05",
+          "canopy": "A",
+          "cableM": 18.6
+        },
+        {
+          "stall": "DCFC-06",
+          "canopy": "A",
+          "cableM": 46.9
+        },
+        {
+          "stall": "DCFC-07",
+          "canopy": "A",
+          "cableM": 40
+        },
+        {
+          "stall": "DCFC-08",
+          "canopy": "A",
+          "cableM": 33.1
+        },
+        {
+          "stall": "DCFC-09",
+          "canopy": "A",
+          "cableM": 26.2
+        },
+        {
+          "stall": "DCFC-10",
+          "canopy": "A",
+          "cableM": 19.3
+        },
+        {
+          "stall": "DCFC-11",
+          "canopy": "B",
+          "cableM": 46.2
+        },
+        {
+          "stall": "DCFC-12",
+          "canopy": "B",
+          "cableM": 39.3
+        },
+        {
+          "stall": "DCFC-13",
+          "canopy": "B",
+          "cableM": 32.4
+        },
+        {
+          "stall": "DCFC-14",
+          "canopy": "B",
+          "cableM": 25.5
+        },
+        {
+          "stall": "DCFC-15",
+          "canopy": "B",
+          "cableM": 18.6
+        },
+        {
+          "stall": "DCFC-16",
+          "canopy": "B",
+          "cableM": 46.9
+        },
+        {
+          "stall": "DCFC-17",
+          "canopy": "B",
+          "cableM": 40
+        },
+        {
+          "stall": "DCFC-18",
+          "canopy": "B",
+          "cableM": 33.1
+        },
+        {
+          "stall": "DCFC-19",
+          "canopy": "B",
+          "cableM": 26.2
+        },
+        {
+          "stall": "DCFC-20",
+          "canopy": "B",
+          "cableM": 19.3
+        },
+        {
+          "stall": "DCFC-21",
+          "canopy": "C",
+          "cableM": 46.2
+        },
+        {
+          "stall": "DCFC-22",
+          "canopy": "C",
+          "cableM": 39.3
+        },
+        {
+          "stall": "DCFC-23",
+          "canopy": "C",
+          "cableM": 32.4
+        },
+        {
+          "stall": "DCFC-24",
+          "canopy": "C",
+          "cableM": 25.5
+        },
+        {
+          "stall": "DCFC-25",
+          "canopy": "C",
+          "cableM": 18.6
+        },
+        {
+          "stall": "DCFC-26",
+          "canopy": "C",
+          "cableM": 46.9
+        },
+        {
+          "stall": "DCFC-27",
+          "canopy": "C",
+          "cableM": 40
+        },
+        {
+          "stall": "DCFC-28",
+          "canopy": "C",
+          "cableM": 33.1
+        },
+        {
+          "stall": "DCFC-29",
+          "canopy": "C",
+          "cableM": 26.2
+        },
+        {
+          "stall": "DCFC-30",
+          "canopy": "C",
+          "cableM": 19.3
+        }
+      ],
+      "rowEnds": [
+        {
+          "scanner": "row-end-DCFC-05",
+          "canopy": "A",
+          "cableM": 12.3
+        },
+        {
+          "scanner": "row-end-DCFC-06",
+          "canopy": "A",
+          "cableM": 44.2
+        },
+        {
+          "scanner": "row-end-DCFC-15",
+          "canopy": "B",
+          "cableM": 12.3
+        },
+        {
+          "scanner": "row-end-DCFC-16",
+          "canopy": "B",
+          "cableM": 44.2
+        },
+        {
+          "scanner": "row-end-DCFC-25",
+          "canopy": "C",
+          "cableM": 12.3
+        },
+        {
+          "scanner": "row-end-DCFC-26",
+          "canopy": "C",
+          "cableM": 44.2
+        }
+      ],
+      "crossings": [
+        {
+          "scanner": "cabinet-back-DCFC-02",
+          "from": "DCFC-02",
+          "to": "DCFC-01",
+          "siteM": 87.1
+        },
+        {
+          "scanner": "cabinet-back-DCFC-03",
+          "from": "DCFC-03",
+          "to": "DCFC-02",
+          "siteM": 73.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-04",
+          "from": "DCFC-04",
+          "to": "DCFC-03",
+          "siteM": 59.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-05",
+          "from": "DCFC-05",
+          "to": "DCFC-04",
+          "siteM": 45.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-06",
+          "from": "DCFC-06",
+          "to": "DCFC-07",
+          "siteM": 78.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-07",
+          "from": "DCFC-07",
+          "to": "DCFC-08",
+          "siteM": 64.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-08",
+          "from": "DCFC-08",
+          "to": "DCFC-09",
+          "siteM": 50.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-09",
+          "from": "DCFC-09",
+          "to": "DCFC-10",
+          "siteM": 36.9
+        },
+        {
+          "scanner": "cabinet-back-DCFC-12",
+          "from": "DCFC-12",
+          "to": "DCFC-11",
+          "siteM": 87.1
+        },
+        {
+          "scanner": "cabinet-back-DCFC-13",
+          "from": "DCFC-13",
+          "to": "DCFC-12",
+          "siteM": 73.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-14",
+          "from": "DCFC-14",
+          "to": "DCFC-13",
+          "siteM": 59.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-15",
+          "from": "DCFC-15",
+          "to": "DCFC-14",
+          "siteM": 45.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-16",
+          "from": "DCFC-16",
+          "to": "DCFC-17",
+          "siteM": 78.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-17",
+          "from": "DCFC-17",
+          "to": "DCFC-18",
+          "siteM": 64.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-18",
+          "from": "DCFC-18",
+          "to": "DCFC-19",
+          "siteM": 50.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-19",
+          "from": "DCFC-19",
+          "to": "DCFC-20",
+          "siteM": 36.9
+        },
+        {
+          "scanner": "cabinet-back-DCFC-22",
+          "from": "DCFC-22",
+          "to": "DCFC-21",
+          "siteM": 87.1
+        },
+        {
+          "scanner": "cabinet-back-DCFC-23",
+          "from": "DCFC-23",
+          "to": "DCFC-22",
+          "siteM": 73.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-24",
+          "from": "DCFC-24",
+          "to": "DCFC-23",
+          "siteM": 59.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-25",
+          "from": "DCFC-25",
+          "to": "DCFC-24",
+          "siteM": 45.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-26",
+          "from": "DCFC-26",
+          "to": "DCFC-27",
+          "siteM": 78.3
+        },
+        {
+          "scanner": "cabinet-back-DCFC-27",
+          "from": "DCFC-27",
+          "to": "DCFC-28",
+          "siteM": 64.5
+        },
+        {
+          "scanner": "cabinet-back-DCFC-28",
+          "from": "DCFC-28",
+          "to": "DCFC-29",
+          "siteM": 50.7
+        },
+        {
+          "scanner": "cabinet-back-DCFC-29",
+          "from": "DCFC-29",
+          "to": "DCFC-30",
+          "siteM": 36.9
+        }
+      ]
+    },
     "serviceBays": [
       {
         "bay": 1,
