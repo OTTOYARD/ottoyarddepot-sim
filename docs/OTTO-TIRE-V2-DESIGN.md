@@ -591,8 +591,17 @@ Built in otto-q-core by migration `0864` (applied 7:46 PM CT; `db/checks/0504` t
 another leaves; from every set cell to every set cell, for all 6 cars, no wheel is lost, doubled or jumps, every joint
 is inside its limits and the track inside its travel; a session plays the plan it started with.
 
+**On a live run** (`9948d286`, 2026-12-04, 7:52 PM to 8:15 PM CT; `docs/pr-shots/otto-tire-wall/`): the page read the
+same sets in the same cells as the engine at each of 3 readings. With 2 sets in each bay's walls it drew 4 wheels a
+side in each bay (`bay1-two-sets.jpg`, `bay2-two-sets.jpg`). OTTO-Q then seated the car that was due in the bay whose
+wall held its set (cell 0). After the fitting the page drew the worn wheels in the floor tier's cell 0 and the other
+set where it was, in cell 1 (`bay1-after-fitting.jpg`). `scripts/liveWheelWallShots.mjs` takes these.
+
 **Limits:**
 
+- **The replacement itself was not filmed on the live run.** The script that waited for it took no picture while the
+  job played (the page draws about a frame a second here, and a test run was using the machine at the time). That the
+  job takes the car's own set's cells is held by the tests, not seen on a run.
 - The clash check against the CAD (the arms against the car and the bay, `cadYard.test.ts`) was run for the default
   cells only. For the other cells the joints and the track are checked, the solids are not.
 - With the floor tier full the engine records the oldest worn set as collected. The yard does not know which that is
