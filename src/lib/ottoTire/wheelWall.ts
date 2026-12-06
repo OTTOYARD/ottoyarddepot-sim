@@ -18,7 +18,7 @@
  */
 import { DEFAULT_PLAN, type CellPlan } from './tireCellProgram';
 import type { TireJob } from './tireProgram';
-import type { TireSession } from './tireSession';
+import { tireSecuring, type TireSession } from './tireSession';
 import { STOCK_COLS } from './tireWheels';
 
 /** The wheel columns of each set cell, each side: [the front wheel's, the rear wheel's]. Cell 0 is the default plan's. */
@@ -39,7 +39,8 @@ export interface WallJob { vehicleId: string; job: TireJob; state: 'working' | '
 
 /** The job a session is on, as the stock sees it: playing, or run to its end with the car still in the bay. */
 export function wallJobOf(s: TireSession): WallJob | null {
-  if (s.phase === 'working' && s.job && s.vehicleId) return { vehicleId: s.vehicleId, job: s.job, state: 'working' };
+  // at work, or securing the car after a seat that ended early: the job's wheels are the job's to draw
+  if ((s.phase === 'working' || tireSecuring(s)) && s.job && s.vehicleId) return { vehicleId: s.vehicleId, job: s.job, state: 'working' };
   if (s.phase === 'home' && s.completedFor && s.completedJob) return { vehicleId: s.completedFor, job: s.completedJob, state: 'done' };
   return null;
 }

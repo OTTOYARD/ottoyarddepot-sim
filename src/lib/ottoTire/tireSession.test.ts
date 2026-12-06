@@ -5,9 +5,10 @@ import { LIFT } from './tireSpec';
 import { tireJobFor, TIRE_VEHICLES } from './tireProgram';
 import { cellAngles, cellCycle, cellHome, lerpCell } from './tireCellProgram';
 import {
-  FINISH_S, IDLE_TIRE, RATE_MAX, WORK_END_MARGIN_S, advanceTireSession, carRise, tireCycleFor, tireLetsCarMove,
-  tireStepOf, type TireInput, type TireSession,
+  FINISH_S, IDLE_TIRE, RATE_MAX, WORK_END_MARGIN_S, advanceTireSession, carRise, carWheelsOf, secureTarget, tireCycleFor,
+  tireLetsCarMove, tireSecuring, tireStepOf, tireWheelsOf, unsecureSpans, type TireInput, type TireSession,
 } from './tireSession';
+import { wallJobOf } from './wheelWall';
 
 const seat = (over: Partial<TireInput> = {}): TireInput => ({
   dt: 0.5, vehicleId: 'car-1', active: true, job: 'replacement', model: 'tesla_model_y', endsInS: 720, sinceS: 0, ...over,
@@ -90,14 +91,94 @@ describe('OTTO-TIRE: the session in the yard', () => {
   });
 
   it('finishes from wherever it is when the seat ends early, and lowers the car on the way home', () => {
-    const mid = play(advanceTireSession(IDLE_TIRE, seat()), 200, seat());
+    // 100 s in: the car is on the lift and no nut is loose yet
+    const mid = play(advanceTireSession(IDLE_TIRE, seat()), 100, seat());
     expect(carRise(mid.s)).toBeGreaterThan(0);
+    expect(secureTarget(tireCycleFor('tesla_model_y', 'replacement'), mid.s.t)).toBeNull();
     const f = advanceTireSession(mid.s, seat({ active: false }));
     expect(f.phase).toBe('finishing');
+    expect(tireSecuring(f)).toBe(false);
     expect(tireLetsCarMove(f)).toBe(false);
     const done = play(f, FINISH_S + 1, seat({ active: false }));
     expect(done.s.phase).toBe('home');
     expect(carRise(done.s)).toBe(0);
+  });
+
+  it('knows where a car is not secure: from the first nut loosened to the last nut torqued, each end a whole car', () => {
+    for (const v of TIRE_VEHICLES) for (const job of ['replacement', 'rotation'] as const) {
+      const c = tireCycleFor(v.key, job);
+      const sp = unsecureSpans(c);
+      expect(sp.length, `${v.key} ${job}`).toBe(job === 'replacement' ? 2 : 1);
+      const bookAt = (t: number) => { let acc = 0; for (const st of c.steps) { if (t < acc + st.seconds) return st.wheels; acc += st.seconds; } return c.steps[c.steps.length - 1].wheels; };
+      for (const [a, b] of sp) {
+        expect(a).toBeGreaterThan(0); expect(b).toBeLessThan(c.total); expect(b).toBeGreaterThan(a);
+        // just outside each end every hub carries a wheel and no head holds one
+        for (const t of [a - 0.01, b + 0.01]) {
+          const w = bookAt(t);
+          expect(w.head, `${v.key} ${job} ${t}`).toBeNull();
+          expect(w.hub[0]).not.toBeNull(); expect(w.hub[1]).not.toBeNull();
+        }
+        // and inside, a target is always one of the ends
+        for (let t = a + 0.5; t < b; t += 3) expect([a, b]).toContain(secureTarget(c, t));
+      }
+      // outside every span the car is secure
+      expect(secureTarget(c, 1)).toBeNull();
+      expect(secureTarget(c, c.total - 1)).toBeNull();
+    }
+  });
+
+  it('puts a wheel back before it goes home when the seat ends just after the wheel came off', () => {
+    const c = tireCycleFor('tesla_model_y', 'replacement');
+    const [a, b] = unsecureSpans(c)[0];
+    const t0 = a + (b - a) * 0.25;   // the front wheel is off, nearer the span's start
+    const mid: TireSession = { ...advanceTireSession(IDLE_TIRE, seat()), t: t0 };
+    expect(carWheelsOf(mid).bare[0]).toBe(true);
+    let s = advanceTireSession(mid, seat({ active: false }));
+    expect(s.phase).toBe('finishing');
+    expect(tireSecuring(s)).toBe(true);
+    expect(s.secureTo).toBe(a);
+    let secs = 0, last = s.t;
+    while (tireSecuring(s) && secs < 200) {
+      expect(tireLetsCarMove(s)).toBe(false);
+      expect(tireWheelsOf(s)).not.toBeNull();          // the wheels are still the job's to draw
+      expect(wallJobOf(s)?.state).toBe('working');
+      s = advanceTireSession(s, seat({ active: false, dt: 0.5 })); secs += 0.5;
+      expect(s.t).toBeLessThanOrEqual(last); last = s.t;   // the program plays back
+    }
+    expect(secs).toBeLessThanOrEqual((t0 - a) / RATE_MAX + 1);
+    expect(s.t).toBe(a);
+    expect(carWheelsOf({ ...s, secureTo: a }).bare).toEqual([false, false]);   // both hubs carry a wheel at the target
+    expect(tireWheelsOf(s)).toBeNull();
+    const done = play(s, FINISH_S + 1, seat({ active: false }));
+    expect(done.s.phase).toBe('home');
+    expect(done.s.completedFor).toBe('car-1');
+    expect(done.s.completedJob ?? null).toBeNull();     // the old wheels are back on: no job was done
+    expect(carRise(done.s)).toBe(0);
+  });
+
+  it('fits the last wheel before it goes home when the seat ends near the end of the job, and the job counts as done', () => {
+    const c = tireCycleFor('tesla_model_y', 'replacement');
+    const [a, b] = unsecureSpans(c)[1];
+    const t0 = a + (b - a) * 0.8;    // the rear wheel is off, nearer the span's end
+    let s = advanceTireSession({ ...advanceTireSession(IDLE_TIRE, seat()), t: t0 }, seat({ active: false }));
+    expect(s.secureTo).toBe(b);
+    for (let i = 0; i < 400 && s.phase !== 'home'; i++) s = advanceTireSession(s, seat({ active: false, dt: 0.5 }));
+    expect(s.phase).toBe('home');
+    expect(s.completedJob).toBe('replacement');
+    expect(wallJobOf(s)).toEqual({ vehicleId: 'car-1', job: 'replacement', state: 'done' });
+  });
+
+  it('secures a rotation too, and a car that changes mid-job is treated the same way', () => {
+    const c = tireCycleFor('tesla_model_y', 'rotation');
+    const [a, b] = unsecureSpans(c)[0];
+    const mid: TireSession = { ...advanceTireSession(IDLE_TIRE, seat({ job: 'rotation' })), t: (a + b) / 2 + 5 };
+    let s = advanceTireSession(mid, seat({ job: 'rotation', vehicleId: 'car-2' }));
+    expect(tireSecuring(s)).toBe(true);
+    expect(s.secureTo).toBe(b);
+    for (let i = 0; i < 600 && s.phase !== 'home'; i++) s = advanceTireSession(s, seat({ job: 'rotation', vehicleId: 'car-2', dt: 0.5 }));
+    expect(s.phase).toBe('home');
+    expect(s.completedFor).toBe('car-1');
+    expect(s.completedJob).toBe('rotation');
   });
 
   it('finishes on the car it started on, and does not start again for that car while its seat lasts', () => {

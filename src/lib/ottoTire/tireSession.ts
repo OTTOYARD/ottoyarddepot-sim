@@ -13,7 +13,10 @@
  *     RATE_MIN and no faster than RATE_MAX times its nominal speed. A page that opens part way through a seat joins the
  *     program where it would be;
  *   · when the seat ends first, or the car is not the one it started on, it FINISHES from wherever it is: every axis goes
- *     home in FINISH_S along a straight line of each head in the bay, and the lift lowers the car as it does.
+ *     home in FINISH_S along a straight line of each head in the bay, and the lift lowers the car as it does;
+ *   · but never with a wheel off a hub or its nuts loose. If the seat ends inside such a span of the program (from the
+ *     first nut loosened to the last nut torqued), the machine first SECURES the car: it plays the program on, or back,
+ *     to the nearer end of the span, at RATE_MAX, and only then goes home.
  *
  * The car on the lift: carRise() is how far the lift has raised the car's body above the floor's rest, read from the
  * rams against the car's own sills (a pad touches its sill when the ram's rise equals the sill's height).
@@ -51,9 +54,12 @@ export interface TireSession {
   t: number;
   /** program seconds per sim second, fixed when the program starts */
   rate: number;
-  /** finishing: the machine's state when the seat ended, and sim seconds since */
+  /** finishing: the machine's state when it began to go home, and sim seconds since */
   from: BayState | null;
   finishT: number;
+  /** finishing, first part: the program second the machine plays to (on or back) so that every hub carries a torqued
+   *  wheel before it goes home. Absent or null once the car is secure. */
+  secureTo?: number | null;
   /** the car the last finished program was for */
   completedFor: string | null;
   /** the wall cells the program uses (wheelWall.planFor), fixed when it starts; absent or null: the default plan.
@@ -117,9 +123,48 @@ function locate(c: TireCycle, t: number): { i: number; u: number } {
   return { i: 0, u: 0 };
 }
 
+/**
+ * The spans of a program, in program seconds, in which the car is NOT secure: a hub is bare, a head holds a wheel, or a
+ * wheel's nuts are loose (from the start of an `unbolt` step to the end of the next `torque` step). Merged and in order.
+ */
+const spans = new WeakMap<TireCycle, [number, number][]>();
+export function unsecureSpans(c: TireCycle): [number, number][] {
+  let out = spans.get(c);
+  if (out) return out;
+  const raw: [number, number][] = [];
+  let acc = 0, loose: number | null = null;
+  for (const st of c.steps) {
+    const end = acc + st.seconds;
+    if (st.wheels.head !== null || st.wheels.hub[0] === null || st.wheels.hub[1] === null) raw.push([acc, end]);
+    if (loose === null && /unbolt$/.test(st.id)) loose = acc;
+    if (loose !== null && /torque$/.test(st.id)) { raw.push([loose, end]); loose = null; }
+    acc = end;
+  }
+  if (loose !== null) raw.push([loose, acc]);
+  raw.sort((a, b) => a[0] - b[0]);
+  out = [];
+  for (const r of raw) {
+    const last = out[out.length - 1];
+    if (last && r[0] <= last[1] + 1e-9) last[1] = Math.max(last[1], r[1]); else out.push([r[0], r[1]]);
+  }
+  spans.set(c, out);
+  return out;
+}
+/** Where the program must be played to before the machine may go home from `t`: the nearer end of the span `t` is in
+ *  (on, when they are equally near), or null when the car is secure at `t`. */
+export function secureTarget(c: TireCycle, t: number): number | null {
+  const sp = unsecureSpans(c).find(([a, b]) => t > a + 1e-9 && t < b - 1e-9);
+  if (!sp) return null;
+  return t - sp[0] < sp[1] - t ? sp[0] : sp[1];
+}
+/** The session is securing the car: the first part of finishing, in which the program still plays. */
+export const tireSecuring = (s: TireSession): boolean => s.phase === 'finishing' && s.secureTo != null && !!s.job;
+/** The program is in play: at work, or securing the car. */
+const playing = (s: TireSession): boolean => (s.phase === 'working' && !!s.job) || tireSecuring(s);
+
 /** The machine's state for a session. */
 export function tireStateOf(s: TireSession): BayState {
-  if (s.phase === 'working' && s.job) {
+  if (playing(s) && s.job) {
     const c = tireCycleFor(s.model, s.job, s.plan);
     const { i, u } = locate(c, s.t);
     return c.stateAt(i, u);
@@ -135,6 +180,7 @@ export function tireSessionAngles(s: TireSession): Record<string, number> {
 
 /** The step the program is on, or null at home or finishing: for the car's Q card and the trace. */
 export function tireStepOf(s: TireSession): { id: string; label: string } | null {
+  if (tireSecuring(s)) return { id: 'secure', label: 'The arms make the wheels safe before they go back' };
   if (s.phase !== 'working' || !s.job) return null;
   const c = tireCycleFor(s.model, s.job, s.plan);
   const st = c.steps[locate(c, s.t).i];
@@ -151,10 +197,11 @@ export function carRise(s: TireSession): number {
 
 /**
  * Every wheel of the job the session plays, in the bay's frame (tireWheels.ts), or null when no program is playing: at
- * home, and on the way home from a seat that ended early, the car stands on all 4 of its wheels and none is loose.
+ * home, and on the way home (after the car is secured when the seat ended early), the car stands on all 4 of its wheels
+ * and none is loose.
  */
 export function tireWheelsOf(s: TireSession): { vehicle: TireVehicle; job: TireJob; places: WheelPlace[] } | null {
-  if (s.phase !== 'working' || !s.job) return null;
+  if (!playing(s) || !s.job) return null;
   const c = tireCycleFor(s.model, s.job, s.plan);
   const { i, u } = locate(c, s.t);
   return { vehicle: c.vehicle, job: s.job, places: wheelPlaces(c.vehicle, c.steps[i].wheels, c.stateAt(i, u), carRise(s)) };
@@ -164,7 +211,7 @@ export function tireWheelsOf(s: TireSession): { vehicle: TireVehicle; job: TireJ
  *  axle's hubs are bare (front, rear). The hubs carry a wheel again as soon as one is on them, the car's or a new one. */
 export function carWheelsOf(s: TireSession): { drop: number; bare: readonly [boolean, boolean] } {
   const drop = wheelDrop(carRise(s));
-  if (s.phase !== 'working' || !s.job) return { drop, bare: [false, false] };
+  if (!playing(s) || !s.job) return { drop, bare: [false, false] };
   const c = tireCycleFor(s.model, s.job, s.plan);
   const book = c.steps[locate(c, s.t).i].wheels;
   return { drop, bare: [book.hub[0] === null, book.hub[1] === null] };
@@ -202,15 +249,35 @@ export function advanceTireSession(prev: TireSession, input: TireInput): TireSes
   if (prev.phase === 'working') {
     const c = tireCycleFor(prev.model, prev.job ?? 'replacement', prev.plan);
     if (!input.active || !sameCar) {
-      return { ...prev, phase: 'finishing', from: tireStateOf(prev), finishT: 0 };
+      // never leave with a wheel off a hub or its nuts loose: secure the car first, then go home
+      const to = secureTarget(c, prev.t);
+      if (to != null) return { ...prev, phase: 'finishing', from: null, finishT: 0, secureTo: to };
+      return { ...prev, phase: 'finishing', from: tireStateOf(prev), finishT: 0, secureTo: null };
     }
     const t = prev.t + dt * prev.rate;
     if (t >= c.total) return { ...IDLE_TIRE, completedFor: prev.vehicleId, completedJob: prev.job, plan: prev.plan ?? null };
     return { ...prev, t };
   }
 
-  // finishing
+  // finishing, first part: the program plays on or back to where every hub carries a torqued wheel
+  if (prev.secureTo != null && prev.job) {
+    const step = dt * RATE_MAX;
+    const gap = prev.secureTo - prev.t;
+    if (Math.abs(gap) > step) return { ...prev, t: prev.t + Math.sign(gap) * step };
+    const at = { ...prev, t: prev.secureTo };
+    return { ...at, from: tireStateOf(at), finishT: 0, secureTo: null };
+  }
+  // finishing: home along a straight line
   const finishT = prev.finishT + dt;
-  if (finishT >= FINISH_S) return { ...IDLE_TIRE, completedFor: prev.vehicleId };
+  if (finishT >= FINISH_S) {
+    // the job's wheels are all fitted when the hubs carry what the program's last step leaves on them
+    const c = prev.job ? tireCycleFor(prev.model, prev.job, prev.plan) : null;
+    const hub = c ? c.steps[locate(c, prev.t).i].wheels.hub : null;
+    const last = c ? c.steps[c.steps.length - 1].wheels.hub : null;
+    const fitted = !!hub && !!last && hub[0] !== null && hub[0] === last[0] && hub[1] === last[1];
+    return fitted
+      ? { ...IDLE_TIRE, completedFor: prev.vehicleId, completedJob: prev.job, plan: prev.plan ?? null }
+      : { ...IDLE_TIRE, completedFor: prev.vehicleId };
+  }
   return { ...prev, finishT };
 }
