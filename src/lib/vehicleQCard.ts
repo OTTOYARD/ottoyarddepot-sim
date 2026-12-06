@@ -351,6 +351,48 @@ const HOLD_WHY: Record<string, string> = {
   hold_no_bay: "no free bay",
   hold_in_staging: "parked until it can leave",
 };
+/**
+ * A standing hold's reason in words. A hold for a space names the kind of space the decision asked for (its
+ * stall_type, bay_stall_type or purpose: "no free wash bay"), because a car in the wash line is not waiting for a
+ * service bay or for any stall. With no kind on the row, the verb's own words.
+ */
+export function holdWhy(r: ActivityFeedRow): string {
+  const verb = verbOf(r);
+  if (verb === "hold_in_staging") return HOLD_WHY.hold_in_staging;
+  const rat: Record<string, unknown> = r.rationale ?? {};
+  const kind = [rat.stall_type, rat.bay_stall_type, rat.wanted_type, rat.purpose]
+    .find((k): k is string => typeof k === "string" && k !== "");
+  const word = kind ? placeName(null, kind) : "";
+  if (word && (verb === "hold_no_space" || verb === "hold_no_bay" || verb === "hold_in_queue" || r.outcome === "noop_no_candidate")) {
+    return `no free ${word}`;
+  }
+  return HOLD_WHY[verb] ?? "no free stall of the right type";
+}
+
+/**
+ * Where OTTO-Q does each kind of required work, by the service's lane in the engine's catalog (otto-q-core
+ * service_cadence_policy, read 2026-12-06; at the twin depot a deep clean is done at a fast-charger post, 0817).
+ * Listed in the order the card names them. A service missing here is not named.
+ */
+const WAITS_FOR: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ["a service bay", ["fault_repair", "mechanical_pm", "sensor_calibration", "tire_replacement", "tire_rotation", "cosmetic_repair"]],
+  ["a charger", ["charge"]],
+  ["a wash bay", ["exterior_wash"]],
+  ["a fast-charger post for its cabin clean", ["interior_deep_clean"]],
+  ["a technician", ["item_retrieval", "triage_check", "interior_inspection", "interior_tidy", "sensor_clean", "perimeter_walkaround"]],
+  ["its software update", ["software_update"]],
+  ["its data upload", ["data_offload"]],
+  ["its last check", ["readiness_check"]],
+];
+
+/**
+ * What a car parked in staging waits for: the places its open required work needs, in words ("a wash bay and a
+ * technician"), or "" when no open required work is known. Work under way, done, moved or dropped is not waited for.
+ */
+export function waitsForWords(needs: readonly Pick<QNeed, "svc" | "state" | "mustDo">[]): string {
+  const open = new Set(needs.filter((n) => n.mustDo && n.state === "open").map((n) => n.svc));
+  return listWords(WAITS_FOR.filter(([, svcs]) => svcs.some((s) => open.has(s))).map(([place]) => place));
+}
 const ARM_WORD: Record<string, string> = { mate: "connects", demate: "disconnects", charging: "connected" };
 
 /** Who did a service, as the chips say it. */
@@ -740,10 +782,14 @@ export function buildQCard(inp: QCardInputs): QCard {
   if (holdBooking) {
     hold = { words: "Staging hold until OTTO-Q makes a new plan", place: holdBooking.stall_code ? placeName(holdBooking.stall_code, holdBooking.stall_kind ?? null) : null, until: holdBooking.ends_at ?? null };
   } else if (waiting) {
-    const why = HOLD_WHY[verbOf(last)] ?? "no free stall of the right type";
-    hold = { words: `Waiting: ${why}`, place: herePlace, until: null };
+    hold = { words: `Waiting: ${holdWhy(last)}`, place: herePlace, until: null };
   } else if ((stateCode === "staged_awaiting_service" || stateCode === "emergency_staged") && !cur && !drivingNow) {
-    hold = { words: "In temporary staging until its next step", place: herePlace, until: null };
+    // name what it waits for, from its own open required work (otto-q-core 0866, 0869: a car leaves with none open)
+    const waitsFor = waitsForWords(needs);
+    hold = {
+      words: waitsFor ? `In temporary staging. It waits for ${waitsFor}.` : "In temporary staging until its next step",
+      place: herePlace, until: null,
+    };
   }
 
   // ── plan changes, from the car's own decisions ──

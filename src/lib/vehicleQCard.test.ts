@@ -4,7 +4,8 @@ import live from "@/engine/__fixtures__/twinRun.live0922rec.json";
 import type { ActivityFeedRow } from "@/store/activityFeedStore";
 import type { TwinSnapshot, TwinVisitCard } from "@/lib/ottoTwin";
 import {
-  DASH, buildQCard, clock, currentVisitRows, needState, releaseWords, stallCodeMap, stepLabel, type QDepotCard,
+  DASH, buildQCard, clock, currentVisitRows, holdWhy, needState, releaseWords, stallCodeMap, stepLabel, waitsForWords,
+  type QDepotCard,
 } from "@/lib/vehicleQCard";
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -288,6 +289,55 @@ describe("buildQCard: moving, re-assigned, holding", () => {
     expect(q.hold?.words).toBe("Waiting: no free bay");
     const sent = row({ occurred_at: "2026-09-22T15:20:00+00:00", rationale: { verb: "admit_wash" } });
     expect(buildQCard({ vehicleId: VID, card: DC_CHARGING, feed: [wait, sent] }).hold).toBeNull();
+  });
+
+  it("a standing hold names the kind of space it waits for, from the decision's own row", () => {
+    const wash = row({ action: "task_start", outcome: "noop_no_candidate", standing: true,
+      rationale: { verb: "hold_no_space", stall_type: "wash_bay", purpose: "wash", need: "exterior_wash" } });
+    expect(holdWhy(wash)).toBe("no free wash bay");
+    const q = buildQCard({ vehicleId: VID, card: DC_CHARGING, feed: [row({ occurred_at: "2026-09-22T14:00:00+00:00" }), wash] });
+    expect(q.hold?.words).toBe("Waiting: no free wash bay");
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_in_queue", bay_stall_type: "service_bay" } })))
+      .toBe("no free service bay");
+    // no kind on the row: the verb's own words, as before
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_no_bay" } }))).toBe("no free bay");
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_in_staging", stall_type: "staging" } })))
+      .toBe("parked until it can leave");
+  });
+
+  it("a car parked in staging says what its open required work waits for (otto-q-core 0869)", () => {
+    const staged = (atoms: { svc: string; status: string; must_do: boolean }[]) => buildQCard({
+      vehicleId: VID,
+      snapshot: snap({ fleet: { counts: {}, total: 1, vehicles: [{
+        id: VID, av_id: "Waymo-AV-014", make: "Waymo", platform: null, state: "staged_awaiting_service", soc: 99,
+        stall_id: null, visit: { visit_id: "v", visit_status: "open", archetype: null, urgency: "standard",
+          arrived_at: CLOCK, target_soc: 100, soc_at_arrival: 99, est_charge_min: null, atoms } } as unknown as TwinSnapshot["fleet"]["vehicles"][number]] } }),
+    });
+    expect(staged([{ svc: "exterior_wash", status: "pending", must_do: true }]).hold?.words)
+      .toBe("In temporary staging. It waits for a wash bay.");
+    expect(staged([
+      { svc: "item_retrieval", status: "pending", must_do: true },
+      { svc: "exterior_wash", status: "pending", must_do: true },
+      { svc: "software_update", status: "in_progress", must_do: true },
+      { svc: "remote_diagnostics", status: "pending", must_do: false },
+    ]).hold?.words).toBe("In temporary staging. It waits for a wash bay and a technician.");
+    // nothing required is open: the plain words, never an invented reason
+    expect(staged([{ svc: "exterior_wash", status: "done", must_do: true }]).hold?.words)
+      .toBe("In temporary staging until its next step");
+  });
+
+  it("waitsForWords names each place once, in the card's order, and only for open required work", () => {
+    expect(waitsForWords([
+      { svc: "exterior_wash", state: "open", mustDo: true },
+      { svc: "mechanical_pm", state: "open", mustDo: true },
+      { svc: "tire_rotation", state: "open", mustDo: true },
+      { svc: "charge", state: "active", mustDo: true },
+      { svc: "cosmetic_repair", state: "open", mustDo: false },
+    ])).toBe("a service bay and a wash bay");
+    expect(waitsForWords([{ svc: "software_update", state: "open", mustDo: true },
+      { svc: "interior_deep_clean", state: "open", mustDo: true }]))
+      .toBe("a fast-charger post for its cabin clean and its software update");
+    expect(waitsForWords([{ svc: "unknown_service", state: "open", mustDo: true }])).toBe("");
   });
 
   it("reads only the visit the car is on (rows before its last departure are another visit)", () => {
