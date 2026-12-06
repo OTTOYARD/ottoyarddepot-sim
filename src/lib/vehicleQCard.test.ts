@@ -576,7 +576,7 @@ describe("the service bay seat: what OTTO-Q seated the car for, who does it, and
   const T0 = "2026-11-17T14:03:50+00:00", T1 = "2026-11-17T14:43:21+00:00", MID = "2026-11-17T14:16:19+00:00";
   const inBay = (
     work: string[] | null, clockAt = MID, soc = 91,
-    seat: { why?: Record<string, string> | null; since?: string | null; ends_at?: string | null } = {}, state = "in_service_bay",
+    seat: { why?: Record<string, string> | null; since?: string | null; ends_at?: string | null; brakes?: boolean | null } = {}, state = "in_service_bay",
   ) => snap({
     run: { sim_run_id: "r", status: "running", sim_clock: clockAt } as never,
     fleet: { counts: {}, total: 1, vehicles: [{
@@ -643,6 +643,31 @@ describe("the service bay seat: what OTTO-Q seated the car for, who does it, and
       title: "Scheduled maintenance and tire rotation", by: "by a technician and the bay's tire machine",
       words: "The heads go down to the wheels' height. A technician does the scheduled maintenance.",
     });
+  });
+
+  it("says a technician renews the brakes on a maintenance seat that renews them, with the tire machine parked (0870)", () => {
+    const why = { mechanical_pm: "brake wear 81%, at or over the 80% line: a technician renews the brakes" };
+    const q = buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm"], MID, 91, { brakes: true, why }) });
+    expect(q.bayService).toMatchObject({
+      title: "Scheduled maintenance and brake renewal", by: "by a technician", brakes: true,
+      words: "A technician renews the brakes and does the scheduled maintenance. The tire machine stays parked.",
+      why: "Scheduled maintenance: brake wear 81%, at or over the 80% line: a technician renews the brakes.",
+    });
+    // with a tire job on the same seat, the machine does it first and then parks its arms for the brakes
+    const both = buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm", "tire_rotation"], MID, 91, { brakes: true }),
+      bayTire: { phase: "working", job: "rotation", step: "The heads go down to the wheels' height" } });
+    expect(both.bayService).toMatchObject({
+      title: "Scheduled maintenance, tire rotation and brake renewal", by: "by a technician and the bay's tire machine",
+      words: "The heads go down to the wheels' height. A technician renews the brakes when the tire machine has parked its arms, and does the scheduled maintenance.",
+    });
+    // a seat that does not renew them, or carries no flag (a snapshot from before 0870), reads as before
+    for (const seat of [{ brakes: false }, {}]) {
+      expect(buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm"], MID, 91, seat) }).bayService)
+        .toMatchObject({ title: "Scheduled maintenance", words: "A technician does the scheduled maintenance.", brakes: false });
+    }
+    // the flag means nothing without maintenance on the seat
+    expect(buildQCard({ vehicleId: VID, snapshot: inBay(["fault_repair"], MID, 91, { brakes: true }) }).bayService)
+      .toMatchObject({ title: "Fault repair", words: "A technician repairs the fault.", brakes: false });
   });
 
   it("shows no row for a car in no service bay, and no meter it cannot compute", () => {

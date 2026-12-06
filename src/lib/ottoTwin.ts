@@ -132,7 +132,9 @@ export interface TwinVehicle {
    * the car's seat in a bay (otto-q-core 0762): when it began and ends, the work it is for (0843), and, when the engine
    * says, why OTTO-Q seated the car, per service in plain words (absent on an older backend)
    */
-  bay_seat?: { since: string | null; ends_at: string | null; work?: string[] | null; why?: Record<string, string> | null } | null;
+  /** the car's seat in a bay (0762), its work (0843), the engine's reason per service (0846), and whether a technician
+   *  renews the car's brakes on it (0870: maintenance with the brakes at 65% or more; the tire machine stays parked) */
+  bay_seat?: { since: string | null; ends_at: string | null; work?: string[] | null; why?: Record<string, string> | null; brakes?: boolean | null } | null;
 }
 /**
  * One timed leg of a vehicle's itinerary — the twin's T3 RENDER CONTRACT.

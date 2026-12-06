@@ -250,6 +250,8 @@ export interface QBayService {
   endsAt: string | null;
   /** the seat's work, as service codes */
   work: string[];
+  /** a technician renews the brakes on this seat (otto-q-core 0870), with the tire machine's arms parked */
+  brakes: boolean;
 }
 
 export interface QCard {
@@ -494,10 +496,22 @@ const TECH_WORDS: Record<string, string> = {
   mechanical_pm: "A technician does the scheduled maintenance.",
   cosmetic_repair: "A technician repairs the body.",
 };
-export function technicianWords(work: readonly string[]): string {
+/**
+ * What the technicians do on a seat, in words. `brakes` (otto-q-core 0870): the maintenance includes new brakes, which
+ * a technician fits with the tire machine's arms parked out of the way (Chase, 2026-12-06); `tireWork` says whether the
+ * machine also has a tire job on the seat, so the arms park when it is done.
+ */
+export function technicianWords(work: readonly string[], brakes = false, tireWork = false): string {
   const tech = work.filter((w) => !TIRE_SERVICES.has(w));
   if (!tech.length) return "";
-  return [...new Set(tech.map((w) => TECH_WORDS[w] ?? "A technician does the work."))].join(" ");
+  const renew = brakes && tech.includes("mechanical_pm");
+  const lines = [...new Set(tech.map((w) =>
+    w === "mechanical_pm" && renew
+      ? tireWork
+        ? "A technician renews the brakes when the tire machine has parked its arms, and does the scheduled maintenance."
+        : "A technician renews the brakes and does the scheduled maintenance. The tire machine stays parked."
+      : TECH_WORDS[w] ?? "A technician does the work."))];
+  return lines.join(" ");
 }
 
 /**
@@ -721,14 +735,17 @@ export function buildQCard(inp: QCardInputs): QCard {
     const tireWork = work.some((w) => TIRE_SERVICES.has(w)) || !!inp.bayTire?.job;
     const techWork = work.some((w) => !TIRE_SERVICES.has(w));
     const tire = tireWork && inp.bayTire ? bayTireWords(inp.bayTire.phase, inp.bayTire.step, inp.bayTire.done) : null;
-    const tech = technicianWords(work);
+    // 0870: the seat renews the brakes (maintenance with the brakes at 65% or more), a technician's job with the
+    // tire machine's arms parked
+    const brakes = seat?.brakes === true && work.includes("mechanical_pm");
+    const tech = technicianWords(work, brakes, tireWork);
     const words = [tire?.words ?? (tireWork ? "The tire machine works on the wheels." : null), tech || null]
       .filter(Boolean).join(" ") || "A technician does the work.";
     const state: QBayService["state"] = inp.bayTire?.done && !techWork ? "done"
       : progress !== null && progress >= 100 ? "done"
       : tire && !tire.starting ? "in_progress"
       : progress !== null && progress > 0 ? "in_progress" : "starting";
-    const workWords = listWords(work.map(serviceWord));
+    const workWords = listWords([...work.map(serviceWord), ...(brakes ? ["brake renewal"] : [])]);
     // the engine's reason per service when the seat carries one, else what the seat itself says
     const reasons = seat?.why && typeof seat.why === "object"
       ? work.map((w) => (typeof seat.why![w] === "string" && seat.why![w] ? `${cap(serviceWord(w))}: ${seat.why![w]}` : null)).filter(Boolean)
@@ -740,7 +757,7 @@ export function buildQCard(inp: QCardInputs): QCard {
       state,
       title: workWords ? cap(workWords) : "Service",
       by: tireWork && techWork ? "by a technician and the bay's tire machine" : tireWork ? "by the bay's tire machine" : "by a technician",
-      words, why, progress, startedAt, endsAt, work,
+      words, why, progress, startedAt, endsAt, work, brakes,
     };
   }
 
