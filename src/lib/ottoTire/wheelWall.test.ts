@@ -5,7 +5,7 @@ import { ARM, TRACK, WALL } from './tireCellSpec';
 import { STOCK_COLS, wheelPlaces, type WheelPlace } from './tireWheels';
 import { advanceTireSession, IDLE_TIRE, tireCycleFor, tireWheelsOf, type TireInput, type TireSession } from './tireSession';
 import {
-  nextWornCell, planFor, readWheelWalls, SET_COLS, standInWheels, stockWheels, wallJobOf, type WheelWallStock,
+  nextWornCell, planFor, readWheelWalls, SET_COLS, standInWheels, stockWheels, wallJobFor, wallJobOf, type WheelWallStock,
 } from './wheelWall';
 import { LIFT } from './tireSpec';
 
@@ -163,6 +163,18 @@ describe('OTTO-TIRE v2: a replacement from each set cell', () => {
     expect(s.phase).toBe('home');
     expect(s.plan).toEqual(plan);
     expect(wallJobOf(s)).toEqual({ vehicleId: 'car', job: 'replacement', state: 'done' });
+    // The session at home names no model. The stock is still drawn for the finished job, from the car's own model:
+    // before the snapshot says the car was fitted, the worn set stands in the floor tier and the new set is not drawn
+    // back in the wall (seen on run 2af0bcd9: for 2 pictures the wall showed the new set again and no worn set).
+    expect(s.model).toBeNull();
+    const before = wall([['B', 0], ['car', 2]], [['C', 0]]);
+    const done = wallJobFor(s, (id) => (id === 'car' ? v.key : null));
+    expect(done).toEqual({ vehicleId: 'car', job: 'replacement', state: 'done' });
+    const drawn = stockWheels(before, done, s.plan ?? null);
+    expect(drawn.filter((w) => w.vehicleId === 'car').map((w) => w.tier)).toEqual([0, 0]);
+    expect(drawn.filter((w) => w.vehicleId === 'car').map((w) => w.col)).toEqual([...plan.oldCol]);
+    // a car the yard has no model for keeps its wheels: its sets are drawn as OTTO-Q says them
+    expect(wallJobFor(s, () => null)).toBeNull();
     // the car has gone: nothing of the job is left
     s = advanceTireSession(s, { ...input, vehicleId: null, active: false, job: null });
     expect(s).toBe(IDLE_TIRE);

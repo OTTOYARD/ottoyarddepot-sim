@@ -599,9 +599,7 @@ set where it was, in cell 1 (`bay1-after-fitting.jpg`). `scripts/liveWheelWallSh
 
 **Limits:**
 
-- **The replacement itself was not filmed on the live run.** The script that waited for it took no picture while the
-  job played (the page draws about a frame a second here, and a test run was using the machine at the time). That the
-  job takes the car's own set's cells is held by the tests, not seen on a run.
+- **The replacement itself was not filmed on that live run.** It was filmed the next day: see 12.9.
 - The clash check against the CAD (the arms against the car and the bay, `cadYard.test.ts`) was run for the default
   cells only. For the other cells the joints and the track are checked, the solids are not.
 - With the floor tier full the engine records the oldest worn set as collected. The yard does not know which that is
@@ -609,3 +607,46 @@ set where it was, in cell 1 (`bay1-after-fitting.jpg`). `scripts/liveWheelWallSh
 - A page that opens in the few seconds between the end of the program and the engine's fitting draws the car's set
   in the wall again until the next snapshot.
 - The 2D plan and the Robotics tab play the default cells: they show the machine, not a run's stock.
+
+
+### 12.9 A replacement filmed in the yard on a live run (2026-12-05)
+
+`scripts/liveTireJobFilm.mjs` opens the yard on a run, waits until a service bay's machine is working, then takes a
+picture from inside that bay every few seconds until the machine is home, and 3 more. Beside each picture it writes
+what the page read: the job, the program second, the plan's wall cells and the wall's stock as OTTO-Q says it.
+Pictures and the readings: `docs/pr-shots/otto-tire-film/`.
+
+**The run:** `d18e75f2`, seed 2870610988746508170, started 1:12 PM CT and stopped 2:32 PM CT (sim 11:24 AM CT).
+It had 3 replacements and 2 rotations. All 3 replacements were filmed:
+
+| Job | Car | Bay | Seat (sim, UTC) | Set cell | Plan (new, old) | Pictures at work |
+|---|---|---|---|---|---|---|
+| 1 | Tesla Model Y `b73b5763` | NASH-SVC-02 | 14:00:07 to 14:12:07 | 0 | [4,2], [4,2] | 20, program second 40 to 516 |
+| 2 | Waymo Ojai `091fa637` | NASH-SVC-01 | 15:30:39 to 15:42:39 | 0 | [4,2], [4,2] | 23 (12 kept), second 85 to 569 |
+| 3 | Zoox `c3333333` | NASH-SVC-01 | 17:11:16 to 17:23:16 | 1 | [5,3], [5,3] | 23, second 44 to 349 |
+
+- **The arms use the cells OTTO-Q names.** Jobs 1 and 2 took a set from cell 0. Job 3's set was in cell 1, and the
+  worn cell 0 already held job 2's wheels: the plan took the new wheels from columns 5 and 3 and put the old wheels
+  in the floor tier's columns 5 and 3 (`job3-bay1-start.jpg`, `job3-bay1-working.jpg`, `job3-bay1-after.jpg`). This
+  is the first plan other than the default seen on a run.
+- **Engine and yard agree after each job.** After job 3 the engine has the Zoox's new set fitted (tread 8.0 mm, no
+  cell) and its worn set in NASH-SVC-01's floor cell 1, beside job 2's in cell 0. The yard draws 4 worn wheels a side
+  in the floor tier and no wheel in the upper tier.
+- **Both rotations were filmed too** (a Waymo Ojai in each bay). A rotation takes no wheel from the walls.
+
+**The defect the film found, and the fix.** When the machine went home, the yard drew the car's new set in the wall
+again and no worn set in the floor tier, until the next snapshot. A session at home has no model, and the wall's
+drawing ignored a finished job that had no model. `wallJobFor` (`wheelWall.ts`) now reads the model of a finished
+job's car from the yard; `TireBay.tsx` uses it. Tested in `wheelWall.test.ts`. On this run the first picture after
+each job shows the worn set in the floor tier (`job1-bay2-after.jpg`, `job2-bay1-after.jpg`, `job3-bay1-after.jpg`).
+
+**Limits:**
+
+- **The frame rate here.** The yard moves a car at most 0.1 s a frame (`TwinMotionDriver.ts`). Software GL in this
+  container draws about 1.7 frames a second, so at 2x playback and above a car in a page that stays open does not
+  reach its bay while its seat lasts. Job 2 was played by a page that was open before the seat, at 1x. Jobs 1 and 3
+  were played by a page opened after the seat began: it puts the car where OTTO-Q has it and plays the program from
+  the seat's elapsed time. A page that stays open at more than 1x on a real graphics card was not seen.
+- Each picture is a still, about 25 seconds apart. No video file was made.
+- Set cell 2 (columns 1 and 0) and a full floor tier were not seen on a run.
+- The clash check against the CAD is still for the default cells only (12.8).
