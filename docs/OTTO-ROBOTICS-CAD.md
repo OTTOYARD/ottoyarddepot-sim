@@ -855,19 +855,22 @@ The poses found more, which the stowed pose could not show:
       their producers are the depot's own plant, not charging, so they stay off the charger transformers. The feed runs
       south in the battery yard and east along its south fence to the strip, then on in the charger feeds' duct bank to the
       canopy's spine and the board (ASSUMPTION: the civil design sets the route). Each board carries 54 kW: 10 arms of 2.4 kW
-      and their producer at 3 kW an arm, all at once, at 480 V and power factor 0.9 (ASSUMPTION). A conductor is **117.0,
-      140.2 and 163.3 m** to boards A, B and C. 2 AWG copper keeps the farthest drop at 2.70 % (1.94 % and 2.32 % for the
-      others; 2.89 % at board C with the arrival arch it also feeds, below), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
+      and their producer at 3 kW an arm, all at once, at 480 V and power factor 0.9 (ASSUMPTION). A conductor is **100.0,
+      131.5 and 163.3 m** to boards A, B and C (117.0 and 140.2 m to A and B until those canopies moved west on
+      2026-12-03). 2 AWG copper keeps the farthest drop at 2.70 % (1.66 % and 2.18 % for the others; 2.89 % at board C
+      with the arrival arch it also feeds and 2.33 % at board B with the exit arch, below), worked with the copper resistance `siteFeeders.ts` sources; the site's cable calculation sets the size and
       checks its ampacity.
     - **Board C also feeds the arrival inspection arch** (2026-12-01, `siteArch.ts`): a 3-phase branch to the arch's
       pedestal adds 4.12 kVA (ASSUMPTION), counted in phase with the board's own load as an upper bound. Board C's drop
       goes from 2.70 % to 2.89 % and the feed stays 2 AWG. The arch is bought, so it has no CAD here; its site interface
       is in `cad/spec/robots.json` under `site.arrivalArch`.
-    - **Board A feeds the exit inspection arch** (2026-12-04, `siteArch.exitArchFeed`): the same 4.12 kVA branch to the
-      exit arch's pedestal, south of its east leg, 24.2 m of 3 x 14 AWG. Board A's drop goes from 1.94 % to 2.07 % and the
+    - **Board B feeds the exit inspection arch** (2026-12-04, `siteArch.exitArchFeed`): the same 4.12 kVA branch to the
+      exit arch's pedestal, south of its east leg, 37.8 m of 3 x 14 AWG on a 33.8 m route, with a 1.01 % drop at the arch
+      transformer's full primary current. The code takes the board nearest the pedestal. That was board A (24.2 m) until
+      canopies A and B moved west on 2026-12-03, and is board B since. Board B's drop goes from 2.18 % to 2.33 % and the
       feed stays 2 AWG. Its site interface is in `cad/spec/robots.json` under `site.exitArch`.
-    - **Its network:** single-mode fibre from the office's switch in the same duct bank, as each post's is: 81.5, 104.7 and
-      127.8 m, the last 2 past a copper channel's 100 m.
+    - **Its network:** single-mode fibre from the office's switch in the same duct bank, as each post's is: 64.5, 96.0 and
+      127.8 m, the last past a copper channel's 100 m.
     - **The vacuum main:** from the producer's top up the column's east face (3.84 m), across the rafter to both sides, and
       north over the headers to the farthest arms: **84.0 m** for each canopy, DN 100 (the clean arm CAD's ASSUMPTION; the
       plant is not sized here).
