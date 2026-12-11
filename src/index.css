@@ -105,6 +105,16 @@ All colors MUST be HSL.
   }
 }
 
+/* THE PHONE'S TOP EDGE (Chase, 2026-12-11: "a little blurry at the top of the sim app on mobile", the app saved to
+   the home screen). In a home-screen web app, iOS blurs the top of the page under the status bar, and the blur
+   fades out about 30 pt below it: the run bar's top row ("OFFLINE", the top edge of Start) drew soft and the row
+   under it sharp. So the phone's top content starts below that band: the status bar's inset, plus as much again
+   up to 32 px. The band is plain bar colour, so its blur shows nothing. With no status bar (a phone on its side,
+   a desktop) the inset is 0 and so is the band. */
+:root {
+  --phone-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 32px));
+}
+
 /* Command Center utilities */
 .cc-hairline { border-color: rgba(255,255,255,0.06); }
 .cc-divider  { border-color: rgba(255,255,255,0.12); }

@@ -441,6 +441,11 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   desktop's tab components and run calls (`useTwinControl`, `blackbox.stopAndReset`): do not fork a
   panel for the phone, and do not change a shared panel for phone-only reasons without checking the
   desktop. Its Start/Pause/Stop are the real controls for everyone watching the run.
+  **Top edge: `var(--phone-top)`, not `env(safe-area-inset-top)` (2026-12-11).** In a home-screen web app, iOS blurs
+  the page under the status bar, and the blur fades out about 30 pt lower. Chase saw the run bar's top row draw soft.
+  `--phone-top` (`src/index.css`) is the inset plus as much again, up to 32 px, and 0 with no status bar. Put any
+  phone content that sits at the top of the screen below it: the run bar, the full-screen sheet and the toaster use
+  it.
 - **The city around the depot is scenery, not world** (2026-10-04, `cityPlan.ts` → `cityMesh.ts` →
   `UrbanSurround.tsx`): streets, ~1,900 buildings, a downtown skyline to the north with one
   two-spired tower, a river with bridges, street trees, lamps and signals, built once from a seed
