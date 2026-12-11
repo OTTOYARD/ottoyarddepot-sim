@@ -151,7 +151,7 @@ export function PhoneSheet({ mode, topInset }: { mode: 'floating' | 'inline'; to
         transition: dragH === null ? 'height 220ms cubic-bezier(.2,.8,.2,1)' : 'none',
         paddingBottom: snap === 'peek' ? 0 : 'env(safe-area-inset-bottom, 0px)',
       } : fullscreen ? {
-        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingTop: 'var(--phone-top)', // clear of the status bar's blur (index.css)
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         paddingLeft: 'env(safe-area-inset-left, 0px)',
         paddingRight: 'env(safe-area-inset-right, 0px)',

@@ -64,7 +64,8 @@ export default function PhoneCockpit() {
           ? 'relative z-20 shrink-0 bg-canvas-raised border-b border-white/[0.06]'
           : 'absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/80 via-black/55 to-transparent'}
         style={{
-          paddingTop: 'env(safe-area-inset-top, 0px)',
+          // below the status bar AND the blur iOS lays under it (index.css, --phone-top)
+          paddingTop: 'var(--phone-top)',
           paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 10px)',
           paddingRight: 'calc(env(safe-area-inset-right, 0px) + 10px)',
         }}
@@ -86,7 +87,7 @@ export default function PhoneCockpit() {
           className="absolute z-10 flex flex-col items-end gap-2"
           style={portrait
             ? { top: 8, right: 8 }
-            : { top: `calc(env(safe-area-inset-top, 0px) + ${BAR_H + 8}px)`, right: 'calc(env(safe-area-inset-right, 0px) + 10px)' }}
+            : { top: `calc(var(--phone-top) + ${BAR_H + 8}px)`, right: 'calc(env(safe-area-inset-right, 0px) + 10px)' }}
         >
           <PhoneCameraMenu />
           {portrait && (
@@ -110,8 +111,12 @@ export default function PhoneCockpit() {
       {/* a tapped car's Q card: a bottom sheet here, where a card anchored over the car would cover it */}
       <QCardSheet />
 
-      {/* feedback for the run bar and the panels' actions (the desktop mounts no toaster) */}
-      <Toaster position="top-center" theme="dark" offset={BAR_H + 8} />
+      {/* feedback for the run bar and the panels' actions (the desktop mounts no toaster). On a screen under
+          600 px wide the toaster reads mobileOffset (16 px by default: under the status bar), so both clear the
+          phone's top edge (index.css, --phone-top). */}
+      <Toaster position="top-center" theme="dark"
+        offset={`calc(var(--phone-top) + ${BAR_H + 8}px)`}
+        mobileOffset={{ top: `calc(var(--phone-top) + ${BAR_H + 8}px)` }} />
     </div>
   );
 }
