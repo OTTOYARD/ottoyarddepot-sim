@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { generateStallsV2, chargerStallFrame, LIGHT_POLES } from '@/lib/sitePlan';
+import { generateStallsV2, chargerStallFrame, LIGHT_POLES, CANOPIES } from '@/lib/sitePlan';
+import { hallRect } from '@/lib/structurePlan';
+import { DCFC_CABINET_PU } from '@/lib/ottoChargeArm/cabinetEnvelope';
+import { DECK_Y } from './coordUtils';
 import { portFlank, chargerCabinet } from '@/lib/ottoChargeArm/depotPlacement';
 import { parkedHeading } from '@/engine/TwinMotionDriver';
 import { toWorld } from './coordUtils';
@@ -12,6 +15,8 @@ import {
   planToWorld, rideShot, shotEase, shotPose, stallHeading, stationShot, type Shot, type StationKind, type Subject, type V3,
 } from './stationShots';
 
+/** A lens above this (1u over the charging halls' 13u ridge, ChargeHall.tsx) is clear of their walls. */
+const HALL_RIDGE_CLEAR = 14;
 const v = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const close = (a: readonly number[], b: readonly number[], eps = 1e-9) => a.every((x, i) => Math.abs(x - b[i]) < eps);
 
@@ -123,6 +128,60 @@ describe('station shots: every one is a shot a person can watch', () => {
         const lens = shotPose(s, t).position;
         const lx = 150 - lens[0], ly = 110 - lens[2];
         for (const p of LIGHT_POLES) expect(Math.hypot(lx - p.x, ly - p.y), `${s.kind} ${s.label} t=${t}`).toBeGreaterThan(4);
+      }
+    }
+  });
+
+  it('keeps every lens on one side of every hall wall for the whole move, and off the wall', () => {
+    // A lens that crosses a wall mid-shot sweeps the wall's panel across the frame; one that grazes it fills a third.
+    // Over the halls' ridge (13u, ChargeHall.tsx) a lens looks down on them, not through a wall.
+    const halls = CANOPIES.map(hallRect);
+    for (const s of all) {
+      for (const h of halls) {
+        const sides = new Set<boolean>();
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+          const lens = shotPose(s, t).position;
+          if (lens[1] > HALL_RIDGE_CLEAR) continue;
+          const lx = 150 - lens[0], ly = 110 - lens[2];
+          const inside = lx > h.x0 && lx < h.x1 && ly > h.y0 && ly < h.y1;
+          sides.add(inside);
+          const off = inside
+            ? Math.min(lx - h.x0, h.x1 - lx, ly - h.y0, h.y1 - ly)
+            : Math.hypot(Math.max(h.x0 - lx, 0, lx - h.x1), Math.max(h.y0 - ly, 0, ly - h.y1));
+          expect(off, `${s.kind} ${s.label} t=${t}`).toBeGreaterThan(1.5);
+        }
+        expect(sides.size, `${s.kind} ${s.label}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('keeps a charge-arm lens inside the hall of its stall (through a faded wall the shot reads veiled)', () => {
+    const halls = CANOPIES.map(hallRect);
+    for (const s of subjectsOf('chargeArm')) {
+      const own = halls.find((h) => s.x > h.x0 && s.x < h.x1 && s.y > h.y0 && s.y < h.y1)!;
+      for (let a = 0; a < ANGLES.chargeArm; a++) {
+        for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+          const lens = shotPose(stationShot('chargeArm', a, s), t).position;
+          const lx = 150 - lens[0], ly = 110 - lens[2];
+          expect(lx > own.x0 && lx < own.x1 && ly > own.y0 && ly < own.y1, `${s.stallId} angle ${a} t=${t}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps every lens more than 2.5u from every charger cabinet, so none fills the foreground', () => {
+    const cabs: { x: number; y: number }[] = [];
+    for (const [d, l] of [[10, 30], [20, 15], [30, 0]]) {
+      for (const st of generateStallsV2(d, l)) if (st.type === 'dcfc') cabs.push(chargerCabinet('dcfc', st.position.x, st.position.y, st.position.angle));
+    }
+    // a lens 3u over a cabinet's top looks down past it
+    const over = DECK_Y + DCFC_CABINET_PU.padHeight + DCFC_CABINET_PU.height + 3;
+    for (const s of all) {
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const lens = shotPose(s, t).position;
+        if (lens[1] > over) continue;
+        const lx = 150 - lens[0], ly = 110 - lens[2];
+        for (const c of cabs) expect(Math.hypot(lx - c.x, ly - c.y), `${s.kind} ${s.label} t=${t}`).toBeGreaterThan(2.5);
       }
     }
   });

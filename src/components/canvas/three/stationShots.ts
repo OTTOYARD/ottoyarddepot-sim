@@ -213,15 +213,16 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       const sub = s ?? defaultSubject('dcfc');
       const label = `OTTO-CHARGE ARM · ${sub.stallId ?? ''}`.replace(/ · $/, '');
       // The arm stands abeam the car on its port flank (left), 5.9u out, its cabinet 1.8u behind it: look past the
-      // cabinet's end, from behind the car's port quarter, onto the arm and the port.
+      // cabinet's end, from behind the car's port quarter, onto the arm and the port. Close in (7u), so the lens stays
+      // inside the hall: at 12u it crossed the west wall mid-shot on every west-column stall.
       return a === 0
         ? aboutCar(kind, label, sub, { along: 0.5, left: 3.4, up: 1.6 },
-          { relFrom: 156, relTo: 140, pitchFrom: 26, distFrom: 12, distTo: 10 })
+          { relFrom: 156, relTo: 140, pitchFrom: 26, distFrom: 7, distTo: 6.3 })
         // from above the car's port front quarter, down through the faded roof onto the arm at the port. Steeper than
         // RoofXray's 40 degrees all through the shot: at 38-42 the roof stayed solid, and an end stall's lens looked
         // through the hall's end wall.
         : aboutCar(kind, label, sub, { along: 0, left: 3.0, up: 1.4 },
-          { relFrom: 32, relTo: 52, pitchFrom: 50, pitchTo: 54, distFrom: 12, distTo: 10.5 });
+          { relFrom: 32, relTo: 48, pitchFrom: 50, pitchTo: 54, distFrom: 9, distTo: 8.1 });
     }
     case 'cleanArm': {
       const sub = s ?? defaultSubject('dcfc');
@@ -236,7 +237,7 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
           { relFrom: -35, relTo: -15, pitchFrom: 44, pitchTo: 46, distFrom: 13, distTo: 11.5 });
     }
     case 'dcfcHall':
-      // canopy A's hall from the south end of its west lane, looking north up the hall (the old 'Canopy' preset, 6u east)
+      // canopy A's hall from inside its south end, looking north up the hall under the roof
       return { kind, label: 'Fast charger hall', focus: [82.5, 5, 30], ...hallMove };
     case 'l2': {
       const sub = s ?? defaultSubject('l2');
@@ -244,9 +245,9 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       // the post stands beside the car's front quarter on its port flank
       return a === 0
         ? aboutCar(kind, label, sub, { along: 2.4, left: 2.4, up: 1.4 },
-          { relFrom: 38, relTo: 60, pitchFrom: 16, distFrom: 11, distTo: 9.5 })
+          { relFrom: 38, relTo: 58, pitchFrom: 16, distFrom: 11, distTo: 9.3 })
         : aboutCar(kind, label, sub, { along: 0.5, left: 1.5, up: 1.3 },
-          { relFrom: 140, relTo: 120, pitchFrom: 22, distFrom: 12, distTo: 10 });
+          { relFrom: 136, relTo: 120, pitchFrom: 22, distFrom: 9, distTo: 8.1 });
     }
     case 'wash':
     case 'service': {
@@ -296,11 +297,12 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
 }
 
 const hallMove = (() => {
-  // The old 'Canopy' framing stood at plan x 39.5, and its dolly passed 1.5u from the west-edge light pole at (40,
-  // 153.5) (placed 2026-12-04): late in the shot the pole filled the left third. 6u east, between the pole line and
-  // the hall's west wall (x 50), the view up the hall is the same and the pole is out of frame.
-  const o = orbitOf([104.5, 7, -50], [82.5, 5, 30]);
-  return { from: o, to: { ...o, yaw: o.yaw - 3, dist: o.dist * 0.9 } };
+  // Inside canopy A's hall at its south end, over the west strip between the wall (plan x 50) and the stalls, looking
+  // north up the hall under the roof, with a slow push-in. The old 'Canopy' framing stood outside at plan x 39.5: its
+  // dolly passed 1.5u from the west-edge light pole (placed 2026-12-04), and moved 6u east it crossed the west wall
+  // mid-shot. stationShots.test.ts holds every lens off the poles and on one side of every hall wall.
+  const focus: V3 = [82.5, 5, 30];
+  return { from: orbitOf([96, 7.2, -54], focus), to: orbitOf([95, 6.8, -46], focus) };
 })();
 const bayExitMove = (() => {
   const o = orbitOf([-30, 12, 108], [-10, 4, 70]);
