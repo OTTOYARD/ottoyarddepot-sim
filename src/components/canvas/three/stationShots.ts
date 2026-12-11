@@ -218,9 +218,9 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       return a === 0
         ? aboutCar(kind, label, sub, { along: 0.5, left: 3.4, up: 1.6 },
           { relFrom: 156, relTo: 140, pitchFrom: 26, distFrom: 7, distTo: 6.3 })
-        // from above the car's port front quarter, down through the faded roof onto the arm at the port. Steeper than
-        // RoofXray's 40 degrees all through the shot: at 38-42 the roof stayed solid, and an end stall's lens looked
-        // through the hall's end wall.
+        // from above the car's port front quarter (under the hall's roof, 8u up), looking down onto the arm at the
+        // port. Steeper than RoofXray's 40 degrees all through, so the roofs in frame show the same whatever shot came
+        // before. At 12u, an end stall's lens stood at the hall's end wall and looked through it.
         : aboutCar(kind, label, sub, { along: 0, left: 3.0, up: 1.4 },
           { relFrom: 32, relTo: 48, pitchFrom: 50, pitchTo: 54, distFrom: 9, distTo: 8.1 });
     }
@@ -229,7 +229,7 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       const label = `OTTO-CLEAN ARM · ${sub.stallId ?? stall}`.replace(/ · $/, '');
       // The clean arm hangs over the car from the canopy and reaches in at the port flank: from above and behind,
       // or high off the car's right front, looking across its roof. Both steeper than RoofXray's 40 degrees, so the
-      // roof fades whatever shot came before (at 36 it stayed solid after a level shot, and hid the arm).
+      // roofs in frame show the same whatever shot came before.
       return a === 0
         ? aboutCar(kind, label, sub, { along: 0, left: 0.5, up: 2.8 },
           { relFrom: 200, relTo: 176, pitchFrom: 56, pitchTo: 58, distFrom: 16, distTo: 13.5 })

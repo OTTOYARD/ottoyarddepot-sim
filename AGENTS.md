@@ -616,8 +616,9 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   the stall's or car's own frame (`stationShots.ts`), so it follows the layout the twin serves (L2 Charger only shows
   when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.5-2 s of
   wall clock, each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
-  Tour or a tap on a car ends it. `stationShots.test.ts` holds every shot above the ground and out of the machines;
-  add a shot and it is checked. Dev hooks: `window.__stationShot(kind, angle, i, t)`, `window.__activeStations()`.
+  Tour or a tap on a car ends it. `stationShots.test.ts` holds every shot, on every stall of all three builds, above
+  the ground, out of the machines, on one side of every hall wall, off the cabinets and light poles, and clear of
+  RoofXray's 32-40 degree band; add a shot and it is checked. Dev hooks: `window.__stationShot(kind, angle, i, t)`, `window.__activeStations()`.
 - **The charging halls (2026-11-30, `docs/CHARGE-HALL.md`):** each canopy has 4 walls and a door for each charger
   stall (`structurePlan.hallRect`, `hallDoors`, `hallWallSolids`; drawn by `ChargeHall.tsx` and the 2D plan). The
   walls stand OUTSIDE the roof edge (1.20 m at the sides, 0.96 m at the ends): an arm's rail bed and a charger cabinet

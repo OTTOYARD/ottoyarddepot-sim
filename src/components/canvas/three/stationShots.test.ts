@@ -108,8 +108,8 @@ describe('station shots: every one is a shot a person can watch', () => {
   });
 
   it('never looks down at a pitch where the roofs may or may not show: under 32 degrees all through a shot, or over 40', () => {
-    // RoofXray fades the roofs above 40 degrees and brings them back below 32. In between, what shows depends on the
-    // shot before: a 38-42 degree charge-arm shot played with the roofs solid, through them.
+    // RoofXray fades the roofs above 40 degrees and brings them back below 32. In between, whether the roofs in frame
+    // show depends on the shot before, so the same shot would look different from one tour to the next.
     const deg = (r: number) => (r * 180) / Math.PI;
     for (const s of all) {
       const pitches = [0, 0.25, 0.5, 0.75, 1].map((t) => {
