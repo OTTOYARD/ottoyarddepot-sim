@@ -62,6 +62,27 @@ describe('the tour', () => {
     for (const yaws of byStall.values()) if (yaws.length > 1) expect(yaws[0]).not.toBe(yaws[1]);
   });
 
+  it('does not show the same stall on two visits running when another is working, even as the working set changes', () => {
+    const p = new TourPlanner();
+    const a = none();
+    // another station at work, so charge-arm visits are not back to back (as on a real run)
+    a.service = [{ x: 120, y: 41, heading: -Math.PI / 2, stallId: 'SVC-01', carId: 's' }];
+    const set = (...ids: [string, number][]) => { a.chargeArm = ids.map(([id, y]) => charger(id, 60.5, y)); };
+    const arms: string[] = [];
+    // visit 1: three working; visit 2: one left, two new; visit 3: the list shrinks so n % m lands back on the last one
+    const plan: [string, number][][] = [
+      [['DCFC-01', 88], ['DCFC-05', 144], ['DCFC-07', 172]],
+      [['DCFC-01', 88], ['DCFC-02', 102], ['DCFC-03', 116]],
+      [['DCFC-02', 102], ['DCFC-03', 116]],
+      [['DCFC-03', 116], ['DCFC-04', 130]],
+    ];
+    for (const ids of plan) {
+      set(...ids);
+      for (;;) { const s = p.next(a); if (s.kind === 'chargeArm') { arms.push(s.label); break; } }
+    }
+    for (let i = 1; i < arms.length; i++) expect(arms[i], arms.join(' > ')).not.toBe(arms[i - 1]);
+  });
+
   it('with nothing working anywhere, tours every station as it stands (and skips one the depot does not have)', () => {
     const round = ['overview', ...STATION_KINDS.filter((k) => k !== 'l2')];
     const shots = play(new TourPlanner(), none(), round.length * 2, new Set<StationKind>(['l2']));

@@ -30,6 +30,8 @@ export class TourPlanner {
   private visits = new Map<Step, number>();
   private sinceOverview = Infinity;
   private lastKey = '';
+  /** the subject each station was last shown with (its stall, or the car) */
+  private lastSubject = new Map<Step, string>();
 
   /**
    * The next shot, given what is working now. `absent`: stations this depot does not have (no standard charger in the
@@ -68,11 +70,18 @@ export class TourPlanner {
     // A new subject on each visit, and each subject a new angle on each of its own visits: subject n % m, angle
     // floor(n / m) + n % m (one subject: the angle turns every visit; m subjects: each one's angles still alternate).
     const m = subjects.length;
-    const sub = m ? subjects[n % m] : undefined;
+    let i = n % m;
+    // The working set changes between visits (cars arrive and leave), so n % m can land on the stall shown last time:
+    // take the next one instead, when there is another.
+    if (m > 1 && subjectKey(subjects[i]) === this.lastSubject.get(step)) i = (i + 1) % m;
+    const sub = m ? subjects[i] : undefined;
+    if (sub) this.lastSubject.set(step, subjectKey(sub));
     const angle = m ? Math.floor(n / m) + (n % m) : n;
     return stationShot(step, angle % ANGLES[step], sub);
   }
 }
+
+const subjectKey = (s: Subject) => s.stallId ?? s.carId ?? `${s.x},${s.y}`;
 
 /** The next shot from the live depot (a convenience over activeSubjects for the tour and its tests). */
 export function nextShot(planner: TourPlanner, input: ActivityInput): Shot {
