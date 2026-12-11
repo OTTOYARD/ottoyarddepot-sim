@@ -462,8 +462,8 @@ chain's upper run on a 8 m travel needs a guide trough whose design is "to confi
 ### 12.4 Not built yet (in order)
 
 1. ~~Wheels drawn in the yard.~~ Built 2026-12-04, section 12.6.
-2. **A session that ends early.** The arms go home and the lift lowers in 12 s from any step. Every pose on the way is
-   inside each arm's reach (tested). That a wheel off the hub is put back first is not modeled.
+2. ~~A session that ends early.~~ The arms go home and the lift lowers in 12 s from any step, and every pose on the
+   way is inside each arm's reach (tested). A wheel off the hub is put back first: built 2026-12-06, section 12.10.
 3. **The website image and text** (`OTTOYARD-SITE`) and the two cockpits' copy of the facts file.
 4. **The engine** (otto-q-core): the wall's stock as a fact OTTO-Q reads before it seats a replacement, and the bay's
    record on the service. **Built 2026-12-04, section 12.7.** The tire jobs' rules (rotation and worn-set replacement,
@@ -532,7 +532,7 @@ wall as it was; a carried wheel is above the floor and between the car and the w
   the job's own new wheels. After the job the wall is drawn full again and the old wheels are gone: nothing models who
   takes them away or brings new ones.
 - At the start of a replacement, 2 stock wheels change to the car's model in one frame.
-- When a seat ends before the program does, the car is drawn with 4 wheels at once (12.4 item 2).
+- ~~When a seat ends before the program does, the car is drawn with 4 wheels at once (12.4 item 2).~~ Fixed 2026-12-06, section 12.10.
 - A car with no fleet model keeps its wheels, and no loose wheel is drawn for it.
 - The carried wheel is not a part in the CAD clash check. The test holds it above the floor and in front of the wall's
   frame; it does not measure it against the lift's arms or the car's body on the way.
@@ -650,3 +650,37 @@ each job shows the worn set in the floor tier (`job1-bay2-after.jpg`, `job2-bay1
 - Each picture is a still, about 25 seconds apart. No video file was made.
 - Set cell 2 (columns 1 and 0) and a full floor tier were not seen on a run.
 - The clash check against the CAD is still for the default cells only (12.8).
+
+### 12.10 A session that ends early makes the car safe first (2026-12-06)
+
+Before this, when the seat ended while a wheel was off (or the car in the bay changed), the yard sent the arms home
+from where they were and lowered the car in 12 s. A car was drawn back on the floor with a hub bare.
+
+**The rule now** (`tireSession.ts`): the machine never goes home with a wheel off a hub or its nuts loose.
+
+- A program has spans in which the car is not secure: from the start of a step that loosens nuts to the end of the
+  next step that torques them, and any step in which a hub is bare or a head holds a wheel (`unsecureSpans`). A
+  replacement has 2 (one for each axle; on the Waymo Ojai, the longest program, second 126 to 239 and 353 to 466 of 589). A rotation has 1
+  (126 to 413 of 563 on the Waymo Ojai), because front and rear wheels are off at the same time.
+- If the seat ends inside a span, the machine plays the program to the nearer end of that span (forward when the two
+  ends are equally near), at the fastest rate a program may play (2.5x). It plays back to the start when that is
+  nearer: the wheel that came off goes back on the same hub. Then it goes home in 12 s as before.
+- While it does this the car may not move, the wheels are drawn where the program has them, the wall is drawn as at
+  work, and the car's card reads "The arms make the wheels safe before they go back".
+- If the seat ends outside a span, nothing changes: home in 12 s.
+- The job counts as done only if every hub then carries the wheel the finished program leaves on it. A replacement
+  that stopped after the front axle (new wheels in front, old wheels behind) is not marked done.
+
+Tested in `tireSession.test.ts` for all 6 models and both jobs: the number of spans, a whole car just outside each
+end of each span, a play back, a play forward that completes the job, and a rotation with a change of car.
+
+**Limits:**
+
+- The yard only. OTTO-Q's seat for a tire job is 12 minutes and the programs take less than 10, so a seat that
+  ends early comes from a stopped run, a fault or a page that joins late. No engine rule reads this.
+- The longest time to make a car safe is 57 s of sim time for a rotation and 23 s for a replacement (half the
+  longest span at 2.5x). A machine that plays back at 2.5x is an assumption; no supplier's recovery time was read.
+- After a replacement that stopped between the axles, the yard draws the walls from OTTO-Q's snapshot, which has
+  no record of a half-fitted set. That state is not modeled in the engine.
+- An emergency stop (power off, arms held where they are) is a different case and is not drawn.
+- Not seen on a live run: no run has ended a tire seat early.
