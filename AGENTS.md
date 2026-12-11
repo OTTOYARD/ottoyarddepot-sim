@@ -458,6 +458,13 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   no Auto mode, no `?quality=` override, and a slow frame never lowers the picture. The Medium / Low
   tiers, the frame-rate governor and the baked ground AO that stood in for N8AO below High are
   deleted. Do not re-add tiers or a picker.
+  **The tone curve lives in the composer (2026-12-11).** `EffectComposer` turns the renderer's own tone mapping off
+  while it draws, so the Canvas `toneMapping` never tones the depot view. Until 2026-12-11 nothing did: every lit
+  surface over 1.0 clipped flat (Chase: *"too blob-y and cheap/basic video game"*). The ACES `ToneMapping` pass in
+  `DepotPostProcessing` is the one curve now. It reads the Canvas `toneMappingExposure` (`TONE_EXPOSURE`). Set the
+  exposure through that prop: R3F re-applies the Canvas `gl` props when the Canvas re-renders, so a value set on `gl`
+  elsewhere is lost. The daylight is trimmed for the curve (`dayNight.lightShape`). Tune light and exposure together,
+  and check day and night frames, white robots and cars in the sun first.
 - **The wash bays are robotic rollover machines (founder's call, 2026-10-20):** *"Car pulls in and the machine
   moves back and forth over it several times to wash and rinse and blow dry before vehicle leave."* One portal
   gantry per bay on two floor rails (`src/lib/ottoWash`, `docs/OTTO-WASH.md`), six passes over the parked car
