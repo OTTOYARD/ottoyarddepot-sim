@@ -62,7 +62,10 @@ The twin draws what OTTO-Q decided. The snapshot's `bay_seat` says when the twin
 ends (0762), and since 0843 what the seat is for (`work`, the bay exit's own credit set, e.g. `["tire_rotation"]`). In
 each service bay the motion driver plays the machine's program for the car's own model inside that window
 (`tireGate.ts`, `tireSession.ts`): a replacement or a rotation, paced to end 20 s before the seat does, joining part way
-through when the page opens mid-seat. A seat for other work (a fault repair, preventive maintenance) leaves the machine at
+through when the page opens mid-seat. On a long seat (a technician's work rides along, about 40 min) it plays as slow as
+0.2x its nominal pace, so it works through the seat (Chase, 2026-12-11: the car "sat in the bay for a long time with
+little to no movement"; at 0.5x the machine finished in the first half). A seat that renews the brakes is the exception:
+a technician fits them with the arms parked, so there it plays no slower than 0.5x and parks when it is done. A seat for other work (a fault repair, preventive maintenance) leaves the machine at
 home. The car rises with the lift's pads (`liftStore`), and it may not move until the machine is home and the lift is
 down. The beacon is cyan at home, green while it works and amber on its way home.
 

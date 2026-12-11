@@ -5,7 +5,7 @@ import { LIFT } from './tireSpec';
 import { tireJobFor, TIRE_VEHICLES } from './tireProgram';
 import { cellAngles, cellCycle, cellHome, lerpCell } from './tireCellProgram';
 import {
-  FINISH_S, IDLE_TIRE, RATE_MAX, WORK_END_MARGIN_S, advanceTireSession, carRise, carWheelsOf, secureTarget, tireCycleFor,
+  FINISH_S, IDLE_TIRE, RATE_FILL_MIN, RATE_MAX, RATE_MIN, WORK_END_MARGIN_S, advanceTireSession, carRise, carWheelsOf, secureTarget, tireCycleFor,
   tireLetsCarMove, tireSecuring, tireStepOf, tireWheelsOf, unsecureSpans, type TireInput, type TireSession,
 } from './tireSession';
 import { wallJobOf } from './wheelWall';
@@ -83,6 +83,25 @@ describe('OTTO-TIRE: the session in the yard', () => {
     const s = advanceTireSession(IDLE_TIRE, seat({ sinceS: 300, endsInS: 420 }));
     expect(s.rate).toBeCloseTo(c.total / (300 + 420 - WORK_END_MARGIN_S), 9);
     expect(s.t).toBeCloseTo(300 * s.rate, 9);
+  });
+
+  it('works through a long seat that carries a technician\'s work too, instead of finishing in its first half', () => {
+    // Chase, 2026-12-11: "sat in the bay for a long time with little to no movement". A 39.5-minute seat (run 52dfc2d3)
+    const c = tireCycleFor('tesla_model_y', 'replacement');
+    const s = advanceTireSession(IDLE_TIRE, seat({ endsInS: 2371 }));
+    expect(s.rate).toBeCloseTo(c.total / (2371 - WORK_END_MARGIN_S), 9);
+    expect(s.rate).toBeLessThan(RATE_MIN);
+    const end = play(s, 2371 - WORK_END_MARGIN_S - 30, seat({ endsInS: 2371 }));
+    expect(end.s.phase).toBe('working'); // still at work 30 s before its program ends
+    // never slower than RATE_FILL_MIN: on a very long seat the program ends early, at that pace
+    expect(advanceTireSession(IDLE_TIRE, seat({ endsInS: 4000 })).rate).toBe(RATE_FILL_MIN);
+  });
+
+  it('on a seat that renews the brakes, does its job first and parks its arms for the technician (Chase, 2026-12-06)', () => {
+    const s = advanceTireSession(IDLE_TIRE, seat({ endsInS: 2371, brakes: true }));
+    expect(s.rate).toBe(RATE_MIN);
+    const c = tireCycleFor('tesla_model_y', 'replacement');
+    expect(play(s, c.total / RATE_MIN + 5, seat({ endsInS: 2371, brakes: true })).s.phase).toBe('home');
   });
 
   it('runs no faster than RATE_MAX times nominal when the seat is short', () => {

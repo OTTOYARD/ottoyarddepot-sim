@@ -10,8 +10,10 @@
  *   · it STARTS when the car stands on the bay's pose, its seat is on, and the seat's work is a tire job; a seat for any
  *     other work (a fault repair, preventive maintenance) leaves the machine at home;
  *   · its PACE is fixed as it starts: the program is played to end WORK_END_MARGIN_S before the seat does, no slower than
- *     RATE_MIN and no faster than RATE_MAX times its nominal speed. A page that opens part way through a seat joins the
- *     program where it would be;
+ *     RATE_FILL_MIN and no faster than RATE_MAX times its nominal speed, so the machine works through the whole seat. A
+ *     seat that renews the brakes (otto-q-core 0870) is the exception: a technician fits them with the arms parked
+ *     (Chase, 2026-12-06), so there the machine plays no slower than RATE_MIN and parks when it is done. A page that opens
+ *     part way through a seat joins the program where it would be;
  *   · when the seat ends first, or the car is not the one it started on, it FINISHES from wherever it is: every axis goes
  *     home in FINISH_S along a straight line of each head in the bay, and the lift lowers the car as it does;
  *   · but never with a wheel off a hub or its nuts loose. If the seat ends inside such a span of the program (from the
@@ -35,7 +37,12 @@ const tireCycle = cellCycle;
 
 /** The program ends this long before the twin's seat does, sim seconds: the car drives off a lowered lift. */
 export const WORK_END_MARGIN_S = 20;
-/** The program's pace limits, program seconds per sim second. */
+/** The program's pace limits, program seconds per sim second. RATE_FILL_MIN: the slowest pace, so one program fills a
+ *  seat that carries a technician's work too (about 40 min, the machine's own job 6 to 10). Chase, 2026-12-11: "The
+ *  vehicle getting tires service sat in the bay for a long time with little to no movement or robotic action": at 0.5 the
+ *  machine finished in the seat's first half and stood at home for the rest. At the depot's 3x clock 0.2 is 0.6x real
+ *  speed. RATE_MIN: the slowest pace on a seat whose brakes a technician renews with the arms parked. */
+export const RATE_FILL_MIN = 0.2;
 export const RATE_MIN = 0.5;
 export const RATE_MAX = 2.5;
 /** How long the machine takes to go home from wherever it was when the seat ended early, sim seconds. */
@@ -91,6 +98,9 @@ export interface TireInput {
   /** the wall cells the car's job uses, from what OTTO-Q says the bay's walls hold (wheelWall.planFor); absent or null:
    *  the default plan */
   plan?: CellPlan | null;
+  /** the seat renews the brakes (otto-q-core 0870): a technician fits them with the arms parked, so the machine does its
+   *  job first (no slower than RATE_MIN) and parks */
+  brakes?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -238,7 +248,8 @@ export function advanceTireSession(prev: TireSession, input: TireInput): TireSes
     const since = Math.max(0, input.sinceS ?? 0);
     const left = input.endsInS != null ? input.endsInS - WORK_END_MARGIN_S : null;
     // the pace that ends the program WORK_END_MARGIN_S before the seat does, from the seat's own start
-    const rate = left != null ? clamp(c.total / Math.max(1, since + left), RATE_MIN, RATE_MAX) : 1;
+    const floor = input.brakes ? RATE_MIN : RATE_FILL_MIN;
+    const rate = left != null ? clamp(c.total / Math.max(1, since + left), floor, RATE_MAX) : 1;
     const t = Math.min(c.total, since * rate);
     return {
       phase: 'working', vehicleId: input.vehicleId, job: input.job, model: input.model, t, rate,

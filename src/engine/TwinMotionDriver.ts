@@ -800,7 +800,7 @@ class TwinMotionDriver {
   private tireGate = new TireGate();
   /** vehicle id -> its seat in a bay as the twin publishes it (0762 `bay_seat`), epoch ms on the
    *  backend's sim clock, and the renderer stall the twin places it on. Rebuilt every snapshot. */
-  private baySeats = new Map<string, { sinceMs: number | null; endsMs: number | null; stall: string | null; work: string[] | null }>();
+  private baySeats = new Map<string, { sinceMs: number | null; endsMs: number | null; stall: string | null; work: string[] | null; brakes: boolean }>();
   /** What OTTO-Q says each service bay's wheel walls hold (otto-q-core 0864 `wheel_walls`), by RENDERER stall id.
    *  Null while the twin says nothing of the walls: an older engine, or no run. */
   private wheelWalls: Map<string, WheelWallStock> | null = null;
@@ -1425,6 +1425,7 @@ class TwinMotionDriver {
         plan: this.wheelWalls ? planFor(this.wheelWalls.get(e.stallId) ?? null, id) : null,
         endsInS: seat?.endsMs != null && nowMs ? (seat.endsMs - nowMs) / 1000 : null,
         sinceS: seat?.sinceMs != null && nowMs ? (nowMs - seat.sinceMs) / 1000 : null,
+        brakes: seat?.brakes ?? false,
       });
     }
     this.tireGate.step(simDt, tires);
@@ -3102,7 +3103,7 @@ class TwinMotionDriver {
     this.vehicleModels = models;
     // THE BAY SEATS (otto-q-core 0762): when the twin seated each car in a bay and when its
     // timer ends the work, on the backend's sim clock. Rebuilt wholesale like the cleans.
-    const seats = new Map<string, { sinceMs: number | null; endsMs: number | null; stall: string | null; work: string[] | null }>();
+    const seats = new Map<string, { sinceMs: number | null; endsMs: number | null; stall: string | null; work: string[] | null; brakes: boolean }>();
     for (const bv of snap.fleet?.vehicles ?? []) {
       const seat = bv.bay_seat;
       if (!seat || typeof seat !== "object") continue;
@@ -3112,6 +3113,8 @@ class TwinMotionDriver {
         stall: typeof bv.stall_id === "string" ? this.twinStall.get(bv.stall_id) ?? null : null,
         // what the seat is for (otto-q-core 0843), so a service bay's tire machine plays only for a tire job
         work: Array.isArray(seat.work) ? seat.work.filter((w): w is string => typeof w === "string") : null,
+        // the seat renews the brakes (0870, as vehicleQCard reads it): the tire machine parks its arms for the technician
+        brakes: seat.brakes === true && Array.isArray(seat.work) && seat.work.includes("mechanical_pm"),
       });
     }
     this.baySeats = seats;
