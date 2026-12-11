@@ -10,12 +10,12 @@ function play(p: TourPlanner, active: Record<StationKind, Subject[]>, n: number,
 }
 
 describe('the tour', () => {
-  it('cuts every 1.5 to 2 seconds (Chase: "toggles every 1.5-2 seconds")', () => {
-    expect(SHOT_MIN_MS).toBe(1500);
-    expect(SHOT_MAX_MS).toBe(2000);
+  it('cuts every 1.9 to 2.4 seconds (Chase: "every 1.5-2 seconds", then "very slightly longer")', () => {
+    expect(SHOT_MIN_MS).toBe(1900);
+    expect(SHOT_MAX_MS).toBe(2400);
     for (const r of [0, 0.3, 0.999, 1, -1, 2]) {
-      expect(shotLengthMs(r)).toBeGreaterThanOrEqual(1500);
-      expect(shotLengthMs(r)).toBeLessThanOrEqual(2000);
+      expect(shotLengthMs(r)).toBeGreaterThanOrEqual(1900);
+      expect(shotLengthMs(r)).toBeLessThanOrEqual(2400);
     }
   });
 
@@ -81,6 +81,23 @@ describe('the tour', () => {
       for (;;) { const s = p.next(a); if (s.kind === 'chargeArm') { arms.push(s.label); break; } }
     }
     for (let i = 1; i < arms.length; i++) expect(arms[i], arms.join(' > ')).not.toBe(arms[i - 1]);
+  });
+
+  it('at a robot station, takes a machine that is moving now before one that only holds its car', () => {
+    const p = new TourPlanner();
+    const a = none();
+    a.chargeArm = [
+      { ...charger('DCFC-01', 60.5, 88), robot: 'holding' },
+      { ...charger('DCFC-02', 60.5, 102), robot: 'moving' },
+      { ...charger('DCFC-03', 60.5, 116), robot: 'holding' },
+    ];
+    const arms = play(p, a, 20).filter((s) => s.kind === 'chargeArm');
+    expect(arms.length).toBeGreaterThan(2);
+    for (const s of arms) expect(s.label).toBe('OTTO-CHARGE ARM · DCFC-02');
+    // with none moving, it steps through the ones holding
+    a.chargeArm = a.chargeArm.map((s) => ({ ...s, robot: 'holding' as const }));
+    const held = new Set(play(p, a, 40).filter((s) => s.kind === 'chargeArm').map((s) => s.label));
+    expect(held.size).toBe(3);
   });
 
   it('with nothing working anywhere, tours every station as it stands (and skips one the depot does not have)', () => {

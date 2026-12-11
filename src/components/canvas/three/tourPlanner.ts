@@ -10,14 +10,16 @@ import { ANGLES, OVERVIEW_NAMES, STATION_KINDS, overviewShot, stationShot, type 
  * clean arm, a standard charger, the wash, the service bay, the bay exit, staging, a car on the road, the exit arch),
  * takes only the stations working right now, and opens each round with one shot of the whole depot. Each visit to a
  * station takes its next working subject and its next angle, so a busy station is never shot the same way twice
- * running. With nothing working anywhere (no run, or an empty depot), it tours every station as it stands.
+ * running; at a robot station, a machine that is moving now before one that only holds its car. With nothing working
+ * anywhere (no run, or an empty depot), it tours every station as it stands.
  *
  * The planner is plain logic over activeSubjects; CameraTour.tsx plays the shots. A VIEW choice only.
  */
 
-/** Each shot lasts 1.5 to 2.0 s of wall clock (Chase: "toggles every 1.5-2 seconds"), varied so the cuts do not tick. */
-export const SHOT_MIN_MS = 1500;
-export const SHOT_MAX_MS = 2000;
+/** Each shot lasts 1.9 to 2.4 s of wall clock, varied so the cuts do not tick. Chase asked for "every 1.5-2 seconds"
+ *  (2026-12-10), then, having watched it, "make each clip very slightly longer in time" (2026-12-11): 0.4 s more. */
+export const SHOT_MIN_MS = 1900;
+export const SHOT_MAX_MS = 2400;
 /** At least this many station shots between two shots of the whole depot. */
 export const STATION_SHOTS_PER_OVERVIEW = 6;
 
@@ -63,7 +65,10 @@ export class TourPlanner {
       this.sinceOverview = 0;
       return overviewShot(OVERVIEW_NAMES[[2, 1, 0][n % 3]]); // Hero, Aerial, Bird Eye
     }
-    const subjects = active[step];
+    // A machine that moves now, when one does (Chase, 2026-12-11: "capturing each robotic station clearly/squarely in
+    // action as it is working/moving"); else every subject working there (an arm holding its plug, a car at an arch).
+    const moving = active[step].filter((s) => s.robot === 'moving');
+    const subjects = moving.length ? moving : active[step];
     if (!subjects.length && !idle) return null;
     this.visits.set(step, n + 1);
     this.sinceOverview++;
@@ -88,7 +93,7 @@ export function nextShot(planner: TourPlanner, input: ActivityInput): Shot {
   return planner.next(activeSubjects(input));
 }
 
-/** A shot's length: 1.5 to 2.0 s. `rand` is 0..1. */
+/** A shot's length: 1.9 to 2.4 s. `rand` is 0..1. */
 export function shotLengthMs(rand: number): number {
   return SHOT_MIN_MS + Math.min(Math.max(rand, 0), 1) * (SHOT_MAX_MS - SHOT_MIN_MS);
 }

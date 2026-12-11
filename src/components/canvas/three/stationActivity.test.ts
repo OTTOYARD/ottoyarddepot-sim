@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { generateStallsV2, ARRIVAL_ARCH, EXIT_ARCH, SOUTH_LANE_Y } from '@/lib/sitePlan';
-import { activeSubjects, SpeedSampler, MOVING_U_S, type ActivityCar, type LivePose } from './stationActivity';
+import { activeSubjects, SpeedSampler, MOVING_U_S, type ActivityCar, type LivePose, type RobotStation } from './stationActivity';
+import type { RobotState } from './stationShots';
 
 const stalls = generateStallsV2(10, 30);
 const stall = (id: string) => stalls.find((s) => s.id === id)!;
 const NORTH = -Math.PI / 2, SOUTH = Math.PI / 2;
 
-/** A depot with these cars, at these poses and speeds. */
-function depot(cars: (ActivityCar & { pose: LivePose; speed?: number })[]) {
+/** A depot with these cars, at these poses and speeds, and (when given) its machines doing these things. */
+function depot(
+  cars: (ActivityCar & { pose: LivePose; speed?: number })[],
+  robots?: Partial<Record<`${RobotStation} ${string}`, RobotState>>,
+  ports?: Record<string, number>,
+) {
   return activeSubjects({
     vehicles: cars,
     stalls,
     pose: (id) => cars.find((c) => c.id === id)?.pose,
     speed: (id) => cars.find((c) => c.id === id)?.speed ?? 0,
+    robot: robots ? (k, id) => robots[`${k} ${id}`] : undefined,
+    portAlong: ports ? (id) => ports[id] : undefined,
   });
 }
 const at = (id: string, d = 0) => ({ x: stall(id).position.x + d, y: stall(id).position.y, heading: 0 });
@@ -78,6 +85,41 @@ describe('which stations are working', () => {
     const a = depot(cars), b = depot([...cars].reverse());
     expect(a.chargeArm.map((s) => s.carId)).toEqual(['c1', 'c2', 'c3']);
     expect(b.chargeArm).toEqual(a.chargeArm);
+  });
+
+  it('with the machines\' sessions: a station works only while its machine is off home, and a moving one comes first', () => {
+    const cars = [
+      { id: 'c1', status: 'charging', assignedStall: 'DCFC-01', pose: at('DCFC-01') },
+      { id: 'c2', status: 'charging', assignedStall: 'DCFC-02', pose: at('DCFC-02') },
+      { id: 'c3', status: 'charging', assignedStall: 'DCFC-03', pose: at('DCFC-03') },
+      { id: 'w1', status: 'washing', assignedStall: 'WASH-01', pose: at('WASH-01') },
+      { id: 's1', status: 'maintenance', assignedStall: 'SVC-01', pose: at('SVC-01') },
+      { id: 's2', status: 'maintenance', assignedStall: 'SVC-02', pose: at('SVC-02') },
+    ];
+    const a = depot(cars, {
+      'chargeArm DCFC-01': 'holding', 'chargeArm DCFC-02': 'idle', 'chargeArm DCFC-03': 'moving',
+      'cleanArm DCFC-01': 'idle', 'cleanArm DCFC-02': 'moving', 'cleanArm DCFC-03': 'idle',
+      'wash WASH-01': 'idle',
+      // a technician's seat leaves the tire machine at home; a tire job's moves it
+      'service SVC-01': 'idle', 'service SVC-02': 'moving',
+    }, { c1: -4.5, c3: 2.5 });
+    // the arm that moves first, then the one plugged in; the stowed one is not at work
+    expect(a.chargeArm.map((s) => [s.stallId, s.robot, s.portAlong])).toEqual([['DCFC-03', 'moving', 2.5], ['DCFC-01', 'holding', -4.5]]);
+    expect(a.cleanArm.map((s) => s.stallId)).toEqual(['DCFC-02']);
+    expect(a.wash).toEqual([]);
+    expect(a.service.map((s) => s.stallId)).toEqual(['SVC-02']);
+  });
+
+  it('an arm that moves home after the charge is at work, whatever the car\'s status says', () => {
+    const car = { id: 'c1', status: 'departing', assignedStall: 'DCFC-03', pose: at('DCFC-03') };
+    expect(depot([car], { 'chargeArm DCFC-03': 'moving' }).chargeArm.map((s) => s.stallId)).toEqual(['DCFC-03']);
+    expect(depot([car], { 'chargeArm DCFC-03': 'idle' }).chargeArm).toEqual([]);
+  });
+
+  it('a machine with no session answers as before: by the car\'s status', () => {
+    const a = depot([{ id: 'c1', status: 'charging', assignedStall: 'DCFC-03', pose: at('DCFC-03') }], {});
+    expect(a.chargeArm.map((s) => s.stallId)).toEqual(['DCFC-03']);
+    expect(a.chargeArm[0].robot).toBeUndefined();
   });
 
   it('an empty depot is idle at every station', () => {

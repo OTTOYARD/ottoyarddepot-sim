@@ -1,12 +1,15 @@
 import { ARRIVAL_ARCH, CANOPIES, EXIT_ARCH, REAR_LANE_Y } from '@/lib/sitePlan';
-import { STATION_KINDS, stallHeading, type StationKind, type Subject } from './stationShots';
+import { STATION_KINDS, stallHeading, type RobotState, type StationKind, type Subject } from './stationShots';
+import { atWorkRank } from './robotAtWork';
 
 /**
  * WHICH STATIONS ARE WORKING RIGHT NOW: the tour's eyes (CameraTour.tsx, via liveStations.ts) and the station presets' (DepotScene3D).
  *
  * It reads the roster (each car's status and stall), the stalls and the cars' live poses and speeds, and says, for
  * every station kind, the subjects mid-operation there: a car on a fast charger with its arm on it, a car under a wash
- * machine, a car driving in through the arrival arch. A VIEW choice only: it decides where a camera looks, nothing else.
+ * machine at work, a car driving in through the arrival arch. Where the motion driver plays a station's machine, the
+ * station is working only while that machine is off home (robotAtWork.ts), and one that moves comes first. A VIEW choice
+ * only: it decides where a camera looks, nothing else.
  *
  * Parked means within PARKED_U of the stall's pose: the motion driver lays a docked car on its stall pose exactly, and
  * a car still 1.5u off has no service window yet (TwinMotionDriver, the parked band).
@@ -31,12 +34,22 @@ export interface ActivityStall {
 }
 export interface LivePose { x: number; y: number; heading: number }
 
+/** The stations with a machine the motion driver plays: the charge arm, the clean arm, the wash machine, the tire machine. */
+export type RobotStation = 'chargeArm' | 'cleanArm' | 'wash' | 'service';
+
 export interface ActivityInput {
   vehicles: readonly ActivityCar[];
   stalls: readonly ActivityStall[];
   pose: (id: string) => LivePose | undefined;
   /** plan units a second of wall clock; 0 for a car never sampled */
   speed: (id: string) => number;
+  /**
+   * What the machine at this stall or bay is doing (robotAtWork.ts), or undefined when no session covers it. With an
+   * answer, a station is working only while its machine is off home; without one, the car's status says, as before.
+   */
+  robot?: (station: RobotStation, unitId: string) => RobotState | undefined;
+  /** A charger car's inlet, plan units along it from its centre, or undefined when not known. */
+  portAlong?: (carId: string) => number | undefined;
 }
 
 type Rect = { x0: number; x1: number; y0: number; y1: number };
@@ -81,13 +94,20 @@ export function activeSubjects(input: ActivityInput): Record<StationKind, Subjec
       // Served in place. A charger or bay subject is its STALL's pose (the recipes are in the stall's frame), named
       // by the stall.
       const sub: Subject = { x: st.position.x, y: st.position.y, heading: stallHeading(st.type, st.position), stallId: st.id, carId: v.id };
-      if (st.type === 'dcfc' && v.status === 'charging') {
-        out.chargeArm.push(sub);
-        out.cleanArm.push(sub);
-        if (inRect(st.position, HALL_A)) hallBusy = true;
-      } else if (st.type === 'l2' && v.status === 'charging') out.l2.push(sub);
-      else if (st.type === 'wash') out.wash.push(sub);
-      else if (st.type === 'service') out.service.push(sub);
+      const robot = (k: RobotStation) => input.robot?.(k, st.id);
+      // a machine with a session works while it is off home; one with none, while its car's status says so
+      const working = (r: RobotState | undefined, byStatus: boolean) => (r ? r !== 'idle' : byStatus);
+      const charging = v.status === 'charging';
+      if (st.type === 'dcfc') {
+        const arm = robot('chargeArm'), clean = robot('cleanArm');
+        // the arm works from the first move to the port to its last move home, and is on the car all through the charge
+        if (working(arm, charging)) out.chargeArm.push({ ...sub, robot: arm, portAlong: input.portAlong?.(v.id) });
+        if (working(clean, charging)) out.cleanArm.push({ ...sub, robot: clean });
+        if (charging && inRect(st.position, HALL_A)) hallBusy = true;
+      } else if (st.type === 'l2' && charging) out.l2.push(sub);
+      else if (st.type === 'wash') { const r = robot('wash'); if (working(r, true)) out.wash.push({ ...sub, robot: r }); }
+      // a service bay's tire machine plays only for a tire job: a seat for a technician's work leaves it at home
+      else if (st.type === 'service') { const r = robot('service'); if (working(r, true)) out.service.push({ ...sub, robot: r }); }
       continue;
     }
     if (!moving) continue;
@@ -104,6 +124,10 @@ export function activeSubjects(input: ActivityInput): Record<StationKind, Subjec
   }
   // the hall shot is one fixed place: one subject says it is busy
   if (hallBusy) out.dcfcHall.push({ x: HALL_A.x0, y: HALL_A.y0, heading: 0 });
+  // a machine that moves now first, then one that holds on its car (a stable sort: by car id within each)
+  for (const k of ['chargeArm', 'cleanArm', 'wash', 'service'] as const) {
+    out[k].sort((a, b) => atWorkRank(a.robot) - atWorkRank(b.robot));
+  }
   return out;
 }
 

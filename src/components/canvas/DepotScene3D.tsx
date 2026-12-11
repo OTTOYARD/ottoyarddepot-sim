@@ -474,7 +474,7 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
         <button
           onClick={toggleTour}
           aria-pressed={touring}
-          title={touring ? 'Stop the tour' : 'Show each station in use, with a cut every 1.5 to 2 seconds'}
+          title={touring ? 'Stop the tour' : 'Show each station in use, with a cut every 2 seconds'}
           className={`${TOUR_BTN} shrink-0 ${touring
             ? 'bg-otto-red/90 border-otto-red text-white hover:bg-otto-red'
             : 'bg-black/60 border-otto-red/60 text-white hover:bg-otto-red/25'}`}

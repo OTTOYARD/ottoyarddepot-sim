@@ -614,8 +614,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   (`cameraPresets.STATION_PRESETS`): it frames a stall of that kind in use now (`stationActivity.ts` reads the roster,
   the stalls and the live poses), a second click the next one, else the station's fixed view. A shot is a recipe in
   the stall's or car's own frame (`stationShots.ts`), so it follows the layout the twin serves (L2 Charger only shows
-  when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.5-2 s of
-  wall clock, each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
+  when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.9-2.4 s of
+  wall clock (2026-12-11: *"make each clip very slightly longer"*), each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
   Tour or a tap on a car ends it. `stationShots.test.ts` holds every shot, on every stall of all three builds, above
   the ground, out of the machines, on one side of every hall wall, off the cabinets and light poles, and clear of
   RoofXray's 32-40 degree band; add a shot and it is checked. Dev hooks: `window.__stationShot(kind, angle, i, t)`, `window.__activeStations()`.

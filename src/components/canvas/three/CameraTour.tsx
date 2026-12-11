@@ -12,7 +12,7 @@ import { TourPlanner, shotLengthMs } from './tourPlanner';
 import { rideShot, shotPose, stationShot, type Shot, type StationKind, type V3 } from './stationShots';
 
 /**
- * THE TOUR: one camera that cuts between the stations working right now, a new shot every 1.5 to 2 s, each a slow
+ * THE TOUR: one camera that cuts between the stations working right now, a new shot every 1.9 to 2.4 s, each a slow
  * move (Chase, 2026-12-10: "it will pan through all major stations rapidly", for screen recording). The edit is
  * tourPlanner.ts; this plays it. While it plays it owns the camera: the orbit controls are off (DepotScene3D), and a
  * preset, the stop button, or a tap on a car (which follows that car) ends it.

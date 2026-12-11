@@ -14,7 +14,7 @@ import {
  *     preset frames the station of its kind that is working now (a car on a fast charger, a car under a wash machine,
  *     a car in the arrival arch), and the next working one on the next press. With none working it frames the fixed
  *     view below. 'Follow Car' frames a moving car from behind and follows it.
- *   - The TOUR (CameraTour.tsx): cuts between the working stations every 1.5 to 2 s, for screen recording.
+ *   - The TOUR (CameraTour.tsx): cuts between the working stations every 1.9 to 2.4 s, for screen recording.
  *
  * toWorld negates X (east = -X) to un-mirror the scene, so the overviews view from the SOUTH (z < 0): north up, east
  * right, as the 2D plan reads.
