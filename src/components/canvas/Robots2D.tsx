@@ -5,14 +5,12 @@ import { fleetDoorPlanLines } from '@/lib/fleetModels/doorPlan';
 import { poseStore } from '@/engine/motion/poseStore';
 import { useDepotStore, type StallState } from '@/store/depotStore';
 import { useVehicleStore } from '@/store/vehicleStore';
-import { chargerCabinet, placeArm, portInArmFrame, type ArmPlacement } from '@/lib/ottoChargeArm/depotPlacement';
+import { chargerCabinet, placeArm, type ArmPlacement } from '@/lib/ottoChargeArm/depotPlacement';
 import { servoDt, type ArmTarget } from '@/lib/ottoChargeArm/armMotion';
 import { newMateSeq, stepMateSeq, type MateSeq } from '@/lib/ottoChargeArm/mateSequence';
-import { armMateFor, vehiclePort, type ArmMate } from '@/lib/ottoChargeArm/vehiclePort';
-import { portFor } from '@/lib/ottoChargeArm/chargePort';
+import { armMateFor, fallbackArmTarget, vehicleDrawnAs, vehiclePort, type ArmMate } from '@/lib/ottoChargeArm/vehiclePort';
 import { statusColor, type ArmPhase } from '@/lib/ottoChargeArm/armStateMachine';
 import { IDLE_SESSION, isArmHome } from '@/lib/ottoChargeArm/roboticService';
-import { CAR_WIDTH_M } from '@/lib/ottoChargeArm/vehicleEnvelope';
 import { cleanSessionJoints, cleanStatusColor, IDLE_CLEAN, type CleanSession } from '@/lib/ottoCleanArm/cleanSession';
 import { placeCleanArm } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import { DECK_Y } from '@/components/canvas/three/coordUtils';
@@ -172,12 +170,11 @@ export function FastChargerRobots2D() {
               const twinPort = vehiclePort(v.id);
               if (twinPort) {
                 // the twin says which vehicle this is and where its inlet is: the real mate (ChargingArm's)
-                r.mate = armMateFor(twinPort, r.arm.toward);
+                r.mate = armMateFor(twinPort, r.arm.toward, vehicleDrawnAs(v.id));
                 r.target = r.mate.target;
               } else {
                 r.mate = null;
-                const port = portFor(v.id, v.oem);
-                r.target = { port: portInArmFrame(port.along, port.height, CAR_WIDTH_M / 2, r.arm.toward), normal: { x: 0, y: 0, z: -1 } };
+                r.target = fallbackArmTarget(v.id, v.oem, r.arm.toward, vehicleDrawnAs(v.id));
               }
               r.targetFor = v.id;
             }

@@ -1,7 +1,8 @@
 import {
-  generateStallsV2, ARRIVAL_ARCH, EXIT_ARCH, WASH_BAY_XS, SERVICE_BAY_XS, BAY_STALL_Y,
+  generateStallsV2, ARRIVAL_ARCH, EXIT_ARCH, WASH_BAY_XS, SERVICE_BAY_XS, BAY_STALL_Y, CANOPIES,
   WEST_AISLE_X, EAST_AISLE_X, TEMP_LANE_X, N1_LANE_Y, SOUTH_LANE_Y,
 } from '@/lib/sitePlan';
+import { hallRect } from '@/lib/structurePlan';
 
 /**
  * THE STATION CAMERAS (Chase, 2026-12-10): "instead of generic camera angles within the simulator, there should be 1-3
@@ -116,7 +117,7 @@ export function orbitAt(from: Orbit, to: Orbit, t: number): Orbit {
   };
 }
 
-/** A shot's pace: nearly steady, eased only at its ends, so a 1.5-2 s shot never looks still. */
+/** A shot's pace: nearly steady, eased only at its ends, so a 2 s shot never looks still. */
 export function shotEase(t: number): number {
   const u = Math.min(Math.max(t, 0), 1);
   return u * 0.75 + u * u * (3 - 2 * u) * 0.25;
@@ -144,8 +145,17 @@ export function rideShot(s: Shot, pose: { x: number; y: number; heading: number 
 
 // ── the recipes ─────────────────────────────────────────────────────────────
 
+/** What a station's machine is doing now (robotAtWork.ts): moving, holding still on its car, or at home. */
+export type RobotState = 'moving' | 'holding' | 'idle';
+
 /** A subject in a stall or on the road: its plan centre, the way it faces, and what to call it. */
-export interface Subject { x: number; y: number; heading: number; stallId?: string; carId?: string; label?: string }
+export interface Subject {
+  x: number; y: number; heading: number; stallId?: string; carId?: string; label?: string;
+  /** the station's machine, when the motion driver has a session for it (the tour shows a moving one first) */
+  robot?: RobotState;
+  /** a charger car's inlet, plan units along it from its centre (+ toward the nose): where its charge arm works */
+  portAlong?: number;
+}
 
 /**
  * A move about a car in its own frame: the focus `along` / `left` / `up` of its centre, the lens from relative angle
@@ -212,29 +222,33 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
     case 'chargeArm': {
       const sub = s ?? defaultSubject('dcfc');
       const label = `OTTO-CHARGE ARM · ${sub.stallId ?? ''}`.replace(/ · $/, '');
-      // The arm stands abeam the car on its port flank (left), 5.9u out, its cabinet 1.8u behind it: look past the
-      // cabinet's end, from behind the car's port quarter, onto the arm and the port. Close in (7u), so the lens stays
-      // inside the hall: at 12u it crossed the west wall mid-shot on every west-column stall.
-      return a === 0
-        ? aboutCar(kind, label, sub, { along: 0.5, left: 3.4, up: 1.6 },
-          { relFrom: 156, relTo: 140, pitchFrom: 26, distFrom: 7, distTo: 6.3 })
-        // from above the car's port front quarter (under the hall's roof, 8u up), looking down onto the arm at the
-        // port. Steeper than RoofXray's 40 degrees all through, so the roofs in frame show the same whatever shot came
-        // before. At 12u, an end stall's lens stood at the hall's end wall and looked through it.
-        : aboutCar(kind, label, sub, { along: 0, left: 3.0, up: 1.4 },
-          { relFrom: 32, relTo: 48, pitchFrom: 50, pitchTo: 54, distFrom: 9, distTo: 8.1 });
+      // THE ARM SQUARE IN FRAME (Chase, 2026-12-11: "focuses more clearly on the robotic station and arms squarely in
+      // the view"). The arm rides its rail to the car's inlet, which sits anywhere from 4.5u behind the car's centre (a
+      // Model Y) to 2.5u ahead of it (an I-PACE): so the focus is the arm itself, at the inlet's station along the car,
+      // half way out from the flank (2u) to the pedestal (5.9u), at its elbow's height. The lens looks back along the
+      // car's port flank from ahead of it: the arm's reach, pedestal to port, lies square across the frame. From
+      // behind, the lens stood outside the west wall on every west-column stall (the hall is 10u deep behind a car).
+      const focus = { along: armStation(sub), left: 3.9, up: 2.3 };
+      return insideHall(a === 0
+        ? aboutCar(kind, label, sub, focus, { relFrom: 2, relTo: 18, pitchFrom: 26, pitchTo: 24, distFrom: 10, distTo: 9 })
+        // from above the port flank's front quarter, under the roof, looking down onto the whole arm and the port.
+        // Steeper than RoofXray's 40 degrees all through, so the roofs in frame show the same whatever shot came before.
+        : aboutCar(kind, label, sub, { ...focus, up: 2.0 },
+          { relFrom: 12, relTo: 28, pitchFrom: 50, pitchTo: 53, distFrom: 9.5, distTo: 8.6 }), sub);
     }
     case 'cleanArm': {
       const sub = s ?? defaultSubject('dcfc');
       const label = `OTTO-CLEAN ARM · ${sub.stallId ?? stall}`.replace(/ · $/, '');
-      // The clean arm hangs over the car from the canopy and reaches in at the port flank: from above and behind,
-      // or high off the car's right front, looking across its roof. Both steeper than RoofXray's 40 degrees, so the
-      // roofs in frame show the same whatever shot came before.
-      return a === 0
-        ? aboutCar(kind, label, sub, { along: 0, left: 0.5, up: 2.8 },
-          { relFrom: 200, relTo: 176, pitchFrom: 56, pitchTo: 58, distFrom: 16, distTo: 13.5 })
-        : aboutCar(kind, label, sub, { along: 0, left: 1.5, up: 2.6 },
-          { relFrom: -35, relTo: -15, pitchFrom: 44, pitchTo: 46, distFrom: 13, distTo: 11.5 });
+      // The clean arm hangs from the canopy over the car (J1 7.3u up, just ahead of the car's centre) and reaches down
+      // into it through the doors on both flanks: the focus is the arm's middle, 4.2u up, so the whole arm, its mast and
+      // the car's open doors are in frame. Both views stay under the roof steel (a lens over the roof looked down
+      // through the purlins), and steeper than RoofXray's 40 degrees all through: from off the port front quarter, with
+      // the charge arm in frame too, and from off the right front.
+      return insideHall(a === 0
+        ? aboutCar(kind, label, sub, { along: 0.4, left: 0.6, up: 4.2 },
+          { relFrom: 28, relTo: 48, pitchFrom: 42, pitchTo: 44, distFrom: 10.5, distTo: 9.5 })
+        : aboutCar(kind, label, sub, { along: 0.4, left: 0, up: 4.2 },
+          { relFrom: -32, relTo: -12, pitchFrom: 44, pitchTo: 46, distFrom: 11, distTo: 10 }), sub);
     }
     case 'dcfcHall':
       // canopy A's hall from inside its south end, looking north up the hall under the roof
@@ -261,14 +275,20 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       // shell, its wheel machines at the sides. The second angle: a wash bay from its rear apron, through the open
       // north door, the whole bay and its machine in the frame; a service bay from above the roof, looking down
       // through it (RoofXray) onto the car between its two wheel walls.
+      // The tire machine's two arms work at the wheels from tracks 5.6u out on each side, their carriages 2.5u behind
+      // the wheel they serve: a service bay's focus is 1.5u behind the car's centre, so both arms at either axle sit
+      // square in the frame (centred on the car, they stood in its top corners).
       if (a === 0) {
-        return aboutCar(kind, label, sub, { along: 0, left: 0, up: 1.8 },
-          { relFrom: 9, relTo: -9, pitchFrom: 26, distFrom: 14, distTo: 12.5 });
+        return kind === 'wash'
+          ? aboutCar(kind, label, sub, { along: 0, left: 0, up: 1.8 },
+            { relFrom: 9, relTo: -9, pitchFrom: 26, distFrom: 14, distTo: 12.5 })
+          : aboutCar(kind, label, sub, { along: -1.5, left: 0, up: 1.6 },
+            { relFrom: 9, relTo: -9, pitchFrom: 29, distFrom: 15, distTo: 13.5 });
       }
       return kind === 'wash'
         ? aboutCar(kind, label, sub, { along: 0, left: 0, up: 2.2 },
           { relFrom: 8, relTo: -6, pitchFrom: 11, distFrom: 20, distTo: 17 })
-        : aboutCar(kind, label, sub, { along: 0, left: 0, up: 1.4 },
+        : aboutCar(kind, label, sub, { along: -1.2, left: 0, up: 1.4 },
           { relFrom: 150, relTo: 128, pitchFrom: 64, distFrom: 22, distTo: 19 });
     }
     case 'bayExit':
@@ -287,11 +307,14 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
     case 'car': {
       const sub = s ?? { x: 160, y: 176.7, heading: Math.PI };
       const label = sub.label ? `Car · ${sub.label}` : 'Car';
-      // a chase: low behind the car, closing in, the focus a little ahead of its nose. `ride` re-reads its pose each frame.
+      // A chase: behind the car and above it, closing in, the focus 6u ahead of its centre (1u past its nose), so the
+      // car sits in the lower half of the frame and the road it drives into fills the rest. Chase, 2026-12-11: "zoom
+      // out slightly there because the screen is captured too much by the back bumper" (the lens stood 2u off the
+      // bumper, 1.5 m up: now 4.5-5.7u off it, 2.7-3.1 m up). `ride` re-reads the car's pose each frame.
       const relFrom = a === 0 ? 166 : 200, relTo = a === 0 ? 182 : 186;
-      const shot = aboutCar(kind, label, sub, { along: 2.5, left: 0, up: 1.6 },
-        { relFrom, relTo, pitchFrom: 12, pitchTo: 10, distFrom: 11.5, distTo: 9.5 });
-      return sub.carId ? { ...shot, ride: { id: sub.carId, along: 2.5, up: 1.6, relFrom, relTo } } : shot;
+      const shot = aboutCar(kind, label, sub, { along: CHASE_AHEAD, left: 0, up: CHASE_UP },
+        { relFrom, relTo, pitchFrom: 17, pitchTo: 15, distFrom: 17.5, distTo: 16 });
+      return sub.carId ? { ...shot, ride: { id: sub.carId, along: CHASE_AHEAD, up: CHASE_UP, relFrom, relTo } } : shot;
     }
   }
 }
@@ -308,6 +331,38 @@ const bayExitMove = (() => {
   const o = orbitOf([-30, 12, 108], [-10, 4, 70]);
   return { from: { ...o, yaw: o.yaw + 4 }, to: { ...o, yaw: o.yaw - 4, dist: o.dist * 0.9 } };
 })();
+
+/** The car chase's focus: this far ahead of the car's centre, this high. */
+const CHASE_AHEAD = 6;
+const CHASE_UP = 1.4;
+
+/** Where along a charger car its arm works, plan units from its centre: at the inlet (the generic band's middle, 0.75 m
+ *  behind the centre, when the inlet is not known), within the arm's rail travel. */
+function armStation(s: Subject): number {
+  return Math.min(2.7, Math.max(-5.2, s.portAlong ?? -1.6));
+}
+
+/** How far inside its charging hall's walls a lens over a charger stall stands (stationShots.test holds 1.5u). */
+export const HALL_MARGIN_U = 2;
+
+/**
+ * A charger stall's shot, pulled in until its lens stands HALL_MARGIN_U inside every wall of the stall's hall all through
+ * the move (both ends of the move by one factor, so its angle and pace hold). An end stall's lens would otherwise stand
+ * at, or through, the hall's end wall; every other stall's shot comes back as it went in.
+ */
+function insideHall(shot: Shot, s: Subject): Shot {
+  const hall = CANOPIES.map(hallRect).find((h) => s.x > h.x0 && s.x < h.x1 && s.y > h.y0 && s.y < h.y1);
+  if (!hall) return shot;
+  const fits = (k: number) => [0, 0.25, 0.5, 0.75, 1].every((t) => {
+    const lens = lensOf(shot.focus, orbitAt({ ...shot.from, dist: shot.from.dist * k }, { ...shot.to, dist: shot.to.dist * k }, shotEase(t)));
+    const x = 150 - lens[0], y = 110 - lens[2];
+    return Math.min(x - hall.x0, hall.x1 - x, y - hall.y0, hall.y1 - y) >= HALL_MARGIN_U;
+  });
+  for (let k = 1; k > 0.4; k -= 0.02) {
+    if (fits(k)) return k === 1 ? shot : { ...shot, from: { ...shot.from, dist: shot.from.dist * k }, to: { ...shot.to, dist: shot.to.dist * k } };
+  }
+  return shot;
+}
 
 function bayNumber(x: number, xs: readonly number[]): number {
   let best = 0;

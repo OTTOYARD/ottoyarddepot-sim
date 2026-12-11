@@ -10,6 +10,7 @@ import { toWorld } from './coordUtils';
 import { keepAboveGround } from './cameraGround';
 import { XRAY_OFF_PITCH, XRAY_ON_PITCH } from './RoofXray';
 import { CAMERA_PRESETS, STATION_PRESETS, STATION_PRESET_NAMES, OVERVIEW_PRESET_NAMES, stationPresetsFor } from './cameraPresets';
+import { canopyRoofAt } from '@/lib/ottoCleanArm/cleanArmPlacement';
 import {
   ANGLES, OVERVIEW_NAMES, STATION_KINDS, bearingOfHeading, carFramePoint, headingOfBearing, lensOf, orbitOf, overviewShot,
   planToWorld, rideShot, shotEase, shotPose, stallHeading, stationShot, type Shot, type StationKind, type Subject, type V3,
@@ -19,6 +20,44 @@ import {
 const HALL_RIDGE_CLEAR = 14;
 const v = (a: readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const close = (a: readonly number[], b: readonly number[], eps = 1e-9) => a.every((x, i) => Math.abs(x - b[i]) < eps);
+
+/** A box on the deck, in the plan: a charger cabinet, or a car parked on a fast-charger stall. */
+interface DeckBox { x: number; y: number; fwd: { x: number; y: number }; hl: number; hw: number; top: number; stall: string; car: boolean }
+
+/** Every fast-charger stall's cabinet and its parked car (10u x 4u x 3.4u high), in all three builds. */
+function parkedBoxes(): DeckBox[] {
+  const out: DeckBox[] = [];
+  const seen = new Set<string>();
+  for (const [d, l] of [[10, 30], [20, 15], [30, 0]]) {
+    for (const st of generateStallsV2(d, l)) {
+      const key = `${st.position.x},${st.position.y}`;
+      if (st.type !== 'dcfc' || seen.has(key)) continue;
+      seen.add(key);
+      const h = stallHeading('dcfc', st.position);
+      out.push({ x: st.position.x, y: st.position.y, fwd: { x: Math.cos(h), y: Math.sin(h) }, hl: 5, hw: 2, top: DECK_Y + 3.4, stall: st.id, car: true });
+      const k = chargerCabinet('dcfc', st.position.x, st.position.y, st.position.angle);
+      out.push({ x: k.x, y: k.y, fwd: k.along, hl: DCFC_CABINET_PU.width / 2, hw: DCFC_CABINET_PU.depth / 2,
+        top: DECK_Y + DCFC_CABINET_PU.padHeight + DCFC_CABINET_PU.height, stall: st.id, car: false });
+    }
+  }
+  return out;
+}
+
+/** The first box (other than the subject's own car) on the straight line from the lens to a point, or null. */
+function hiddenBy(lens: readonly number[], to: readonly number[], boxes: DeckBox[], ownStall: string): string | null {
+  for (let i = 1; i < 60; i++) {
+    const q = i / 60;
+    const w = [0, 1, 2].map((j) => lens[j] + (to[j] - lens[j]) * q);
+    const px = 150 - w[0], py = 110 - w[2];
+    for (const b of boxes) {
+      if (b.car && b.stall === ownStall) continue;
+      const dx = px - b.x, dy = py - b.y;
+      const along = dx * b.fwd.x + dy * b.fwd.y, across = -dx * b.fwd.y + dy * b.fwd.x;
+      if (Math.abs(along) <= b.hl && Math.abs(across) <= b.hw && w[1] >= DECK_Y && w[1] <= b.top) return `${b.car ? 'car' : 'cabinet'} ${b.stall}`;
+    }
+  }
+  return null;
+}
 
 /** Every subject a station shot can be given in each build: every stall of its kind, parked as the driver parks it. */
 function subjectsOf(kind: StationKind): Subject[] {
@@ -98,7 +137,7 @@ describe('station shots: every one is a shot a person can watch', () => {
     expect(n).toBeGreaterThan(400);
   });
 
-  it('moves slowly: a turn of at most 30 degrees and a distance change of at most a quarter, so a 1.5-2 s shot never whips', () => {
+  it('moves slowly: a turn of at most 30 degrees and a distance change of at most a quarter, so a 2 s shot never whips', () => {
     for (const s of all) {
       const turn = Math.abs(((s.to.yaw - s.from.yaw + 540) % 360) - 180);
       expect(turn, `${s.kind} ${s.label}`).toBeLessThanOrEqual(30);
@@ -200,6 +239,69 @@ describe('station shots: every one is a shot a person can watch', () => {
           // and not standing over the cabinet: more than 3u from its centre on the ground
           expect(Math.hypot(lx - cab.x, ly - cab.y), s.stallId).toBeGreaterThan(3);
         }
+      }
+    }
+  });
+
+  it('frames the charge arm squarely: its port, elbow and pedestal in the middle of the frame, on every stall, wherever the inlet is', () => {
+    // Chase, 2026-12-11: "focuses more clearly on the robotic station and arms squarely in the view". The arm rides its
+    // rail to the inlet: a Model Y's is 4.5u behind the car's centre, an I-PACE's 2.5u ahead (fleetModels specs).
+    const cam = new THREE.PerspectiveCamera(45, 16 / 10, 0.5, 2000);
+    const boxes = parkedBoxes();
+    for (const s0 of subjectsOf('chargeArm')) {
+      for (const pa of [-4.5, -3.9, -2.5, -1.6, 0, 2.5]) {
+        const s = { ...s0, portAlong: pa };
+        for (let a = 0; a < ANGLES.chargeArm; a++) {
+          for (const t of [0, 0.5, 1]) {
+            const p = shotPose(stationShot('chargeArm', a, s), t);
+            cam.position.set(...p.position); cam.lookAt(v(p.target)); cam.updateMatrixWorld();
+            for (const [name, left, up] of [['port', 2.1, 1.6], ['elbow', 4.6, 3.6], ['pedestal', 5.9, 1.2]] as const) {
+              const k = carFramePoint(s.x, s.y, s.heading, pa, left);
+              const w = planToWorld(k.x, k.y, up);
+              const ndc = v(w).project(cam);
+              const at = `${s.stallId} inlet ${pa} angle ${a} t=${t} ${name}`;
+              // in the middle 70% of the frame (an end stall's shot, pulled in to stay inside its hall, spreads it most)
+              expect(Math.max(Math.abs(ndc.x), Math.abs(ndc.y)), at).toBeLessThan(0.7);
+              // and nothing stands between the lens and it: no charger cabinet, no car on another stall
+              expect(hiddenBy(p.position, w, boxes, s.stallId!), at).toBeNull();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('frames the clean arm whole, from under the roof steel', () => {
+    const cam = new THREE.PerspectiveCamera(45, 16 / 10, 0.5, 2000);
+    for (const s of subjectsOf('cleanArm')) {
+      for (let a = 0; a < ANGLES.cleanArm; a++) {
+        for (const t of [0, 0.5, 1]) {
+          const p = shotPose(stationShot('cleanArm', a, s), t);
+          cam.position.set(...p.position); cam.lookAt(v(p.target)); cam.updateMatrixWorld();
+          // its J1 under the canopy and its wand at either door
+          for (const [left, up] of [[0, 7.4], [1.8, 2.4], [-1.8, 2.4]]) {
+            const k = carFramePoint(s.x, s.y, s.heading, 0.4, left);
+            const ndc = v(planToWorld(k.x, k.y, up)).project(cam);
+            expect(Math.max(Math.abs(ndc.x), Math.abs(ndc.y)), `${s.stallId} angle ${a} t=${t}`).toBeLessThan(0.85);
+          }
+          // a lens over the roof looks down through the purlins (2026-12-11, the top-down view the beams crossed)
+          const lx = 150 - p.position[0], ly = 110 - p.position[2];
+          const c = CANOPIES.find((cc) => lx > cc.x && lx < cc.x + cc.w && ly > cc.y && ly < cc.y + cc.h);
+          if (c) expect(p.position[1], `${s.stallId} angle ${a} t=${t}`).toBeLessThan(canopyRoofAt(Math.abs(lx - c.cx)) - 0.5);
+        }
+      }
+    }
+  });
+
+  it('chases a car from far enough back to see where it goes (Chase: "captured too much by the back bumper")', () => {
+    for (const a of [0, 1]) {
+      const shot = stationShot('car', a, { x: 160, y: 176.7, heading: Math.PI, carId: 'c1' });
+      for (const t of [0, 0.5, 1]) {
+        const p = rideShot(shot, { x: 100, y: 100, heading: 0 }, t);
+        const behind = -(150 - p.position[0] - 100); // the car faces plan east: behind is plan west
+        // the car is 10u long: the lens stands at least 4u off its rear bumper, and 2 m up
+        expect(behind, `angle ${a} t=${t}`).toBeGreaterThan(9);
+        expect(p.position[1], `angle ${a} t=${t}`).toBeGreaterThan(4.2);
       }
     }
   });

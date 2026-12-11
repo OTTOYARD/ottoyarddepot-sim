@@ -138,12 +138,9 @@ function MoreMenu({ onClose }: { onClose: () => void }) {
         {(['pulse', 'orchestrav'] as Cockpit[]).map((c) => (
           <button key={c} disabled={!liveRunId} onClick={() => open(c)}
             className="w-full min-h-11 px-2 rounded-md flex items-center justify-between text-left text-[13px] text-ink active:bg-white/10 disabled:opacity-40">
-            <span>
-              {COCKPIT_LABEL[c]}
-              {c === 'orchestrav' && asOwner && (
-                <span className="block text-[10px] text-ink-faint">as {owners.find((o) => o.id === asOwner)?.name ?? 'fleet owner'}</span>
-              )}
-            </span>
+            {/* No owner name under OrchestrAV (Chase, 2026-12-11: remove the "Waymo Nashville" label): the link still
+                opens it as the owner picked on the desktop, else the largest fleet. */}
+            <span>{COCKPIT_LABEL[c]}</span>
             <ExternalLink size={14} className="text-ink-faint" />
           </button>
         ))}

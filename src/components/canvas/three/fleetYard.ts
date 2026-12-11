@@ -38,10 +38,10 @@ function darkBack<M extends THREE.Material>(m: M, key: string): M {
 
 /**
  * A solid paint takes the generic fleet's own paint numbers (Vehicle3D MAT.paint), which the yard's sun, exposure and
- * bloom were tuned with: the spec's solid finish (metalness 0.05) is tuned for the check page's studio light, and in
- * the yard it is brighter still. Metallic and satin keep the spec's.
+ * bloom are tuned with. Metallic and satin keep the spec's. (Its metalness was 0.45 until 2026-12-11, darkened to stay
+ * under the image's old clip-to-white; under the tone curve a solid paint's pigment is not metal.)
  */
-const YARD_SOLID = { roughness: 0.42, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.06 };
+const YARD_SOLID = { roughness: 0.42, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.06 };
 
 const paints = new Map<string, THREE.MeshPhysicalMaterial>();
 /** Clear-coated paint in a model's finish. The colour is per vertex (the spec's paint, second colour and accent). */

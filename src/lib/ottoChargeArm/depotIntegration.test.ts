@@ -13,13 +13,17 @@ import { generateStallsV2, CANOPIES } from '@/lib/sitePlan';
 import { placeArm, portInArmFrame, portInVehicleFrame, PEDESTAL_OFFSET_PU } from './depotPlacement';
 import { portFor } from './chargePort';
 import { solveIK, forwardTCP } from './cobotIK';
-import { OTTO_CHARGE_ARM, PLAN_UNITS_PER_METRE, METRES_PER_PLAN_UNIT, MOUNT_HEIGHT_M } from './cobotSpec';
+import { OTTO_CHARGE_ARM, PLAN_UNITS_PER_METRE, METRES_PER_PLAN_UNIT, MOUNT_HEIGHT_M, FLANK_STANDOFF_M } from './cobotSpec';
 import { phaseAt, chargeProgress, ROBOTIC_OVERHEAD_SECONDS, stallHasArm } from './roboticService';
 import { vehicleMayMove, isTethered, NOMINAL_SEQUENCE } from './armStateMachine';
 import { poseFor } from './armMotion';
 import { CAR_WIDTH } from '@/engine/motion/traffic';
 import { DECK_Y, yawFromHeading2D } from '@/components/canvas/three/coordUtils';
 import { parkedHeading } from '@/engine/TwinMotionDriver';
+import { FLEET_SPECS } from '@/lib/fleetModels/fleet';
+import { inletYawInYard, sideInletOnBody } from '@/lib/fleetModels/ports';
+import type { FleetModelKey } from '@/lib/fleetModels/assign';
+import { armMateFor, fallbackArmTarget, fallbackInletHalfM, twinInletHalfM, type TwinPort } from './vehiclePort';
 
 const spec = OTTO_CHARGE_ARM;
 const CAR_HALF_WIDTH_M = (CAR_WIDTH * METRES_PER_PLAN_UNIT) / 2;
@@ -180,6 +184,75 @@ describe('the arm actually reaches every vehicle it is asked to serve', () => {
       }
     }
     expect(checked).toBe(30 * oems.length);
+  });
+
+  // 2026-12-11, Chase: *"Some of the charging ports are floating off cars."* The ring stood at half the car's widest
+  // width, and a flank is narrower than that at a rear quarter (a Model Y's inlet is 12.5 cm inside it). Now the ring and
+  // the plug both stand on the skin of the model the car is drawn as, with or without a port from the twin.
+  it('mates the arm to the ring on a fleet model, and the ring is on that model\'s skin', () => {
+    const PUM = PLAN_UNITS_PER_METRE;
+    let checked = 0;
+    for (const s of dcfc()) {
+      const p = placeArm(s.id, s.position.x, s.position.y, s.position.angle);
+      const armGroup = new THREE.Object3D();
+      armGroup.position.set(...p.world);
+      armGroup.rotation.y = p.rotationY;
+      armGroup.scale.setScalar(p.scale);
+      armGroup.updateMatrixWorld(true);
+      const carGroup = new THREE.Object3D();
+      carGroup.position.set(p.carWorld[0], 0, p.carWorld[2]);
+      carGroup.rotation.y = yawFromHeading2D(parkedHeading('dcfc', s.position.angle, s.position.x, s.position.y));
+      carGroup.updateMatrixWorld(true);
+
+      for (const fs of FLEET_SPECS) {
+        const key = fs.key as FleetModelKey;
+        const cp = fs.chargePort;
+        // 1. With the twin's port (its profile is the model): the plug's inlet, where the mate puts it, is the ring.
+        if (cp && cp.face !== 'rear') {
+          const tp: TwinPort = {
+            profile: key, face: cp.face, along_m: fs.dims.length / 2 - cp.xr, height_m: cp.y, lateral_m: 0,
+            connector: cp.connector, either_side: !!cp.presentsEitherSide, assumed: !!cp.assumed,
+            length_m: fs.dims.length, width_m: fs.dims.width,
+          };
+          const { mate } = armMateFor(tp, p.toward, key);
+          const half = twinInletHalfM(tp, key);
+          const skin = sideInletOnBody(fs, cp.xr, cp.y, cp.face === 'left' ? -1 : 1);
+          expect(Math.abs(half - Math.abs(skin.point[2])), `${s.id} ${key} skin`).toBeLessThan(1e-12);
+          expect(half, `${key} inside its widest line`).toBeLessThanOrEqual(fs.dims.width / 2);
+          if (mate.ok) {
+            const solved = armGroup.localToWorld(new THREE.Vector3(mate.port.x, mate.port.y, mate.port.z));
+            const flank = (cp.face === 'left' ? 1 : -1) as 1 | -1;
+            const drawn = carGroup.localToWorld(new THREE.Vector3().copy(
+              portInVehicleFrame(tp.along_m, tp.height_m, half * PUM, flank) as THREE.Vector3Like,
+            ));
+            expect(solved.distanceTo(drawn), `${s.id} ${key} plug vs ring`).toBeLessThan(1e-9);
+            // the cross-slide carried the base in by the inlet's depth: the joints are solved at the measured standoff
+            expect(mate.flankStandoffM, `${s.id} ${key} standoff`).toBeCloseTo(FLANK_STANDOFF_M, 9);
+            // the socket faces out of its panel (Vehicle3D: Ry(yaw) turns the socket's +X)
+            const yaw = inletYawInYard(fs, tp.along_m, tp.height_m, cp.face);
+            const n = skin.normal;
+            const h = Math.hypot(n[0], n[2]);
+            expect(Math.cos(yaw) * (-n[2] / h) + -Math.sin(yaw) * (n[0] / h), `${key} socket yaw`).toBeGreaterThan(1 - 1e-12);
+            checked++;
+          }
+        }
+        // 2. With no port from the twin: the old inlet's fore/aft and height, on this model's skin.
+        const id = `veh-${s.id}-${key}`;
+        const port = portFor(id, null);
+        const target = fallbackArmTarget(id, undefined, p.toward, key);
+        const half = fallbackInletHalfM(port.along, port.height, key);
+        const skin = sideInletOnBody(fs, fs.dims.length / 2 - port.along, port.height, 1);
+        expect(Math.abs(half - Math.abs(skin.point[2])), `${s.id} ${key} fallback skin`).toBeLessThan(1e-12);
+        const solved = armGroup.localToWorld(new THREE.Vector3().copy(target.port as THREE.Vector3Like));
+        const drawn = carGroup.localToWorld(new THREE.Vector3().copy(
+          portInVehicleFrame(port.along, port.height, half * PUM, -p.toward as 1 | -1) as THREE.Vector3Like,
+        ));
+        expect(solved.distanceTo(drawn), `${s.id} ${key} fallback`).toBeLessThan(1e-9);
+        checked++;
+      }
+    }
+    // 30 posts: five side inlets mated (no fleet inlet faces right) and six fallbacks each
+    expect(checked).toBe(30 * (5 + 6));
   });
 
   it('gives the same vehicle the same port every time', () => {

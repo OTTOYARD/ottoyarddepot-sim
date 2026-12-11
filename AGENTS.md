@@ -346,6 +346,10 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `mateSolver.test.ts`, `mateSequence.test.ts`, `armFleetClearance.test.ts` (the CAD arm against each
   vehicle's body), `armColumnClearance.test.ts` and `fleetEnvelope.test.ts`. ⚠️ A new vehicle, a moved inlet
   or a changed `ARM_REACH` needs all five, then `CAD_SPEC_WRITE=1` for the pose file and `cad/clash.py`.
+  **The plug and the ring meet the inlet on the model's skin (2026-12-11, *"some of the charging ports are floating off
+  cars"*):** `fleetModels/ports.sideInletOnBody` is the one place a side inlet's depth comes from (a Model Y's is 12.5 cm
+  inside its widest line); the cross-slide absorbs it, so the joints are unchanged. `depotIntegration.test.ts` holds the
+  plug on the ring and the ring on the skin, for every post and model, with and without a twin port.
   The cleaning arm and the wash machine have their own per-vehicle programs (next two entries). `docs/CHARGE-ARM-REACH.md`.
   `scripts/liveChargeShots.mjs --run <id>` films live mates and prints each arm's base position.
 - **OTTO-WASH plays each vehicle's own program (2026-11-13).** Chase: *"train all robotics individually for each
@@ -454,6 +458,13 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   no Auto mode, no `?quality=` override, and a slow frame never lowers the picture. The Medium / Low
   tiers, the frame-rate governor and the baked ground AO that stood in for N8AO below High are
   deleted. Do not re-add tiers or a picker.
+  **The tone curve lives in the composer (2026-12-11).** `EffectComposer` turns the renderer's own tone mapping off
+  while it draws, so the Canvas `toneMapping` never tones the depot view. Until 2026-12-11 nothing did: every lit
+  surface over 1.0 clipped flat (Chase: *"too blob-y and cheap/basic video game"*). The ACES `ToneMapping` pass in
+  `DepotPostProcessing` is the one curve now. It reads the Canvas `toneMappingExposure` (`TONE_EXPOSURE`). Set the
+  exposure through that prop: R3F re-applies the Canvas `gl` props when the Canvas re-renders, so a value set on `gl`
+  elsewhere is lost. The daylight is trimmed for the curve (`dayNight.lightShape`). Tune light and exposure together,
+  and check day and night frames, white robots and cars in the sun first.
 - **The wash bays are robotic rollover machines (founder's call, 2026-10-20):** *"Car pulls in and the machine
   moves back and forth over it several times to wash and rinse and blow dry before vehicle leave."* One portal
   gantry per bay on two floor rails (`src/lib/ottoWash`, `docs/OTTO-WASH.md`), six passes over the parked car
@@ -614,8 +625,8 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   (`cameraPresets.STATION_PRESETS`): it frames a stall of that kind in use now (`stationActivity.ts` reads the roster,
   the stalls and the live poses), a second click the next one, else the station's fixed view. A shot is a recipe in
   the stall's or car's own frame (`stationShots.ts`), so it follows the layout the twin serves (L2 Charger only shows
-  when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.5-2 s of
-  wall clock, each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
+  when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.9-2.4 s of
+  wall clock (2026-12-11: *"make each clip very slightly longer"*), each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
   Tour or a tap on a car ends it. `stationShots.test.ts` holds every shot, on every stall of all three builds, above
   the ground, out of the machines, on one side of every hall wall, off the cabinets and light poles, and clear of
   RoofXray's 32-40 degree band; add a shot and it is checked. Dev hooks: `window.__stationShot(kind, angle, i, t)`, `window.__activeStations()`.

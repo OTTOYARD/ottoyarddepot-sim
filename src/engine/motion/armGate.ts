@@ -44,6 +44,7 @@
 import { ARM_SUBSTEP_S } from "@/lib/ottoChargeArm/roboticService";
 import { chargeArmState, newMateSeq, stepMateSeq, type ChargeArmState, type MateSeq } from "@/lib/ottoChargeArm/mateSequence";
 import { armMateFor, type ArmMate, type TwinPort } from "@/lib/ottoChargeArm/vehiclePort";
+import type { FleetModelKey } from "@/lib/fleetModels/assign";
 import {
   armElapsedS, playArmSession, IDLE_SESSION, stallHasArm, MIN_DEMATE_SPEED, MAX_ARM_CLOCK_STEP_S,
   type ArmSession,
@@ -144,6 +145,8 @@ export interface ArmStallInput {
   /** The served car's inlet as the twin says it, and the stall's facing sign: the gate solves the same mate the
    *  views do, to know where the base is. Absent or null: a car with no published port (no base travel). */
   port?: TwinPort | null;
+  /** The fleet model the car is drawn as (vehiclePort.vehicleDrawnAs): its inlet is on that body's skin. */
+  drawnAs?: FleetModelKey | null;
   toward?: 1 | -1;
   /** The base's home on its rail while this car is in the stall, metres in the arm's slide (0: the rail's middle). */
   parkSlideM?: number;
@@ -219,7 +222,7 @@ export class ArmGate {
       const parkSlideM = input.parkSlideM ?? 0;
       // the port of the car the session serves, held after it has gone (the views' rule)
       let mate = prev?.mate ?? null;
-      if (session.vehicleId && session.vehicleId === input.vehicleId) mate = input.port ? armMateFor(input.port, input.toward ?? -1) : null;
+      if (session.vehicleId && session.vehicleId === input.vehicleId) mate = input.port ? armMateFor(input.port, input.toward ?? -1, input.drawnAs) : null;
       let left = dt;
       do {
         const step = Math.min(left, ARM_SUBSTEP_S);

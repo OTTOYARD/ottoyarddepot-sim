@@ -12,6 +12,7 @@ import {
 import { makeMaterials, type MaterialSet } from './materials';
 import type { DoorSpec, RegionHelpers, RegionSpec, SensorSpec, VehicleSpec } from './spec';
 import { doorRigOf } from './doorRigs';
+import { sideInletOnBody } from './ports';
 
 const H_SCALE = 0.45; // metres per unit of glass-band height, for distances in [xr, h]
 const W_SCALE = 0.7; //  metres per unit of roof-band width
@@ -521,13 +522,10 @@ export function buildVehicle(spec: VehicleSpec, opts: BuildOptions = {}): THREE.
         if (st.yb < cp.y - 0.08 && st.yt > cp.y + 0.08 && st.hw > Math.abs(cp.z ?? 0) + 0.1) { p = [L / 2 - xr, cp.y, cp.z ?? 0]; break; }
       }
     } else {
-      const side = cp.face === 'left' ? -1 : 1;
-      // Find the ring position at the port's height.
-      let lo = K_SILL_SAFE;
-      let hi = K_RAIL; // a tall-glazed body (the Zoox) carries its inlet above its beltline
-      for (let i = 0; i < 24; i++) { const m2 = (lo + hi) / 2; if (s.point(cp.xr, m2, side)[1] < cp.y) lo = m2; else hi = m2; }
-      p = s.point(cp.xr, lo, side);
-      n = s.normalAt(cp.xr, lo, side);
+      // The ring on the skin at the port's height (ports.sideInletOnBody: the yard's ring and the arm's plug use it too).
+      const at = sideInletOnBody(spec, cp.xr, cp.y, cp.face === 'left' ? -1 : 1, s);
+      p = at.point;
+      n = at.normal;
     }
     g.position.set(p[0] + n[0] * 0.002, p[1] + n[1] * 0.002, p[2] + n[2] * 0.002);
     g.lookAt(g.position.clone().add(new THREE.Vector3(n[0], n[1], n[2])));
@@ -545,4 +543,3 @@ export function buildVehicle(spec: VehicleSpec, opts: BuildOptions = {}): THREE.
   return root;
 }
 
-const K_SILL_SAFE = 2.4;

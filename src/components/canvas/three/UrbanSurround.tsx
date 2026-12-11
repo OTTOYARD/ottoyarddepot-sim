@@ -7,7 +7,7 @@ import { buildCityGeometry, type CityMaterialKey } from './cityMesh';
 import { facadeTextures } from './cityTextures';
 import { skyTexture } from './textures';
 import { MATERIALS, turfed, leafed, barked, asphalted, concreted, pastured, rippled, roofed } from './materials';
-import { nightLevel } from './dayNight';
+import { lightShape, nightLevel } from './dayNight';
 
 /**
  * THE CITY AROUND THE DEPOT (founder, 2026-10-04): streets, blocks, a skyline, street
@@ -237,7 +237,8 @@ function City() {
     const n = nightLevel(useSimulationStore.getState().simTime);
     if (Math.abs(n - lit.current) < 0.01) return;
     lit.current = n;
-    for (const [m, day] of dayEnv) m.envMapIntensity = day * (1 - 0.82 * n);
+    // (by day, the depot's own share of the sky: dayNight.lightShape, as DayNightLighting gives the depot)
+    for (const [m, day] of dayEnv) m.envMapIntensity = day * lightShape(n).env * (1 - 0.82 * n);
     for (const f of Object.keys(FACADE_FINISH) as Facade[]) {
       (mats[`f:${f}`] as THREE.MeshStandardMaterial).emissiveIntensity = n * FACADE_FINISH[f].glow;
     }

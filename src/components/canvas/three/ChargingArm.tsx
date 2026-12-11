@@ -4,22 +4,20 @@ import * as THREE from 'three';
 import { useVehicleStore } from '@/store/vehicleStore';
 import { useDepotStore } from '@/store/depotStore';
 import { useSimulationStore } from '@/store/simulationStore';
-import { OTTO_CHARGE_ARM, METRES_PER_PLAN_UNIT, PLAN_UNITS_PER_METRE } from '@/lib/ottoChargeArm/cobotSpec';
+import { OTTO_CHARGE_ARM, PLAN_UNITS_PER_METRE } from '@/lib/ottoChargeArm/cobotSpec';
 import { armSkeleton, segmentNodes, clearArm, type ArmFleet } from './armInstances';
 import { drawRobot, type DetailFleets } from './detailDraw';
 import type { DetailDirector } from '@/lib/robotics/cadDetail';
 import type { DepotCad, DepotSkeleton } from '@/lib/robotics/cadDepot';
 import type { FlexFleet } from '@/lib/robotics/flexMesh';
-import { CAR_WIDTH } from '@/engine/motion/traffic';
 import { statusColor, vehicleMayMove, type ArmPhase } from '@/lib/ottoChargeArm/armStateMachine';
 import { twinMotionDriver } from '@/engine/TwinMotionDriver';
 import {
   poseFor, servoDt, slewAngles, slewScalar, type ArmTarget,
 } from '@/lib/ottoChargeArm/armMotion';
 import { STOWED, type JointAngles } from '@/lib/ottoChargeArm/cobotIK';
-import { placeArm, portInArmFrame } from '@/lib/ottoChargeArm/depotPlacement';
-import { portFor } from '@/lib/ottoChargeArm/chargePort';
-import { armMateFor, vehiclePort, type ArmMate } from '@/lib/ottoChargeArm/vehiclePort';
+import { placeArm } from '@/lib/ottoChargeArm/depotPlacement';
+import { armMateFor, fallbackArmTarget, vehicleDrawnAs, vehiclePort, type ArmMate } from '@/lib/ottoChargeArm/vehiclePort';
 import { ARM_REACH, BASE_JOINT_NAMES, HEAD_JOINT_NAMES, bedCentreX } from '@/lib/ottoChargeArm/mateSolver';
 import { poseSkeleton } from '@/lib/robotics/cadDepot';
 import { newMateSeq, stepMateSeq } from '@/lib/ottoChargeArm/mateSequence';
@@ -67,9 +65,6 @@ const spec = OTTO_CHARGE_ARM;
  * same car, cabinet and beacon as the procedural arm. Until the CAD has loaded,
  * or if it cannot, the arm draws the procedural model at 'depot' detail.
  */
-
-/** Rendered vehicle half-width in metres, from the shared plan-unit footprint. */
-const CAR_HALF_WIDTH_M = (CAR_WIDTH * METRES_PER_PLAN_UNIT) / 2;
 
 /**
  * DEV-ONLY: what each arm is actually doing, by stall.
@@ -302,17 +297,15 @@ export function ChargingArm({ stallId, stallType, fleet, slot, cad, flex, detail
       : undefined;
     if (served) {
       const twinPort = vehiclePort(served.id);
+      // the model the car is drawn as: its inlet is on that body's skin, where Vehicle3D draws the ring
+      const drawnAs = vehicleDrawnAs(served.id);
       if (twinPort) {
         // The twin says which vehicle this is and where its inlet is: solve the real mate.
-        mate.current = armMateFor(twinPort, placement.toward);
+        mate.current = armMateFor(twinPort, placement.toward, drawnAs);
         target.current = mate.current.target;
       } else {
         mate.current = null;
-        const port = portFor(served.id, served.oem);
-        target.current = {
-          port: portInArmFrame(port.along, port.height, CAR_HALF_WIDTH_M, placement.toward),
-          normal: { x: 0, y: 0, z: -1 },
-        };
+        target.current = fallbackArmTarget(served.id, served.oem, placement.toward, drawnAs);
       }
     }
 
