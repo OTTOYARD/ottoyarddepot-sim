@@ -108,8 +108,10 @@ const MAT = {
   // (white) base colour: exactly the colour a per-paint material used to carry.
   // Automotive paint is a pigment coat under a clear coat: the clear coat is the
   // sharp sky reflection a car body reads by, the base the soft colour under it.
+  // The pigment is not metal (0.08): at 0.45 it was darkened to stay under the
+  // old clip-to-white, and read as grey plastic (DepotPostProcessing: tone curve).
   paint: new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.42, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.06,
+    color: '#ffffff', roughness: 0.42, metalness: 0.08, clearcoat: 1, clearcoatRoughness: 0.06,
   }),
   // Unlit status strips: colour per car through instanceColor (x1.8, over 1.0
   // so the bloom pass catches them), as the per-colour materials did.

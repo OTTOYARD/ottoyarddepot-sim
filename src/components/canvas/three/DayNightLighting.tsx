@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { calcLighting, nightFromSun, sunPosition, DAY_SKY, NIGHT_SKY } from './dayNight';
+import { calcLighting, lightShape, nightFromSun, sunPosition, DAY_SKY, NIGHT_SKY } from './dayNight';
 
 /**
  * Consolidated site lighting rig driven by sim time.
@@ -14,6 +14,9 @@ const DAY_FOG = new THREE.Color(DAY_SKY.fog), NIGHT_FOG = new THREE.Color(NIGHT_
 
 export function DayNightLighting({ simTime }: { simTime: number }) {
   const l = useMemo(() => calcLighting(simTime), [simTime]);
+  // the daylight under the image's tone curve (dayNight.lightShape); by night, the keyframes as they are
+  const shape = lightShape(nightFromSun(l.sunI));
+  const sunI = l.sunI * shape.level;
 
   // the sky and the haze follow the sun (in fiftieths, so a running clock rarely touches them)
   const scene = useThree((s) => s.scene);
@@ -21,6 +24,7 @@ export function DayNightLighting({ simTime }: { simTime: number }) {
   useEffect(() => {
     scene.backgroundIntensity = DAY_SKY.background + (NIGHT_SKY.background - DAY_SKY.background) * night;
     if (scene.fog) scene.fog.color.copy(DAY_FOG).lerp(NIGHT_FOG, night);
+    scene.environmentIntensity = lightShape(night).env;
   }, [scene, night]);
 
   // sun sweeps east→west across the day; elevation from the curve
@@ -28,13 +32,13 @@ export function DayNightLighting({ simTime }: { simTime: number }) {
 
   return (
     <>
-      <ambientLight intensity={l.ambI} color="#cdd8e6" />
-      <hemisphereLight color={l.skyCol} groundColor={l.gndCol} intensity={l.hemiI} />
+      <ambientLight intensity={l.ambI * shape.level * shape.ambient} color="#cdd8e6" />
+      <hemisphereLight color={l.skyCol} groundColor={l.gndCol} intensity={l.hemiI * shape.level * shape.hemi} />
 
       {/* Sun — single shadow caster, covers the entire fenced lot */}
       <directionalLight
         position={sunPos}
-        intensity={l.sunI}
+        intensity={sunI}
         color={l.sunCol}
         castShadow
         shadow-mapSize-width={2048}
@@ -50,9 +54,9 @@ export function DayNightLighting({ simTime }: { simTime: number }) {
       />
 
       {/* Cool sky fill from the opposite side */}
-      <directionalLight position={[-220, 160, -120]} intensity={l.sunI * 0.16} color="#bcd2ea" />
+      <directionalLight position={[-220, 160, -120]} intensity={sunI * 0.16} color="#bcd2ea" />
       {/* Soft front kick so south facades never go dead */}
-      <directionalLight position={[40, 120, -260]} intensity={l.sunI * 0.10} color="#dde8f4" />
+      <directionalLight position={[40, 120, -260]} intensity={sunI * 0.10} color="#dde8f4" />
     </>
   );
 }

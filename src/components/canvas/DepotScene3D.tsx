@@ -34,7 +34,7 @@ import { WeatherEffects } from './three/WeatherEffects';
 import { SkyDome } from './three/SkyDome';
 import { DayNightLighting } from './three/DayNightLighting';
 import { DAY_SKY } from './three/dayNight';
-import { DepotPostProcessing } from './three/DepotPostProcessing';
+import { DepotPostProcessing, TONE_EXPOSURE } from './three/DepotPostProcessing';
 import { SiteDetails } from './three/SiteDetails';
 import { UrbanSurround } from './three/UrbanSurround';
 import { CITY_VIEW_FAR } from './three/cityPlan';
@@ -299,7 +299,9 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
         gl={{
           antialias: true,
           toneMapping: ACESFilmicToneMapping,
-          toneMappingExposure: 2.2,
+          // the composer's ToneMapping pass reads this (DepotPostProcessing.TONE_EXPOSURE): the renderer's own
+          // tone mapping is off while the composer draws, so `toneMapping` above is not what tones the image
+          toneMappingExposure: TONE_EXPOSURE,
           outputColorSpace: SRGBColorSpace,
           powerPreference: 'high-performance',
         }}
@@ -312,9 +314,9 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
           const sky = skyTexture();
           scene.background = sky;
           scene.environment = sky;
-          // The backdrop is drawn through the same exposure (2.2) as the lit
-          // scene, which burned the horizon band to white. Dim the BACKDROP only;
-          // the environment keeps full strength for reflections and fill.
+          // The backdrop is dimmed on its own (the horizon band burned to white
+          // at full strength); the environment's strength for reflections and
+          // fill follows the daylight (DayNightLighting, dayNight.lightShape).
           scene.backgroundIntensity = DAY_SKY.background;
         }}
       >

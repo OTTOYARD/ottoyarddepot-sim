@@ -57,6 +57,22 @@ export function nightLevel(simTime: number): number {
 }
 export const nightFromSun = (sunI: number) => Math.max(0, Math.min(1, (2.4 - sunI) / 2.0));
 
+/**
+ * How much of the keyframes' light the site gets, by how dark it is (0 day .. 1 night). The keyframes were set when the
+ * image had no tone curve, so a sunlit surface clipped to flat white whatever the sun's strength; under the ACES curve
+ * (DepotPostProcessing.TONE_EXPOSURE) the same levels wash every pale surface out. So by day: all of the daylight at
+ * 70 %, and the shadow fill shaped more like a real sky's, less of the flat, directionless ambient (50 %) and a little
+ * less of the sky/ground hemisphere (85 %), so a shadow has depth and a panel facing away from the sun reads darker
+ * than one facing it, while the asphalt under a canopy still reads. The sky's reflections and fill
+ * (scene.environmentIntensity) take the same 70 %. By night the old
+ * levels stand: the lot keeps what it was lit with after dark. The keyframes themselves (and so nightLevel, which the
+ * city's windows follow) are unchanged.
+ */
+export function lightShape(night: number): { level: number; ambient: number; hemi: number; env: number } {
+  const day = 1 - Math.max(0, Math.min(1, night));
+  return { level: 1 - 0.3 * day, ambient: 1 - 0.5 * day, hemi: 1 - 0.15 * day, env: 1 - 0.3 * day };
+}
+
 /** The backdrop by day, as DepotScene3D creates it: fog colour, and the sky's brightness. */
 export const DAY_SKY = { fog: '#b9cde4', background: 0.42 } as const;
 /** ...and at full night: the sky dims and the haze turns to dark blue, so the lot, the lamps
