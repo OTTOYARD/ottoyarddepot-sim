@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { generateStallsV2, chargerStallFrame } from '@/lib/sitePlan';
+import { generateStallsV2, chargerStallFrame, LIGHT_POLES } from '@/lib/sitePlan';
 import { portFlank, chargerCabinet } from '@/lib/ottoChargeArm/depotPlacement';
 import { parkedHeading } from '@/engine/TwinMotionDriver';
 import { toWorld } from './coordUtils';
@@ -114,6 +114,16 @@ describe('station shots: every one is a shot a person can watch', () => {
       const solid = pitches.every((x) => x < deg(XRAY_OFF_PITCH));
       const faded = pitches.every((x) => x > deg(XRAY_ON_PITCH));
       expect(solid || faded, `${s.kind} ${s.label}: ${pitches.map((x) => x.toFixed(1)).join(' ')}`).toBe(true);
+    }
+  });
+
+  it('keeps every lens clear of the light poles, so none fills the foreground', () => {
+    for (const s of all) {
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const lens = shotPose(s, t).position;
+        const lx = 150 - lens[0], ly = 110 - lens[2];
+        for (const p of LIGHT_POLES) expect(Math.hypot(lx - p.x, ly - p.y), `${s.kind} ${s.label} t=${t}`).toBeGreaterThan(4);
+      }
     }
   });
 

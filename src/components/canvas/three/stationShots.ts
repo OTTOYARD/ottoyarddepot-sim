@@ -236,7 +236,7 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
           { relFrom: -35, relTo: -15, pitchFrom: 44, pitchTo: 46, distFrom: 13, distTo: 11.5 });
     }
     case 'dcfcHall':
-      // canopy A's hall from the south end of its west lane, looking north up the hall (the old 'Canopy' preset)
+      // canopy A's hall from the south end of its west lane, looking north up the hall (the old 'Canopy' preset, 6u east)
       return { kind, label: 'Fast charger hall', focus: [82.5, 5, 30], ...hallMove };
     case 'l2': {
       const sub = s ?? defaultSubject('l2');
@@ -296,7 +296,10 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
 }
 
 const hallMove = (() => {
-  const o = orbitOf([110.5, 7, -50], [82.5, 5, 30]);
+  // The old 'Canopy' framing stood at plan x 39.5, and its dolly passed 1.5u from the west-edge light pole at (40,
+  // 153.5) (placed 2026-12-04): late in the shot the pole filled the left third. 6u east, between the pole line and
+  // the hall's west wall (x 50), the view up the hall is the same and the pole is out of frame.
+  const o = orbitOf([104.5, 7, -50], [82.5, 5, 30]);
   return { from: o, to: { ...o, yaw: o.yaw - 3, dist: o.dist * 0.9 } };
 })();
 const bayExitMove = (() => {
