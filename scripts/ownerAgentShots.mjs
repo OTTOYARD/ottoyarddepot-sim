@@ -33,7 +33,7 @@ const arg = (name, dflt) => {
 const URL_ = String(arg("url", "http://127.0.0.1:8096/"));
 const OUT = resolve(String(arg("out", "docs/screenshots/2026-10-04-owner-agents")));
 const SECS = Number(arg("secs", 70));
-const PRESET = String(arg("preset", "Operator"));
+const PRESET = String(arg("preset", "Aerial")); // the high oblique overview (named "Operator" until 2026-12-11)
 const CHROMIUM = arg("chromium", existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 mkdirSync(OUT, { recursive: true });
 

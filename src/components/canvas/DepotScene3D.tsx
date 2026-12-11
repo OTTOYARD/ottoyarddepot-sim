@@ -46,7 +46,11 @@ import { MAX_POLAR } from './three/cameraGround';
 import { carName } from './three/carName';
 import { StaticMerge } from './three/StaticMerge';
 import { useCameraFollow } from './three/cameraFollow';
-import { CAMERA_PRESETS, CAMERA_PRESET_NAMES, useCameraCommands, type CameraPreset } from './three/cameraPresets';
+import {
+  CAMERA_PRESETS, OVERVIEW_PRESET_NAMES, isStationPreset, stationPresetsFor, useCameraCommands, type CameraPreset,
+} from './three/cameraPresets';
+import { CameraTour } from './three/CameraTour';
+import { resolveStationPreset } from './three/liveStations';
 import { QCardProjector, qCardAnchor3D } from './three/QCardProjector';
 import { AnchoredQCard } from './VehicleQCard';
 
@@ -146,6 +150,8 @@ function Landscaping() {
 
 // Finger-sized on touch screens (44 px tall, the platform minimum), unchanged with a mouse.
 const PRESET_BTN = 'px-2 py-1 text-[10px] font-mono rounded bg-black/60 text-white border border-white/10 hover:bg-white/10 hover:text-white transition-colors [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:text-[11px]';
+/** The tour's button: the red of a camera's record light, so it reads apart from the presets. */
+const TOUR_BTN = 'px-2.5 py-1 text-[10px] font-mono rounded border transition-colors inline-flex items-center gap-1.5 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:text-[11px]';
 
 /**
  * The standalone live view (src/viewer, `/view.html`): a host outside the cockpit frames the camera, spins it, and
@@ -234,14 +240,30 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
   const followAv = useVehicleStore((s) => (followId ? carName(followId, s.vehicles.find((v) => v.id === followId)) : null));
   const pole = viewer?.framing?.kind === 'pole';
 
+  const touring = useCameraCommands((s) => s.touring);
+  const tourCaption = useCameraCommands((s) => s.caption);
+  const stationPresets = stationPresetsFor(stalls.some((s) => s.type === 'l2'));
+  // how often each station preset has been pressed: each press frames the next station of its kind working now
+  const presses = useRef(new Map<CameraPreset, number>());
+
   const handleCameraPreset = useCallback((preset: CameraPreset) => {
     const ctrl = controlsRef.current;
     if (!ctrl) return;
+    useCameraCommands.getState().setTouring(false); // a preset ends the tour
     useCameraFollow.getState().setFollow(null); // a preset is a new framing
-    const { position, target } = CAMERA_PRESETS[preset];
+    const n = presses.current.get(preset) ?? 0;
+    presses.current.set(preset, n + 1);
+    const { position, target, follow } = isStationPreset(preset)
+      ? resolveStationPreset(preset, n)
+      : { ...CAMERA_PRESETS[preset], follow: null };
     ctrl.object.position.set(...position);
     ctrl.target.set(...target);
     ctrl.update();
+    if (follow) useCameraFollow.getState().setFollow(follow); // 'Follow Car': ride with the car it framed
+  }, []);
+  const toggleTour = useCallback(() => {
+    const c = useCameraCommands.getState();
+    c.setTouring(!c.touring);
   }, []);
 
   // presets asked for from outside the view (the phone cockpit's camera menu)
@@ -359,6 +381,8 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
 
           <OrbitControls
             ref={controlsRef}
+            // the tour drives the camera while it plays (CameraTour)
+            enabled={!touring}
             enableDamping
             dampingFactor={0.08}
             // the lowest view is level with the target, never under it; CameraRig keeps the target and the lens
@@ -376,12 +400,30 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
           />
           {viewer && <ViewerFraming controls={controlsRef} framing={viewer.framing} />}
           <CameraRig controls={controlsRef} pole={pole} />
+          {/* the station tour, and the cars' speeds the station presets read (the cockpits only: the live view has no presets) */}
+          {chrome !== 'viewer' && <CameraTour controls={controlsRef} />}
           <QCardProjector />
         </Suspense>
       </Canvas>
 
       {/* the tapped car's Q card, over the car (the phone cockpit draws it as a bottom sheet instead) */}
       {chrome === 'desktop' && <AnchoredQCard getAnchor={qCardAnchor3D} />}
+
+      {/* the tour's caption: what the shot shows, low on the left, as a lower third reads in a video */}
+      {touring && tourCaption && chrome !== 'viewer' && (
+        <div
+          aria-live="polite"
+          className={`pointer-events-none absolute left-4 flex items-center gap-2 px-2.5 py-1.5 rounded bg-black/65 border border-white/10 font-mono text-[11px] text-white ${
+            chrome === 'phone' ? '' : 'bottom-4'}`}
+          // on a phone: under the run bar, on the left (the camera button is on the right; the panel sheet owns the bottom)
+          style={chrome === 'phone'
+            ? { top: overlayTop + 14, left: 'calc(env(safe-area-inset-left, 0px) + 12px)' }
+            : { marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-otto-red animate-pulse" />
+          {tourCaption}
+        </div>
+      )}
 
       {followId && (
         <div
@@ -406,19 +448,40 @@ export default function DepotScene3D({ chrome = 'desktop', overlayTop = 0, viewe
 
       {/* on a touch screen the row scrolls sideways instead of wrapping over the view;
           the phone cockpit draws these in its own camera menu instead */}
+      {/* While the tour plays, the row folds to its stop button, so a screen recording has a clean frame. */}
       {chrome === 'desktop' && (<div
-        className="absolute bottom-4 right-4 flex gap-1.5 flex-wrap justify-end [@media(pointer:coarse)]:left-4 [@media(pointer:coarse)]:flex-nowrap [@media(pointer:coarse)]:justify-start [@media(pointer:coarse)]:overflow-x-auto"
+        className={`absolute bottom-4 right-4 flex gap-1.5 flex-wrap justify-end items-center [@media(pointer:coarse)]:flex-nowrap [@media(pointer:coarse)]:justify-start [@media(pointer:coarse)]:overflow-x-auto ${
+          touring ? '' : '[@media(pointer:coarse)]:left-4'}`}
         style={{ paddingRight: 'env(safe-area-inset-right, 0px)', paddingLeft: 'env(safe-area-inset-left, 0px)', marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        {CAMERA_PRESET_NAMES.map((label) => (
-          <button
-            key={label}
-            onClick={() => handleCameraPreset(label)}
-            className={`${PRESET_BTN} shrink-0`}
-          >
-            {label}
-          </button>
-        ))}
+        {!touring && (
+          <>
+            {OVERVIEW_PRESET_NAMES.map((label) => (
+              <button key={label} onClick={() => handleCameraPreset(label)} className={`${PRESET_BTN} shrink-0`}>
+                {label}
+              </button>
+            ))}
+            <span aria-hidden className="w-px h-4 bg-white/20 mx-0.5 shrink-0" />
+            {stationPresets.map((label) => (
+              <button key={label} onClick={() => handleCameraPreset(label)} className={`${PRESET_BTN} shrink-0`}
+                title="Show this station when it is in use. Click again to show the next one.">
+                {label}
+              </button>
+            ))}
+            <span aria-hidden className="w-px h-4 bg-white/20 mx-0.5 shrink-0" />
+          </>
+        )}
+        <button
+          onClick={toggleTour}
+          aria-pressed={touring}
+          title={touring ? 'Stop the tour' : 'Show each station in use, with a cut every 1.5 to 2 seconds'}
+          className={`${TOUR_BTN} shrink-0 ${touring
+            ? 'bg-otto-red/90 border-otto-red text-white hover:bg-otto-red'
+            : 'bg-black/60 border-otto-red/60 text-white hover:bg-otto-red/25'}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${touring ? 'bg-white animate-pulse' : 'bg-otto-red'}`} />
+          {touring ? 'Stop Tour' : 'Tour'}
+        </button>
       </div>)}
     </div>
   );

@@ -181,7 +181,7 @@ const topBarFit = (page) => page.evaluate(() => {
     await page.waitForTimeout(9000);
     await shoot(page, "06-3d-faulted-dcfc-face", { clip: { x: 0, y: 56, width: 1020, height: 790 } });
   }
-  if (await clickByText(page, "button", "Canopy")) {
+  if (await clickByText(page, "button", "DCFC Hall")) { // the old "Canopy" preset
     await page.waitForTimeout(9000);
     await shoot(page, "07-3d-canopy-preset");
   }
