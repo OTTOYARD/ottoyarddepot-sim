@@ -1,42 +1,91 @@
 import { create } from 'zustand';
-
-// toWorld negates X (east=-X) to un-mirror the scene. Bird Eye views from the
-// SOUTH (z<0) so it is north-up / east-right, matching the 2D. Oblique presets
-// negate their X so they frame the same physical subject in the flipped world.
-// (Tuned + live-verified per camera 2026-07-22.)
-export const CAMERA_PRESETS = {
-  'Bird Eye': { position: [0, 210, -60] as [number, number, number], target: [0, 0, -4] as [number, number, number] },
-  'Entrance': { position: [50, 6, -135] as [number, number, number], target: [50, 3, -70] as [number, number, number] },
-  // canopy A from the south end of its west lane, looking north up the hall. Moved 35.5u with the hall (2026-12-03).
-  'Canopy': { position: [110.5, 7, -50] as [number, number, number], target: [82.5, 5, 30] as [number, number, number] },
-  'Operator': { position: [170, 90, -120] as [number, number, number], target: [0, 0, 20] as [number, number, number] },
-  'Service': { position: [10, 9, 30] as [number, number, number], target: [25, 6, 75] as [number, number, number] },
-  'Hero': { position: [-95, 14, -75] as [number, number, number], target: [-47, 6, 25] as [number, number, number] },
-  // The pull-through bays from the forecourt (south), and their exits from the
-  // rear apron (north): the two views that show a car driving THROUGH a building.
-  'Bays': { position: [-70, 10, 38] as [number, number, number], target: [5, 3.5, 66] as [number, number, number] },
-  'Rear': { position: [-30, 12, 108] as [number, number, number], target: [-10, 4, 70] as [number, number, number] },
-  // The robots, close (Chase, 2026-10-20: "I still do not visually see ... robotic DCFC's and robovacs over
-  // them"): under canopy A from its west lane, the fast chargers' arms on the cars and the cleaning arms above
-  // them; and inside wash bay 2, its rollover machine over the car. Both framed on the live run 96371023.
-  // Canopy A and its west lane moved 35.5u west on 2026-12-03 (sitePlan.CANOPIES), so this camera moved with them.
-  'Robots': { position: [105.5, 5.5, 2] as [number, number, number], target: [87.5, 2.5, -6] as [number, number, number] },
-  'Wash': { position: [-43, 8.4, 57.2] as [number, number, number], target: [-36, 2.4, 70] as [number, number, number] },
-};
-
-export type CameraPreset = keyof typeof CAMERA_PRESETS;
-export const CAMERA_PRESET_NAMES = Object.keys(CAMERA_PRESETS) as CameraPreset[];
+import {
+  OVERVIEW_FRAMINGS, OVERVIEW_NAMES, openingPose, rounded, stationShot, type OverviewName, type StationKind, type V3,
+} from './stationShots';
 
 /**
- * A camera preset asked for from OUTSIDE the 3D view (the phone cockpit's camera
- * menu). A counter, not just the name, so asking for the same preset twice
- * frames it twice. A view choice only: nothing in the world reads it.
+ * THE 3D VIEW'S CAMERAS (Chase, 2026-12-10): "instead of generic camera angles within the simulator, there should be
+ * 1-3 overhead/hero shots and then all other angles need to be specific shots of service stations and vehicles and
+ * stalls. Then, i need one angle that when selected it pans between all camera stations with activities and services
+ * mid-operation, and toggles every 1.5-2 seconds."
+ *
+ *   - 3 OVERVIEWS of the whole depot: Bird Eye, Aerial, Hero (stationShots.OVERVIEW_FRAMINGS).
+ *   - 11 STATIONS, each a shot of one kind of station from its own recipe (stationShots.stationShot). Pressed, a station
+ *     preset frames the station of its kind that is working now (a car on a fast charger, a car under a wash machine,
+ *     a car in the arrival arch), and the next working one on the next press. With none working it frames the fixed
+ *     view below. 'Follow Car' frames a moving car from behind and follows it.
+ *   - The TOUR (CameraTour.tsx): cuts between the working stations every 1.5 to 2 s, for screen recording.
+ *
+ * toWorld negates X (east = -X) to un-mirror the scene, so the overviews view from the SOUTH (z < 0): north up, east
+ * right, as the 2D plan reads.
+ */
+
+/** Each station preset and the station it frames. */
+export const STATION_PRESETS = {
+  'Arrival': 'arrival',
+  'Charge Arm': 'chargeArm',
+  'DCFC Hall': 'dcfcHall',
+  'Clean Arm': 'cleanArm',
+  'L2 Charger': 'l2',
+  'Wash': 'wash',
+  'Service': 'service',
+  'Bay Exit': 'bayExit',
+  'Staging': 'staging',
+  'Follow Car': 'car',
+  'Exit': 'exit',
+} as const satisfies Record<string, StationKind>;
+export type StationPreset = keyof typeof STATION_PRESETS;
+
+export const OVERVIEW_PRESET_NAMES = OVERVIEW_NAMES;
+export const STATION_PRESET_NAMES = Object.keys(STATION_PRESETS) as StationPreset[];
+
+/**
+ * Every preset's fixed framing: an overview's own, and a station's opening view of its default stall or place (what
+ * the preset shows when nothing is working there). The tests hold every one of these above the ground and clear of
+ * the city (cameraGround.test.ts, cityPlan.test.ts).
+ */
+export const CAMERA_PRESETS: Record<OverviewName | StationPreset, { position: V3; target: V3 }> = {
+  ...OVERVIEW_FRAMINGS,
+  ...(Object.fromEntries(STATION_PRESET_NAMES.map((name) => {
+    const p = openingPose(stationShot(STATION_PRESETS[name], 0));
+    return [name, { position: rounded(p.position), target: rounded(p.target) }];
+  })) as Record<StationPreset, { position: V3; target: V3 }>),
+};
+
+export type CameraPreset = OverviewName | StationPreset;
+export const CAMERA_PRESET_NAMES: CameraPreset[] = [...OVERVIEW_PRESET_NAMES, ...STATION_PRESET_NAMES];
+
+export function isStationPreset(p: CameraPreset): p is StationPreset {
+  return p in STATION_PRESETS;
+}
+
+/** The station presets a depot with (or without) standard chargers has: the 30-post build has none (chargerBuild.ts),
+ *  so it has no 'L2 Charger'. */
+export function stationPresetsFor(hasL2: boolean): StationPreset[] {
+  return hasL2 ? STATION_PRESET_NAMES : STATION_PRESET_NAMES.filter((n) => STATION_PRESETS[n] !== 'l2');
+}
+
+/**
+ * Camera commands from OUTSIDE the 3D view (the phone cockpit's camera menu) and the tour's state. A preset request
+ * is a counter, not just the name, so asking for the same preset twice frames it twice (and a station preset steps to
+ * its next working station). A view choice only: nothing in the world reads any of it.
  */
 interface CameraCommands {
   request: { preset: CameraPreset; n: number } | null;
+  /** Frame a preset. It ends the tour. */
   frame: (preset: CameraPreset) => void;
+  /** The tour (CameraTour.tsx) is driving the camera. */
+  touring: boolean;
+  setTouring: (on: boolean) => void;
+  /** What the tour's current shot shows (its caption), or null. */
+  caption: string | null;
+  setCaption: (caption: string | null) => void;
 }
 export const useCameraCommands = create<CameraCommands>((set) => ({
   request: null,
-  frame: (preset) => set((s) => ({ request: { preset, n: (s.request?.n ?? 0) + 1 } })),
+  frame: (preset) => set((s) => ({ touring: false, caption: null, request: { preset, n: (s.request?.n ?? 0) + 1 } })),
+  touring: false,
+  setTouring: (touring) => set(touring ? { touring } : { touring, caption: null }),
+  caption: null,
+  setCaption: (caption) => set({ caption }),
 }));

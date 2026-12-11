@@ -442,7 +442,7 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   two-spired tower, a river with bridges, street trees, lamps and signals, built once from a seed
   into ~33 draw calls that cast and receive no shadows. Nothing reads it and nothing in it moves
   but the night lights. `cityPlan.test.ts` pins what it must never do: stand on the depot block,
-  the south road the fleet drives, the lawn the Entrance camera stands on, or in any preset's or
+  the south road the fleet drives, the lawn across from the gates (the old Entrance camera's; Aerial looks over it), or in any preset's or
   live-view camera's way. Add a camera, and the test checks it. DepotGround draws only the depot's
   own block and its stretch of the road; the camera's far plane is `CITY_VIEW_FAR`, and the sky and
   haze now dim with the sun (`DayNightLighting`), so the city's lit windows read at night.
@@ -605,8 +605,20 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `docs/OTTO-ROBOTICS-CAD.md`, "What the two cockpits show".
 - **From above, the roofs fade (2026-10-20):** the solar modules and roof membranes go to 16% when the camera looks
   down more than 40 degrees (`RoofXray.tsx`, back below 32), because from the Bird Eye view they hid every robot
-  the depot has. Presets **Robots** (under canopy A) and **Wash** (inside wash bay 2) frame them close. A view
+  the depot has. The station presets (**Charge Arm**, **Clean Arm**, **Wash**, **Service**) frame them close. A view
   choice only; do not make it a world fact.
+- **The 3D camera: 3 overviews, station shots, and the Tour (founder's call, 2026-12-10):** *"there should be 1-3
+  overhead/hero shots and then all other angles need to be specific shots of service stations and vehicles and stalls
+  ... one angle that ... pans between all camera stations with activities and services mid-operation, and toggles every
+  1.5-2 seconds"* (for screen recording). Overviews: Bird Eye, Aerial, Hero. Every other preset is a station
+  (`cameraPresets.STATION_PRESETS`): it frames a stall of that kind in use now (`stationActivity.ts` reads the roster,
+  the stalls and the live poses), a second click the next one, else the station's fixed view. A shot is a recipe in
+  the stall's or car's own frame (`stationShots.ts`), so it follows the layout the twin serves (L2 Charger only shows
+  when the build has L2 stalls). **Tour** (`tourPlanner.ts`, played by `CameraTour.tsx`): a hard cut every 1.5-2 s of
+  wall clock, each shot a slow drift, only the stations at work, an overview every 6+ station shots; a preset, Stop
+  Tour or a tap on a car ends it. `stationShots.test.ts` holds every shot, on every stall of all three builds, above
+  the ground, out of the machines, on one side of every hall wall, off the cabinets and light poles, and clear of
+  RoofXray's 32-40 degree band; add a shot and it is checked. Dev hooks: `window.__stationShot(kind, angle, i, t)`, `window.__activeStations()`.
 - **The charging halls (2026-11-30, `docs/CHARGE-HALL.md`):** each canopy has 4 walls and a door for each charger
   stall (`structurePlan.hallRect`, `hallDoors`, `hallWallSolids`; drawn by `ChargeHall.tsx` and the 2D plan). The
   walls stand OUTSIDE the roof edge (1.20 m at the sides, 0.96 m at the ends): an arm's rail bed and a charger cabinet
@@ -634,7 +646,7 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   column's turn-ins, and 31 routes on live0922 turned left off it mid-block, across the strip, the west avenue and two
   light poles (main: 0). `parkDirect.replay.test.ts` holds every staging route to it. The light poles' footings were
   not in the structure set then; they are since 2026-12-04 (the light-pole entry below). The
-  `Canopy` and `Robots` presets and the shot scripts' canopy x values moved with the halls. `TwinMotionDriver.dcfc30.test.ts` plays the layout the twin serves after otto-q-core 0853 moved the canopy A/B
+  `Canopy` and `Robots` presets (now DCFC Hall and the station shots) and the shot scripts' canopy x values moved with the halls. `TwinMotionDriver.dcfc30.test.ts` plays the layout the twin serves after otto-q-core 0853 moved the canopy A/B
   stalls (`__fixtures__/twinLayout.served1203.json`). Move a canopy and `sitePlan.canopies.test.ts`,
   `lanePaint.test.ts` and the hall tests above must still pass, and the layout seed is regenerated
   (`npm run layout:seed`, then `node scripts/checkLayoutGeometry.mjs`).

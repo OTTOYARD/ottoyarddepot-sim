@@ -18,7 +18,7 @@
 //   --url U            cockpit dev server (http://127.0.0.1:8080/)
 //   --profiles p,p     desktop (1440x900 @1x) and/or mobile (932x430 @3x, touch,
 //                      iPhone UA, CPU throttled --throttle x) (desktop,mobile)
-//   --presets a,b      camera presets (Bird Eye,Operator,Hero,Canopy)
+//   --presets a,b      camera presets (Bird Eye,Aerial,Hero,DCFC Hall; DCFC Hall was "Canopy", Aerial was "Operator")
 //   --secs N           seconds sampled per preset (12)   --settle N (3)
 //   --start N          fixture playback seconds before the first sample (40)
 //   --throttle X       CPU slowdown on the mobile profile (4)
@@ -48,7 +48,7 @@ const arg = (name, dflt) => {
 const list = (v) => String(v).split(",").map((s) => s.trim()).filter(Boolean);
 const URL_ = arg("url", "http://127.0.0.1:8080/");
 const PROFILES = list(arg("profiles", "desktop,mobile"));
-const PRESETS = list(arg("presets", "Bird Eye,Operator,Hero,Canopy"));
+const PRESETS = list(arg("presets", "Bird Eye,Aerial,Hero,DCFC Hall"));
 const SECS = Number(arg("secs", 12));
 const SETTLE = Number(arg("settle", 3));
 const START = Number(arg("start", 40));
