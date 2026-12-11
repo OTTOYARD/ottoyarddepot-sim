@@ -4,7 +4,8 @@ import live from "@/engine/__fixtures__/twinRun.live0922rec.json";
 import type { ActivityFeedRow } from "@/store/activityFeedStore";
 import type { TwinSnapshot, TwinVisitCard } from "@/lib/ottoTwin";
 import {
-  DASH, buildQCard, clock, currentVisitRows, needState, releaseWords, stallCodeMap, stepLabel, type QDepotCard,
+  DASH, buildQCard, clock, currentVisitRows, holdWhy, needState, releaseWords, stallCodeMap, stepLabel, waitsForWords,
+  type QDepotCard,
 } from "@/lib/vehicleQCard";
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -290,6 +291,55 @@ describe("buildQCard: moving, re-assigned, holding", () => {
     expect(buildQCard({ vehicleId: VID, card: DC_CHARGING, feed: [wait, sent] }).hold).toBeNull();
   });
 
+  it("a standing hold names the kind of space it waits for, from the decision's own row", () => {
+    const wash = row({ action: "task_start", outcome: "noop_no_candidate", standing: true,
+      rationale: { verb: "hold_no_space", stall_type: "wash_bay", purpose: "wash", need: "exterior_wash" } });
+    expect(holdWhy(wash)).toBe("no free wash bay");
+    const q = buildQCard({ vehicleId: VID, card: DC_CHARGING, feed: [row({ occurred_at: "2026-09-22T14:00:00+00:00" }), wash] });
+    expect(q.hold?.words).toBe("Waiting: no free wash bay");
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_in_queue", bay_stall_type: "service_bay" } })))
+      .toBe("no free service bay");
+    // no kind on the row: the verb's own words, as before
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_no_bay" } }))).toBe("no free bay");
+    expect(holdWhy(row({ outcome: "noop_no_candidate", rationale: { verb: "hold_in_staging", stall_type: "staging" } })))
+      .toBe("parked until it can leave");
+  });
+
+  it("a car parked in staging says what its open required work waits for (otto-q-core 0869)", () => {
+    const staged = (atoms: { svc: string; status: string; must_do: boolean }[]) => buildQCard({
+      vehicleId: VID,
+      snapshot: snap({ fleet: { counts: {}, total: 1, vehicles: [{
+        id: VID, av_id: "Waymo-AV-014", make: "Waymo", platform: null, state: "staged_awaiting_service", soc: 99,
+        stall_id: null, visit: { visit_id: "v", visit_status: "open", archetype: null, urgency: "standard",
+          arrived_at: CLOCK, target_soc: 100, soc_at_arrival: 99, est_charge_min: null, atoms } } as unknown as TwinSnapshot["fleet"]["vehicles"][number]] } }),
+    });
+    expect(staged([{ svc: "exterior_wash", status: "pending", must_do: true }]).hold?.words)
+      .toBe("In temporary staging. It waits for a wash bay.");
+    expect(staged([
+      { svc: "item_retrieval", status: "pending", must_do: true },
+      { svc: "exterior_wash", status: "pending", must_do: true },
+      { svc: "software_update", status: "in_progress", must_do: true },
+      { svc: "remote_diagnostics", status: "pending", must_do: false },
+    ]).hold?.words).toBe("In temporary staging. It waits for a wash bay and a technician.");
+    // nothing required is open: the plain words, never an invented reason
+    expect(staged([{ svc: "exterior_wash", status: "done", must_do: true }]).hold?.words)
+      .toBe("In temporary staging until its next step");
+  });
+
+  it("waitsForWords names each place once, in the card's order, and only for open required work", () => {
+    expect(waitsForWords([
+      { svc: "exterior_wash", state: "open", mustDo: true },
+      { svc: "mechanical_pm", state: "open", mustDo: true },
+      { svc: "tire_rotation", state: "open", mustDo: true },
+      { svc: "charge", state: "active", mustDo: true },
+      { svc: "cosmetic_repair", state: "open", mustDo: false },
+    ])).toBe("a service bay and a wash bay");
+    expect(waitsForWords([{ svc: "software_update", state: "open", mustDo: true },
+      { svc: "interior_deep_clean", state: "open", mustDo: true }]))
+      .toBe("a fast-charger post for its cabin clean and its software update");
+    expect(waitsForWords([{ svc: "unknown_service", state: "open", mustDo: true }])).toBe("");
+  });
+
   it("reads only the visit the car is on (rows before its last departure are another visit)", () => {
     const rows = [
       row({ occurred_at: "2026-09-22T10:00:00+00:00", action: "reservation_reopt", target: "NASH-SVC-03" }),
@@ -526,7 +576,7 @@ describe("the service bay seat: what OTTO-Q seated the car for, who does it, and
   const T0 = "2026-11-17T14:03:50+00:00", T1 = "2026-11-17T14:43:21+00:00", MID = "2026-11-17T14:16:19+00:00";
   const inBay = (
     work: string[] | null, clockAt = MID, soc = 91,
-    seat: { why?: Record<string, string> | null; since?: string | null; ends_at?: string | null } = {}, state = "in_service_bay",
+    seat: { why?: Record<string, string> | null; since?: string | null; ends_at?: string | null; brakes?: boolean | null } = {}, state = "in_service_bay",
   ) => snap({
     run: { sim_run_id: "r", status: "running", sim_clock: clockAt } as never,
     fleet: { counts: {}, total: 1, vehicles: [{
@@ -593,6 +643,31 @@ describe("the service bay seat: what OTTO-Q seated the car for, who does it, and
       title: "Scheduled maintenance and tire rotation", by: "by a technician and the bay's tire machine",
       words: "The heads go down to the wheels' height. A technician does the scheduled maintenance.",
     });
+  });
+
+  it("says a technician renews the brakes on a maintenance seat that renews them, with the tire machine parked (0870)", () => {
+    const why = { mechanical_pm: "brake wear 81%, at or over the 80% line: a technician renews the brakes" };
+    const q = buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm"], MID, 91, { brakes: true, why }) });
+    expect(q.bayService).toMatchObject({
+      title: "Scheduled maintenance and brake renewal", by: "by a technician", brakes: true,
+      words: "A technician renews the brakes and does the scheduled maintenance. The tire machine stays parked.",
+      why: "Scheduled maintenance: brake wear 81%, at or over the 80% line: a technician renews the brakes.",
+    });
+    // with a tire job on the same seat, the machine does it first and then parks its arms for the brakes
+    const both = buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm", "tire_rotation"], MID, 91, { brakes: true }),
+      bayTire: { phase: "working", job: "rotation", step: "The heads go down to the wheels' height" } });
+    expect(both.bayService).toMatchObject({
+      title: "Scheduled maintenance, tire rotation and brake renewal", by: "by a technician and the bay's tire machine",
+      words: "The heads go down to the wheels' height. A technician renews the brakes when the tire machine has parked its arms, and does the scheduled maintenance.",
+    });
+    // a seat that does not renew them, or carries no flag (a snapshot from before 0870), reads as before
+    for (const seat of [{ brakes: false }, {}]) {
+      expect(buildQCard({ vehicleId: VID, snapshot: inBay(["mechanical_pm"], MID, 91, seat) }).bayService)
+        .toMatchObject({ title: "Scheduled maintenance", words: "A technician does the scheduled maintenance.", brakes: false });
+    }
+    // the flag means nothing without maintenance on the seat
+    expect(buildQCard({ vehicleId: VID, snapshot: inBay(["fault_repair"], MID, 91, { brakes: true }) }).bayService)
+      .toMatchObject({ title: "Fault repair", words: "A technician repairs the fault.", brakes: false });
   });
 
   it("shows no row for a car in no service bay, and no meter it cannot compute", () => {
