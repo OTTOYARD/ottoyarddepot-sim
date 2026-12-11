@@ -17,7 +17,7 @@
 //
 // Runs only in backend-twin mode (active sim_run + offline engine NOT running).
 // ============================================================================
-import { publishVehiclePorts, vehiclePort } from '@/lib/ottoChargeArm/vehiclePort';
+import { publishVehiclePorts, vehicleDrawnAs, vehiclePort } from '@/lib/ottoChargeArm/vehiclePort';
 import { publishVehicleModels, vehicleModelKey } from '@/lib/fleetModels/vehicleModel';
 import { fleetModelKeyFor, type FleetModelKey } from '@/lib/fleetModels/assign';
 import { cleanSessionProgram } from '@/lib/ottoCleanArm/cleanSession';
@@ -1347,6 +1347,7 @@ class TwinMotionDriver {
         chargerFaulted: this.twinChargerFaulted.has(e.stallId),
         // where the base goes: the car's inlet as the twin says it, and its home while this car is in the stall
         port: vehiclePort(id),
+        drawnAs: vehicleDrawnAs(id),
         toward: this.stallPos.get(e.stallId) ? towardFor(this.stallPos.get(e.stallId)!.x) : -1,
         parkSlideM: this.chargeParkSlideAt(e.stallId),
       });

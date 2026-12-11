@@ -46,16 +46,27 @@ the stall's middle, whichever way the stall faces.
 
 `solveMate(target, armOnCarsRight)` returns where the base stands, which connector comes forward and the joint
 angles. It refuses a car whose inlet is on the flank away from the arm. Rail positions are metres from the stall's
-middle along the arm's +X (2026-11-13):
+middle along the arm's +X (2026-11-13; cross-slide values since 2026-12-11, below):
 
 | Vehicle | Arm on the car's left | Arm on the car's right | Connector |
 |---|---|---|---|
-| Waymo Ojai | rail -1.96, cross-slide -0.04 | refused: inlet on the other side | CCS1 |
-| Jaguar I-PACE | rail +1.10, cross-slide +0.01 | refused | CCS1 |
-| Zoox | rail -1.29, cross-slide +0.04 | rail -1.29, cross-slide +0.04 (it drives in either way) | CCS1 |
+| Waymo Ojai | rail -1.96, cross-slide -0.02 | refused: inlet on the other side | CCS1 |
+| Jaguar I-PACE | rail +1.10, cross-slide +0.03 | refused | CCS1 |
+| Zoox | rail -1.29, cross-slide +0.07 | rail -1.29, cross-slide +0.07 (it drives in either way) | CCS1 |
 | Tesla Cybercab | rail -2.35 (unfolds at -2.50), cross-slide +0.40 | rail +2.35 (unfolds at +2.50), cross-slide +0.60 | NACS |
-| Tesla Model Y | rail -2.065, cross-slide 0.00 | refused | NACS |
-| Lucid Gravity | rail -1.93, cross-slide -0.04 | refused | NACS |
+| Tesla Model Y | rail -2.065, cross-slide +0.12 | refused | NACS |
+| Lucid Gravity | rail -1.93, cross-slide 0.00 | refused | NACS |
+
+**The plug meets the inlet on the skin (2026-12-11).** Chase: *"Some of the charging ports are floating off cars."*
+The ring and the plug stood at half the car's widest width. A flank tapers toward the tail and leans in above the
+waist, so a side inlet is inside that line: 1.6 cm on the Ojai, 2.0 on the I-PACE, 2.4 on the Zoox, 4.7 on the
+Lucid, and 12.5 cm on the Model Y, whose inlet is on a panel facing 41 degrees toward the tail. `fleetModels/ports.ts`
+(`sideInletOnBody`, `inletHalfWidthM`) finds the skin at the inlet; the model builder, the yard's ring (`Vehicle3D`)
+and the arm (`MateTarget.inletHalfM`, through `vehiclePort.twinInletHalfM` with the model the car is drawn as) all read
+it. The cross-slide carries the base in by the difference, so the joint angles, and every clearance measured on them,
+are unchanged; `armFleetClearance.test.ts` still holds every part 0.10 m off each body. A car with no port from the
+twin keeps the old inlet's fore/aft and height, now on its model's skin (`vehiclePort.fallbackArmTarget`). The plug
+still comes in square to the flank, so on the Model Y's angled panel it meets the inlet's centre at an angle.
 
 ## The order of a mate
 

@@ -1,5 +1,6 @@
 import { PLAN_UNITS_PER_METRE } from '@/lib/ottoChargeArm/cobotSpec';
-import { vehiclePort } from '@/lib/ottoChargeArm/vehiclePort';
+import { fallbackInletHalfM, twinInletHalfM, vehiclePort } from '@/lib/ottoChargeArm/vehiclePort';
+import { inletYawInYard } from '@/lib/fleetModels/ports';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -312,7 +313,12 @@ export function VehicleFleet({ vehicles }: { vehicles: Vehicle[] }) {
       const p = tp ? { along: tp.along_m, height: tp.height_m } : portFor(v.id, v.oem);
       // local +X is the car's LEFT flank
       const side: 1 | -1 = tp && tp.face !== 'rear' ? (tp.face === 'left' ? 1 : -1) : portSideFor(v.id, stallToward);
-      const halfW = tp ? (tp.width_m / 2) * PLAN_UNITS_PER_METRE : CAR_W_PU / 2;
+      // A side inlet sits ON the skin of the model the car is drawn as, not at its widest line: a flank tapers toward
+      // the tail and leans in above the waist (2026-12-11: *"some of the charging ports are floating off cars"*). The arm
+      // solves its plug to the same depth (vehiclePort.twinInletHalfM, fallbackInletHalfM). The generic car is a box.
+      const spec = model && (!tp || tp.face !== 'rear') ? fleetSpec(model) : undefined;
+      const halfW = !model ? CAR_W_PU / 2
+        : (tp ? twinInletHalfM(tp, model) : fallbackInletHalfM(p.along, p.height, model)) * PLAN_UNITS_PER_METRE;
       const pv = tp?.face === 'rear'
         ? { x: tp.lateral_m * -PLAN_UNITS_PER_METRE, y: portInVehicleFrame(0, tp.height_m, 0, 1).y, z: -(tp.length_m / 2) * PLAN_UNITS_PER_METRE }
         : portInVehicleFrame(p.along, p.height, halfW, side);
@@ -324,7 +330,11 @@ export function VehicleFleet({ vehicles }: { vehicles: Vehicle[] }) {
         // The socket is authored with its normal on +X; on the -X flank the whole
         // group turns about Y so the recess still sinks INTO the bodywork.
         // (a rear inlet's ring faces back: the socket's +X normal turned to the car's -Z)
-        port: { pos: [pv.x, pv.y, pv.z], yaw: tp?.face === 'rear' ? Math.PI / 2 : side > 0 ? 0 : Math.PI },
+        // (on a model, the socket turns with the panel it is set in: a Model Y's faces 41 degrees toward the tail)
+        port: {
+          pos: [pv.x, pv.y, pv.z],
+          yaw: tp?.face === 'rear' ? Math.PI / 2 : spec ? inletYawInYard(spec, p.along, p.height, side > 0 ? 'left' : 'right') : side > 0 ? 0 : Math.PI,
+        },
         live: v.status === 'charging',
         plan: v.position,
         model,

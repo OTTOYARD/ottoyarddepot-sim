@@ -74,6 +74,10 @@ export interface MateTarget {
   presentsEitherSide?: boolean;
   lengthM: number;
   widthM: number;
+  /** A side inlet's depth: the car's centreline to the inlet's face, metres (fleetModels/ports.inletHalfWidthM). A
+   *  flank tapers toward the tail and leans in above the waist, so this is up to 12.5 cm less than `widthM / 2` (a
+   *  Model Y). Absent, the inlet is taken to be at `widthM / 2`. */
+  inletHalfM?: number;
 }
 
 export interface Mate {
@@ -166,7 +170,9 @@ export function solveMate(t: MateTarget, armOnCarsRight: boolean, spec: CobotSpe
   // depotPlacement.portInArmFrame: x = -toward * along, and toward is +1 where the arm is on the car's right.
   const toward = armOnCarsRight ? 1 : -1;
   const half = t.widthM / 2;
-  const flankStandoffM = PEDESTAL_TO_CAR_CENTRE_M - half;
+  // A side inlet's face, not the car's widest line: the plug meets the inlet on the skin (the cross-slide carries the
+  // base in by the difference, so the arm's joints, and every clearance measured on them, stay as they were).
+  const flankStandoffM = PEDESTAL_TO_CAR_CENTRE_M - (t.face === 'rear' ? half : t.inletHalfM ?? half);
   const head = ARM_REACH.heads.includes(t.connector) ? t.connector : null;
   const fail = (reason: Mate['reason'], port: Vec3): Mate =>
     ({ ok: false, reason, slideM: 0, unfoldSlideM: 0, crossM: 0, head, ik: null, axisPort: port, normal: { x: 0, y: 0, z: -1 }, port, flankStandoffM, planClearanceM: null });

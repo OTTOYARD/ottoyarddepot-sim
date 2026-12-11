@@ -1,5 +1,6 @@
-// Which fleet vehicle model the yard draws a car as. Pure, and a DRAWING choice only: nothing in the traffic model,
-// a clearance or a robot reads it.
+// Which fleet vehicle model the yard draws a car as. Pure, and a DRAWING choice: nothing in the traffic model or a
+// clearance reads it. One thing follows it since 2026-12-11: the charge arm's plug meets the inlet on that model's skin
+// (ottoChargeArm/vehiclePort.vehicleDrawnAs), so the plug and the ring on screen stay on one point.
 //
 // The twin's snapshot row is the only input. In order:
 //   1. `port.profile`, when the engine sends one and it is one of the six model keys (the engine's own word);

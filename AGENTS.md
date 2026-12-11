@@ -346,6 +346,10 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `mateSolver.test.ts`, `mateSequence.test.ts`, `armFleetClearance.test.ts` (the CAD arm against each
   vehicle's body), `armColumnClearance.test.ts` and `fleetEnvelope.test.ts`. ⚠️ A new vehicle, a moved inlet
   or a changed `ARM_REACH` needs all five, then `CAD_SPEC_WRITE=1` for the pose file and `cad/clash.py`.
+  **The plug and the ring meet the inlet on the model's skin (2026-12-11, *"some of the charging ports are floating off
+  cars"*):** `fleetModels/ports.sideInletOnBody` is the one place a side inlet's depth comes from (a Model Y's is 12.5 cm
+  inside its widest line); the cross-slide absorbs it, so the joints are unchanged. `depotIntegration.test.ts` holds the
+  plug on the ring and the ring on the skin, for every post and model, with and without a twin port.
   The cleaning arm and the wash machine have their own per-vehicle programs (next two entries). `docs/CHARGE-ARM-REACH.md`.
   `scripts/liveChargeShots.mjs --run <id>` films live mates and prints each arm's base position.
 - **OTTO-WASH plays each vehicle's own program (2026-11-13).** Chase: *"train all robotics individually for each
