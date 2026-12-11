@@ -217,20 +217,23 @@ export function stationShot(kind: StationKind, angle: number, s?: Subject): Shot
       return a === 0
         ? aboutCar(kind, label, sub, { along: 0.5, left: 3.4, up: 1.6 },
           { relFrom: 156, relTo: 140, pitchFrom: 26, distFrom: 12, distTo: 10 })
-        // from ahead of the cabinet, high over the car's port front quarter, looking back along the flank at the arm
+        // from above the car's port front quarter, down through the faded roof onto the arm at the port. Steeper than
+        // RoofXray's 40 degrees all through the shot: at 38-42 the roof stayed solid, and an end stall's lens looked
+        // through the hall's end wall.
         : aboutCar(kind, label, sub, { along: 0, left: 3.0, up: 1.4 },
-          { relFrom: 32, relTo: 52, pitchFrom: 38, pitchTo: 42, distFrom: 12, distTo: 10 });
+          { relFrom: 32, relTo: 52, pitchFrom: 50, pitchTo: 54, distFrom: 12, distTo: 10.5 });
     }
     case 'cleanArm': {
       const sub = s ?? defaultSubject('dcfc');
       const label = `OTTO-CLEAN ARM · ${sub.stallId ?? stall}`.replace(/ · $/, '');
       // The clean arm hangs over the car from the canopy and reaches in at the port flank: from above and behind,
-      // steep enough that the roof fades (RoofXray); or high off the car's right front, looking across its roof.
+      // or high off the car's right front, looking across its roof. Both steeper than RoofXray's 40 degrees, so the
+      // roof fades whatever shot came before (at 36 it stayed solid after a level shot, and hid the arm).
       return a === 0
         ? aboutCar(kind, label, sub, { along: 0, left: 0.5, up: 2.8 },
           { relFrom: 200, relTo: 176, pitchFrom: 56, pitchTo: 58, distFrom: 16, distTo: 13.5 })
         : aboutCar(kind, label, sub, { along: 0, left: 1.5, up: 2.6 },
-          { relFrom: -35, relTo: -15, pitchFrom: 36, distFrom: 13, distTo: 11.5 });
+          { relFrom: -35, relTo: -15, pitchFrom: 44, pitchTo: 46, distFrom: 13, distTo: 11.5 });
     }
     case 'dcfcHall':
       // canopy A's hall from the south end of its west lane, looking north up the hall (the old 'Canopy' preset)

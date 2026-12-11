@@ -5,6 +5,7 @@ import { portFlank, chargerCabinet } from '@/lib/ottoChargeArm/depotPlacement';
 import { parkedHeading } from '@/engine/TwinMotionDriver';
 import { toWorld } from './coordUtils';
 import { keepAboveGround } from './cameraGround';
+import { XRAY_OFF_PITCH, XRAY_ON_PITCH } from './RoofXray';
 import { CAMERA_PRESETS, STATION_PRESETS, STATION_PRESET_NAMES, OVERVIEW_PRESET_NAMES, stationPresetsFor } from './cameraPresets';
 import {
   ANGLES, OVERVIEW_NAMES, STATION_KINDS, bearingOfHeading, carFramePoint, headingOfBearing, lensOf, orbitOf, overviewShot,
@@ -98,6 +99,21 @@ describe('station shots: every one is a shot a person can watch', () => {
       expect(turn, `${s.kind} ${s.label}`).toBeLessThanOrEqual(30);
       expect(Math.abs(s.to.dist - s.from.dist) / s.from.dist).toBeLessThanOrEqual(0.25);
       expect(Math.abs(s.to.pitch - s.from.pitch)).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('never looks down at a pitch where the roofs may or may not show: under 32 degrees all through a shot, or over 40', () => {
+    // RoofXray fades the roofs above 40 degrees and brings them back below 32. In between, what shows depends on the
+    // shot before: a 38-42 degree charge-arm shot played with the roofs solid, through them.
+    const deg = (r: number) => (r * 180) / Math.PI;
+    for (const s of all) {
+      const pitches = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const p = shotPose(s, t), d = v(p.target).sub(v(p.position)).normalize();
+        return deg(Math.asin(-d.y));
+      });
+      const solid = pitches.every((x) => x < deg(XRAY_OFF_PITCH));
+      const faded = pitches.every((x) => x > deg(XRAY_ON_PITCH));
+      expect(solid || faded, `${s.kind} ${s.label}: ${pitches.map((x) => x.toFixed(1)).join(' ')}`).toBe(true);
     }
   });
 
