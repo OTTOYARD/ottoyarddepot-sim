@@ -14,6 +14,7 @@ import { TwinBackgroundTab } from '@/components/tabs/TwinBackgroundTab';
 import { TwinResearchTab } from '@/components/tabs/TwinResearchTab';
 import { TwinRoboticsTab } from '@/components/tabs/TwinRoboticsTab';
 import { TwinPowerTab } from '@/components/tabs/TwinPowerTab';
+import { TwinCapacityTab } from '@/components/tabs/TwinCapacityTab';
 
 const tabComponents: Record<CockpitTab, () => JSX.Element> = {
   controls: OperatorConsole,             // run the world: scenario, transport, speed, variability, injections
@@ -27,6 +28,7 @@ const tabComponents: Record<CockpitTab, () => JSX.Element> = {
   background: TwinBackgroundTab,         // what the screen shows and why it is built this way, every number read live
   research: TwinResearchTab,             // the research wing's findings (ottoq_research_feed, otto-q-core 0793): research, not live
   power: TwinPowerTab,                   // the depot's electrical one-line, each transformer's load and temperature (ottoq_power_one_line, otto-q-core 0810)
+  capacity: TwinCapacityTab,             // the lab's capacity curve: how many cars a day before the wait breaks (otto-q-core lab/research/p4_max_throughput): research, not live
   robotics: TwinRoboticsTab,             // the robots' engineering CAD to the last screw (public/cad, cad/build.py): design data, not live
 };
 

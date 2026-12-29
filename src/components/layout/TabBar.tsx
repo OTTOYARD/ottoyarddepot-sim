@@ -43,6 +43,8 @@ const tabs: { id: CockpitTab; label: string }[] = [
   { id: 'research', label: 'Research' },
   // Power comes last: the number keys 1-0 belong to the first ten tabs.
   { id: 'power', label: 'Power' },
+  // Capacity is the research lab's too (the flask marks it): the most cars a day before the wait for a post breaks.
+  { id: 'capacity', label: 'Capacity' },
 ];
 
 /** `trailing` sits at the header's top-right, outside the (wrapping) tab row: the panel's expand button. */
@@ -66,7 +68,7 @@ export const TabBar = ({ trailing }: { trailing?: ReactNode } = {}) => {
                   doing. Violet dot so the eye finds it. */}
               {isOttoQ && <span className="w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" />}
               {/* Research is the research wing's, not the live depot's: the flask says so before the tab is opened. */}
-              {tab.id === 'research' && <FlaskConical size={11} aria-hidden className="text-amber-300 shrink-0" />}
+              {(tab.id === 'research' || tab.id === 'capacity') && <FlaskConical size={11} aria-hidden className="text-amber-300 shrink-0" />}
               {/* Robotics is design data (the CAD), not the live depot: the wrench says so before the tab is opened. */}
               {tab.id === 'robotics' && <Wrench size={11} aria-hidden className="text-sky-300 shrink-0" />}
               {tab.label}

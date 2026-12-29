@@ -76,7 +76,7 @@ export function runFromSearch(search: string): string | null {
 }
 
 /** The twin's tabs a link may open (simulationStore's CockpitTab). */
-const LINK_TABS = ['background', 'controls', 'ottoq', 'agent', 'kpis', 'history', 'world', 'copilot', 'value', 'research', 'robotics', 'power'] as const;
+const LINK_TABS = ['background', 'controls', 'ottoq', 'agent', 'kpis', 'history', 'world', 'copilot', 'value', 'research', 'robotics', 'power', 'capacity'] as const;
 export type LinkTab = (typeof LINK_TABS)[number];
 const LINK_ROBOTS = ['charge_arm', 'clean_arm', 'wash_gantry', 'tire_cell'] as const;
 /** Keys older links carry, and the machine each one opens now. The cockpits' links name `tire_bay`: keep it working. */

@@ -1,0 +1,5 @@
+{
+ "what": "The lab's capacity curve, bundled for when the research feed carries none. EMPTY ON PURPOSE: the first curve (read 2026-12-29T02:23Z) was withdrawn, because its cars came home at 45 to 60% battery and its day began with the whole fleet at the depot. otto-q-core lab/research/p4_max_throughput/README.md says what was wrong. The corrected curve goes here when its days are run and checked.",
+ "read_at": null,
+ "sites": []
+}

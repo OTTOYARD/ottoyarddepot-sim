@@ -243,11 +243,11 @@ describe('a payload it cannot draw', () => {
 });
 
 describe('navigation', () => {
-  it('puts Robotics right after OTTO-Q and Research after Value (only Power follows it), and marks Research with the flask', () => {
+  it('puts Robotics right after OTTO-Q and Research after Value (only Power and Capacity follow it), and marks Research with the flask', () => {
     render(<TabBar />);
     const tabs = screen.getAllByRole('button');
     expect(tabs.map((b) => b.textContent)).toEqual([
-      'Background', 'Control', 'OTTO-Q', 'Robotics', 'Agent', 'KPIs', 'Runs', 'Diagnostics', 'Copilot', 'Value', 'Research', 'Power',
+      'Background', 'Control', 'OTTO-Q', 'Robotics', 'Agent', 'KPIs', 'Runs', 'Diagnostics', 'Copilot', 'Value', 'Research', 'Power', 'Capacity',
     ]);
     expect(tabs[10].querySelector('svg')).not.toBeNull();
   });
