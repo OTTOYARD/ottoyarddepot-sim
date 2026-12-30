@@ -69,7 +69,7 @@ const WHY: Record<string, { main: Main; label: string }> = {
   sensor_soil: { main: "service", label: "A sensor is dirty" },
   rider_flag_cleaning: { main: "service", label: "A rider reports a dirty cabin" },
   daily_check_in: { main: "service", label: "The daily check is due" },
-  timer_backstop: { main: "service", label: "The daily check is late" },
+  timer_backstop: { main: "service", label: "The car was away too long" },
   wash_cadence: { main: "service", label: "A wash is due" },
   service_interval_due: { main: "service", label: "Planned service is due" },
   fault_major: { main: "service", label: "A fault" },

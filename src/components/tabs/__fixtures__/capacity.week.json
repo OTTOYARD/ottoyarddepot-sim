@@ -1,0 +1,1481 @@
+{
+ "what": "fixture: the shape (v 5) of otto-q-core lab/research/p4_max_throughput/capacity.json, made-up numbers",
+ "v": 5,
+ "read_at": "2026-12-30T13:00:00+00:00",
+ "standard_min": 30,
+ "pass_pct": 95,
+ "site": {
+  "posts": 30,
+  "wash_bays": 3,
+  "service_bays": 2
+ },
+ "days": [
+  {
+   "kind": "mild week",
+   "air_c": 20,
+   "largest": 410,
+   "holds_in_the_fast_model": 410,
+   "first_that_fails": 435,
+   "fails_because": "in the fast model it holds on 41 of 48 Saturdays",
+   "few": 410,
+   "days_at_largest": 3,
+   "sizes": [
+    {
+     "fleet": 410,
+     "days": 3,
+     "pass": true,
+     "over_a_day": 0.3
+    }
+   ],
+   "chance": [
+    {
+     "fleet": 310,
+     "pass": true,
+     "days": 336,
+     "days_pass": 336,
+     "within": 100.0,
+     "worst_day_within": 80.0,
+     "avg": 0.2,
+     "p95": 1,
+     "max": 7,
+     "charges": 279,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.4,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.2,
+       "p95": 1,
+       "max": 7,
+       "charges": 279
+      }
+     }
+    },
+    {
+     "fleet": 385,
+     "pass": true,
+     "days": 336,
+     "days_pass": 336,
+     "within": 100.0,
+     "worst_day_within": 80.0,
+     "avg": 0.7,
+     "p95": 4,
+     "max": 11,
+     "charges": 346,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 1.3,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.6,
+       "p95": 4,
+       "max": 11,
+       "charges": 346
+      }
+     }
+    },
+    {
+     "fleet": 410,
+     "pass": true,
+     "days": 336,
+     "days_pass": 335,
+     "within": 99.9,
+     "worst_day_within": 80.0,
+     "avg": 1.1,
+     "p95": 5,
+     "max": 13,
+     "charges": 369,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 47,
+       "within": 99.9,
+       "avg": 2.0,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 0.9,
+       "p95": 5,
+       "max": 13,
+       "charges": 369
+      }
+     }
+    },
+    {
+     "fleet": 435,
+     "pass": false,
+     "days": 336,
+     "days_pass": 324,
+     "within": 99.4,
+     "worst_day_within": 80.0,
+     "avg": 2.0,
+     "p95": 9,
+     "max": 17,
+     "charges": 391,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 46,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 41,
+       "within": 99.4,
+       "avg": 3.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 45,
+       "within": 99.4,
+       "avg": 1.6,
+       "p95": 9,
+       "max": 17,
+       "charges": 391
+      }
+     }
+    },
+    {
+     "fleet": 460,
+     "pass": false,
+     "days": 336,
+     "days_pass": 287,
+     "within": 97.0,
+     "worst_day_within": 80.0,
+     "avg": 4.4,
+     "p95": 18,
+     "max": 31,
+     "charges": 414,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 47,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 45,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 36,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 30,
+       "within": 97.0,
+       "avg": 7.9,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 33,
+       "within": 97.0,
+       "avg": 3.5,
+       "p95": 18,
+       "max": 31,
+       "charges": 414
+      }
+     }
+    },
+    {
+     "fleet": 510,
+     "pass": false,
+     "days": 336,
+     "days_pass": 171,
+     "within": 83.0,
+     "worst_day_within": 80.0,
+     "avg": 19.5,
+     "p95": 60,
+     "max": 88,
+     "charges": 459,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 40,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 41,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 39,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 30,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 8,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 2,
+       "within": 83.0,
+       "avg": 35.1,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 11,
+       "within": 83.0,
+       "avg": 15.6,
+       "p95": 60,
+       "max": 88,
+       "charges": 459
+      }
+     }
+    }
+   ],
+   "bay": {
+    "n": 40,
+    "days": 4,
+    "within": 97.5,
+    "max": 41,
+    "planned": 30
+   },
+   "levels": [
+    {
+     "fleet": 410,
+     "run": "000000c1-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 377,
+      "avg": 1.2,
+      "p95": 6,
+      "max": 18,
+      "within": 100.0
+     },
+     "wash": {
+      "n": 103,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 377,
+     "visits_a_car": 1.1,
+     "washes": 103,
+     "charges": 377,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {
+      "ahead_of_rush": {
+       "visits": 300,
+       "battery_at_call": 17.2,
+       "battery_at_plug": 15.0,
+       "wait": 1.4
+      },
+      "low_soc_reserve": {
+       "visits": 50,
+       "battery_at_call": 9.8,
+       "battery_at_plug": 7.7,
+       "wait": 2.0
+      },
+      "sensor_soil": {
+       "visits": 12,
+       "battery_at_call": 54.1,
+       "battery_at_plug": 53.0,
+       "wait": 1.0
+      },
+      "fault_major": {
+       "visits": 5,
+       "battery_at_call": 61.0,
+       "battery_at_plug": 60.0,
+       "wait": 0.0
+      },
+      "fault_safety_critical": {
+       "visits": 2,
+       "battery_at_call": 40.0,
+       "battery_at_plug": 39.0,
+       "wait": 0.0
+      }
+     },
+     "mwh_a_day": 30.1,
+     "peak_kw": 2100,
+     "day": "Friday",
+     "at_gate": {
+      "n": 377,
+      "avg": 1.2,
+      "p95": 6,
+      "max": 18,
+      "within": 100.0
+     },
+     "in_city": null,
+     "called_to_charge": {
+      "n": 350,
+      "median": 16.4,
+      "p5": 9.1,
+      "p95": 23.8,
+      "most": 24.9,
+      "over_20_pct": 21.0
+     }
+    },
+    {
+     "fleet": 410,
+     "run": "000000c1-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 377,
+      "avg": 3.4,
+      "p95": 15,
+      "max": 44,
+      "within": 99.2
+     },
+     "wash": {
+      "n": 103,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 99.8,
+     "over": 1,
+     "gate_to_ready": 84.0,
+     "visits": 402,
+     "visits_a_car": 1.1,
+     "washes": 103,
+     "charges": 377,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {
+      "ahead_of_rush": {
+       "visits": 300,
+       "battery_at_call": 17.2,
+       "battery_at_plug": 15.0,
+       "wait": 1.4
+      },
+      "low_soc_reserve": {
+       "visits": 50,
+       "battery_at_call": 9.8,
+       "battery_at_plug": 7.7,
+       "wait": 2.0
+      },
+      "sensor_soil": {
+       "visits": 12,
+       "battery_at_call": 54.1,
+       "battery_at_plug": 53.0,
+       "wait": 1.0
+      },
+      "fault_major": {
+       "visits": 5,
+       "battery_at_call": 61.0,
+       "battery_at_plug": 60.0,
+       "wait": 0.0
+      },
+      "fault_safety_critical": {
+       "visits": 2,
+       "battery_at_call": 40.0,
+       "battery_at_plug": 39.0,
+       "wait": 0.0
+      }
+     },
+     "mwh_a_day": 30.1,
+     "peak_kw": 2100,
+     "day": "Saturday",
+     "at_gate": {
+      "n": 377,
+      "avg": 3.4,
+      "p95": 15,
+      "max": 44,
+      "within": 99.2
+     },
+     "in_city": {
+      "n": 4,
+      "avg": 9.5,
+      "p95": 21,
+      "max": 21,
+      "within": 100.0
+     },
+     "called_to_charge": {
+      "n": 350,
+      "median": 16.4,
+      "p5": 9.1,
+      "p95": 23.8,
+      "most": 24.9,
+      "over_20_pct": 21.0
+     }
+    },
+    {
+     "fleet": 410,
+     "run": "000000c2-0000-4000-8000-000000000000",
+     "seed": 271828,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 377,
+      "avg": 2.9,
+      "p95": 12,
+      "max": 29,
+      "within": 100.0
+     },
+     "wash": {
+      "n": 103,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 377,
+     "visits_a_car": 1.1,
+     "washes": 103,
+     "charges": 377,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {
+      "ahead_of_rush": {
+       "visits": 300,
+       "battery_at_call": 17.2,
+       "battery_at_plug": 15.0,
+       "wait": 1.4
+      },
+      "low_soc_reserve": {
+       "visits": 50,
+       "battery_at_call": 9.8,
+       "battery_at_plug": 7.7,
+       "wait": 2.0
+      },
+      "sensor_soil": {
+       "visits": 12,
+       "battery_at_call": 54.1,
+       "battery_at_plug": 53.0,
+       "wait": 1.0
+      },
+      "fault_major": {
+       "visits": 5,
+       "battery_at_call": 61.0,
+       "battery_at_plug": 60.0,
+       "wait": 0.0
+      },
+      "fault_safety_critical": {
+       "visits": 2,
+       "battery_at_call": 40.0,
+       "battery_at_plug": 39.0,
+       "wait": 0.0
+      }
+     },
+     "mwh_a_day": 30.1,
+     "peak_kw": 2100,
+     "day": "Saturday",
+     "at_gate": {
+      "n": 377,
+      "avg": 2.9,
+      "p95": 12,
+      "max": 29,
+      "within": 100.0
+     },
+     "in_city": null,
+     "called_to_charge": {
+      "n": 350,
+      "median": 16.4,
+      "p5": 9.1,
+      "p95": 23.8,
+      "most": 24.9,
+      "over_20_pct": 21.0
+     }
+    }
+   ]
+  },
+  {
+   "kind": "July week",
+   "air_c": 27.1,
+   "largest": null,
+   "holds_in_the_fast_model": 360,
+   "first_that_fails": 385,
+   "fails_because": "in the fast model it holds on 44 of 48 Fridays",
+   "few": null,
+   "days_at_largest": 0,
+   "sizes": [],
+   "chance": [
+    {
+     "fleet": 310,
+     "pass": true,
+     "days": 336,
+     "days_pass": 336,
+     "within": 100.0,
+     "worst_day_within": 80.0,
+     "avg": 0.4,
+     "p95": 2,
+     "max": 9,
+     "charges": 279,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.7,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 100.0,
+       "avg": 0.3,
+       "p95": 2,
+       "max": 9,
+       "charges": 279
+      }
+     }
+    },
+    {
+     "fleet": 360,
+     "pass": true,
+     "days": 336,
+     "days_pass": 336,
+     "within": 99.9,
+     "worst_day_within": 80.0,
+     "avg": 1.3,
+     "p95": 6,
+     "max": 14,
+     "charges": 324,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 2.3,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.9,
+       "avg": 1.0,
+       "p95": 6,
+       "max": 14,
+       "charges": 324
+      }
+     }
+    },
+    {
+     "fleet": 385,
+     "pass": false,
+     "days": 336,
+     "days_pass": 328,
+     "within": 99.1,
+     "worst_day_within": 80.0,
+     "avg": 2.6,
+     "p95": 11,
+     "max": 20,
+     "charges": 346,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 48,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 44,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 45,
+       "within": 99.1,
+       "avg": 4.7,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 47,
+       "within": 99.1,
+       "avg": 2.1,
+       "p95": 11,
+       "max": 20,
+       "charges": 346
+      }
+     }
+    }
+   ],
+   "bay": null,
+   "levels": []
+  },
+  {
+   "kind": "January week",
+   "air_c": 4.2,
+   "largest": null,
+   "holds_in_the_fast_model": null,
+   "first_that_fails": 110,
+   "fails_because": "in the fast model it holds on 43 of 48 Mondays",
+   "few": null,
+   "days_at_largest": 0,
+   "sizes": [],
+   "chance": [
+    {
+     "fleet": 110,
+     "pass": false,
+     "days": 336,
+     "days_pass": 313,
+     "within": 97.2,
+     "worst_day_within": 80.0,
+     "avg": 0.9,
+     "p95": 3,
+     "max": 9,
+     "charges": 99,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 43,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 45,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 46,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 46,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 45,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 44,
+       "within": 97.2,
+       "avg": 1.6,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 44,
+       "within": 97.2,
+       "avg": 0.7,
+       "p95": 3,
+       "max": 9,
+       "charges": 99
+      }
+     }
+    },
+    {
+     "fleet": 160,
+     "pass": false,
+     "days": 336,
+     "days_pass": 290,
+     "within": 95.0,
+     "worst_day_within": 80.0,
+     "avg": 2.9,
+     "p95": 8,
+     "max": 22,
+     "charges": 144,
+     "over_a_day": 0.1,
+     "visits_a_car": 0.92,
+     "kwh_a_car": 71.0,
+     "week": {
+      "monday": {
+       "days": 48,
+       "days_pass": 40,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "tuesday": {
+       "days": 48,
+       "days_pass": 42,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "wednesday": {
+       "days": 48,
+       "days_pass": 43,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "thursday": {
+       "days": 48,
+       "days_pass": 43,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "friday": {
+       "days": 48,
+       "days_pass": 41,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "saturday": {
+       "days": 48,
+       "days_pass": 41,
+       "within": 95.0,
+       "avg": 5.2,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      },
+      "sunday": {
+       "days": 48,
+       "days_pass": 40,
+       "within": 95.0,
+       "avg": 2.3,
+       "p95": 8,
+       "max": 22,
+       "charges": 144
+      }
+     }
+    }
+   ],
+   "bay": null,
+   "levels": []
+  }
+ ],
+ "surge": [],
+ "outage": [],
+ "bays": {
+  "days": 1500,
+  "largest": 450,
+  "sizes": [
+   {
+    "fleet": 610,
+    "jobs_a_day": null,
+    "late_pct": 100.0,
+    "avg": null,
+    "late_a_day": null,
+    "ahead_a_day": null,
+    "busy_pct": 100.0
+   },
+   {
+    "fleet": 310,
+    "jobs_a_day": 7.1,
+    "late_pct": 0.6,
+    "avg": 0.5,
+    "late_a_day": 0.04,
+    "ahead_a_day": 7.3,
+    "busy_pct": 31.0
+   },
+   {
+    "fleet": 410,
+    "jobs_a_day": 9.4,
+    "late_pct": 3.1,
+    "avg": 2.4,
+    "late_a_day": 0.29,
+    "ahead_a_day": 9.7,
+    "busy_pct": 44.0
+   },
+   {
+    "fleet": 510,
+    "jobs_a_day": 11.8,
+    "late_pct": 7.9,
+    "avg": 6.2,
+    "late_a_day": 0.93,
+    "ahead_a_day": 12.0,
+    "busy_pct": 57.0
+   }
+  ]
+ },
+ "assumes": [
+  "Each car drives 145 miles a day."
+ ],
+ "week": {
+  "largest": 410,
+  "kinds": [
+   "mild week"
+  ]
+ },
+ "year": {
+  "days": 1095,
+  "years": 3,
+  "sizes": [
+   {
+    "fleet": 210,
+    "days_pct": 97.1,
+    "within": 99.0,
+    "months_pct": {
+     "1": 78,
+     "2": 88,
+     "3": 99,
+     "4": 100,
+     "5": 100,
+     "6": 100,
+     "7": 100,
+     "8": 100,
+     "9": 100,
+     "10": 100,
+     "11": 99,
+     "12": 90
+    }
+   },
+   {
+    "fleet": 310,
+    "days_pct": 91.0,
+    "within": 97.2,
+    "months_pct": {
+     "1": 52,
+     "2": 70,
+     "3": 95,
+     "4": 100,
+     "5": 100,
+     "6": 100,
+     "7": 100,
+     "8": 100,
+     "9": 100,
+     "10": 100,
+     "11": 96,
+     "12": 78
+    }
+   },
+   {
+    "fleet": 410,
+    "days_pct": 80.4,
+    "within": 91.6,
+    "months_pct": {
+     "1": 10,
+     "2": 31,
+     "3": 84,
+     "4": 99.6,
+     "5": 100,
+     "6": 100,
+     "7": 100,
+     "8": 100,
+     "9": 100,
+     "10": 98,
+     "11": 80,
+     "12": 40
+    }
+   }
+  ]
+ },
+ "range": {
+  "kind": "mild week",
+  "sets": 32,
+  "days": 168,
+  "low": 335,
+  "middle": 410,
+  "high": 460,
+  "least": 285,
+  "most": 485,
+  "inputs": [
+   {
+    "input": "broken chargers at a time",
+    "low": 0.5,
+    "used": 1.4,
+    "high": 3,
+    "moves": -0.21
+   },
+   {
+    "input": "minutes of a charge, against those used",
+    "low": 0.9,
+    "used": 1,
+    "high": 1.2,
+    "moves": -0.62
+   },
+   {
+    "input": "miles a car a day, midweek",
+    "low": 125,
+    "used": 143,
+    "high": 170,
+    "moves": -0.55
+   }
+  ]
+ },
+ "planning": {
+  "kind": "mild week",
+  "steps": [
+   {
+    "what": "The software today",
+    "largest": 110,
+    "days": 168,
+    "days_pass": 167,
+    "next": {
+     "fleet": 135,
+     "days": 168,
+     "days_pass": 160,
+     "within": 98.2
+    }
+   },
+   {
+    "what": "Between 10% and 20% battery",
+    "largest": 410,
+    "days": 168,
+    "days_pass": 167,
+    "next": null
+   },
+   {
+    "what": "A way that never held",
+    "largest": null,
+    "days": 168,
+    "days_pass": null,
+    "next": null
+   }
+  ]
+ }
+}

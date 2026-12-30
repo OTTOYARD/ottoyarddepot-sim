@@ -2,10 +2,11 @@
 // throws, and never turns a missing number into a 0. The fixture's numbers are made up.
 import { describe, expect, it } from 'vitest';
 import {
-  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, headLevel, hourRows, longestWait, numText, otherRules, percentText, readCapacity, usualLevels,
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes,
 } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
+import weekFixture from '@/components/tabs/__fixtures__/capacity.week.json';
 
 const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
 
@@ -41,6 +42,37 @@ describe('readCapacity', () => {
     expect([availability(l), longestWait(l)]).toEqual([null, null]);
     expect(hourRows(l)).toEqual([]);
     expect(curvePoints(d)).toEqual([{ fleet: 150, pass: true, avg: null, p95: null, max: null }]);
+  });
+});
+
+describe('a table with one fleet for the whole week', () => {
+  const week = readCapacity(weekFixture)!, [m, july, jan] = week.days;
+  it('keeps a season that the full twin has not played, with the fast model\'s answer', () => {
+    expect(week.days.map((d) => [d.kind, d.largest, d.fast, fleetOf(d), d.levels.length])).toEqual([['mild week', 410, 410, 410, 3], ['July week', null, 360, 360, 0], ['January week', null, null, null, 0]]);
+    expect(readCapacity({ ...weekFixture, days: [{ kind: 'July week', levels: [] }] })).toBeNull();
+  });
+  it('names each day of a run of several days apart, and stands on the one with the longest waits', () => {
+    expect(new Set(m.levels.map(levelKey)).size).toBe(3);
+    expect(headLevel(m)).toMatchObject({ day: 'Saturday', run: m.levels[1].run });
+  });
+  it('reads the days of the week of each size, and finds the one that fails first', () => {
+    expect(m.chance[2].week.map((w) => [w.day, w.days_pass])).toEqual([['Monday', 48], ['Tuesday', 48], ['Wednesday', 48], ['Thursday', 48], ['Friday', 48], ['Saturday', 47], ['Sunday', 48]]);
+    expect(weakestDay(m.chance[3])).toMatchObject({ day: 'Saturday', days: 48, days_pass: 41 });
+    expect([weakestDay(m.chance[0]), weakestDay(undefined)]).toEqual([null, null]);
+    expect(weekSizes(m).map((c) => c.fleet)).toEqual([385, 410, 435, 460]);
+    expect([weekSizes(july), weekSizes(jan), weekSizes(mild)].map((r) => r.map((c) => c.fleet))).toEqual([[360, 385], [110, 160], []]);
+  });
+  it('reads the reasons for the visits, and the battery of the cars that came only to charge', () => {
+    expect(m.levels[0].why.low_soc_reserve).toEqual({ visits: 50, battery_at_call: 9.8 });
+    expect(m.levels[0].to_charge).toEqual({ n: 350, median: 16.4, most: 24.9, over_20: 21 });
+    expect([mild.levels[0].why, mild.levels[0].to_charge]).toEqual([{}, null]);
+  });
+  it('reads three years, their months, and the range when every input is off', () => {
+    expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
+    expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);
+    expect(week.range).toMatchObject({ sets: 32, low: 335, middle: 410, high: 460 });
+    expect(week.range?.inputs.map((x) => x.moves)).toEqual([-0.62, -0.55, -0.21]);      // the strongest first
+    expect(cap.range).toBeNull();
   });
 });
 
@@ -81,7 +113,7 @@ describe('what the tab works out', () => {
     const l = headLevel(mild)!;
     expect(availability(l)).toBe(93);
     expect(hourRows(l).map((r) => r.kind)).toEqual(['out', 'ready', 'charging', 'home', 'work', 'waiting']);
-    expect(longestWait(l)).toBe(24);
+    expect(longestWait(l)).toBe(27);      // of two days with this fleet, the one with the longer waits
   });
 });
 
