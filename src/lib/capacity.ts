@@ -36,6 +36,11 @@ export interface CapacityLevel {
   mwh_a_day: number | null; peak_kw: number | null;
   rest_day: number | null; rest_night: number | null;
 }
+/** One fleet size in the lab's fast model: `days` days, each with other chances, and how many of them met the standard. The waits are those of the average day. */
+export interface ChanceSize {
+  fleet: number; days: number; days_pass: number; pass: boolean;
+  avg: number | null; p95: number | null; max: number | null;
+}
 export interface CapacityDay {
   kind: string; air_c: number | null;
   /** the largest fleet tested that met the standard, and the next size tested, which did not */
@@ -44,6 +49,8 @@ export interface CapacityDay {
   few: number | null;
   /** each fleet size under the usual rules, judged on all its days together */
   sizes: { fleet: number; pass: boolean }[];
+  /** the fast model's days, smallest fleet first; empty in a table from before it had any */
+  chance: ChanceSize[];
   /** the service bays over all days of the kind: the jobs that came by themselves (repairs, tires, upkeep that was due), and `planned`, the upkeep
    *  that OTTO-Q did early in an empty bay. That upkeep never waits, so the lab keeps it out of `n` and `within` */
   bay: { n: number; within: number | null; max: number | null; planned: number | null } | null;
@@ -55,10 +62,23 @@ export interface BaySize { fleet: number; late: number; avg: number | null; jobs
 export interface Bays { days: number; largest: number | null; sizes: BaySize[] }
 /** Many cars called home in the same minute, on top of a normal day. */
 export interface SurgePoint { run: string; fleet: number; cars: number; avg: number | null; p95: number | null; max: number | null; within: number | null }
+/** One day of the full twin with a transformer that failed, and the same day without the failure. */
+export interface Outage {
+  run: string; fleet: number; from: string; to: string; posts_stopped: number;
+  with: OutageDay; without: OutageDay;
+}
+export interface OutageDay { avg: number | null; max: number | null; within: number | null; rider_hours_met: number | null }
 export interface Capacity {
   read_at: string; standard_min: number; pass_pct: number;
   site: { posts: number; wash_bays: number; service_bays: number } | null;
   days: CapacityDay[]; surge: SurgePoint[]; bays: Bays | null; assumes: string[];
+  /** the largest fleet that meets the standard on every kind of day of a mild week */
+  week: number | null;
+  /** the days of one Nashville year in the fast model, and the percent of them on which each fleet size meets the standard */
+  year: { days: number; sizes: { fleet: number; days_pct: number }[] } | null;
+  /** for each fleet size, the most cars that can come home in one minute with `pass_pct` percent of them at a charger within the standard; 0 for fewer than the least tried */
+  at_once: { days: number; least: number; most: { fleet: number; cars: number }[] } | null;
+  outage: Outage[];
 }
 
 // ── reading ──────────────────────────────────────────────────────────────────
@@ -100,12 +120,46 @@ function readBays(v: unknown): Bays | null {
   return days === null || !sizes.length ? null : { days, largest: num(v.largest), sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
 }
 
+function readChance(v: unknown): ChanceSize[] {
+  return list(v).flatMap((x) => {
+    const fleet = num(x.fleet), days = num(x.days), days_pass = num(x.days_pass);
+    return fleet === null || days === null || days_pass === null || typeof x.pass !== "boolean" ? []
+      : [{ fleet, days, days_pass, pass: x.pass, avg: num(x.avg), p95: num(x.p95), max: num(x.max) }];
+  }).sort((a, b) => a.fleet - b.fleet);
+}
+
+function readYear(v: unknown): Capacity["year"] {
+  if (!isObj(v)) return null;
+  const days = num(v.days), sizes = list(v.sizes).flatMap((x) => {
+    const fleet = num(x.fleet), days_pct = num(x.days_pct);
+    return fleet === null || days_pct === null ? [] : [{ fleet, days_pct }];
+  });
+  return days === null || !sizes.length ? null : { days, sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
+}
+
+function readAtOnce(v: unknown): Capacity["at_once"] {
+  if (!isObj(v)) return null;
+  const days = num(v.days), tried = list(v.rows).flatMap((x) => num(x.cars) ?? []), most = list(v.most).flatMap((x) => {
+    const fleet = num(x.fleet), cars = num(x.cars);
+    return fleet === null || cars === null ? [] : [{ fleet, cars }];
+  });
+  return days === null || !most.length || !tried.length ? null : { days, least: Math.min(...tried), most: most.sort((a, b) => a.fleet - b.fleet) };
+}
+
+function readOutage(v: unknown): Outage[] {
+  const side = (x: unknown): OutageDay | null => (isObj(x) ? { avg: num(x.avg), max: num(x.max), within: num(x.within), rider_hours_met: num(x.rider_hours_met) } : null);
+  return list(v).flatMap((x) => {
+    const run = str(x.run), fleet = num(x.fleet), from = str(x.from), to = str(x.to), posts_stopped = num(x.posts_stopped), a = side(x.with), b = side(x.without);
+    return !run || fleet === null || !from || !to || posts_stopped === null || !a || !b ? [] : [{ run, fleet, from, to, posts_stopped, with: a, without: b }];
+  });
+}
+
 function readDay(v: Obj): CapacityDay | null {
   const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null);
   if (!kind || !levels.length) return null;
   const b = isObj(v.bay) ? v.bay : {}, n = num(b.n);
   return {
-    kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), few: num(v.few), levels,
+    kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), few: num(v.few), levels, chance: readChance(v.chance),
     sizes: list(v.sizes).flatMap((x) => { const fleet = num(x.fleet); return fleet === null || typeof x.pass !== "boolean" ? [] : [{ fleet, pass: x.pass }]; }),
     bay: n === null ? null : { n, within: num(b.within), max: num(b.max), planned: num(b.planned) },
   };
@@ -119,6 +173,7 @@ export function readCapacity(v: unknown): Capacity | null {
   const s = isObj(v.site) ? v.site : {}, posts = num(s.posts), wash_bays = num(s.wash_bays), service_bays = num(s.service_bays);
   return {
     read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes), bays: readBays(v.bays),
+    week: isObj(v.week) ? num(v.week.largest) : null, year: readYear(v.year), at_once: readAtOnce(v.at_once), outage: readOutage(v.outage),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
       const fleet = num(x.fleet), cars = num(x.cars), run = str(x.run);
@@ -181,6 +236,17 @@ export function curvePoints(d: CapacityDay): CurvePoint[] {
   for (const z of d.sizes) { const p = by.get(z.fleet); if (p) p.pass = z.pass; }
   return [...by.values()];
 }
+
+/** The fast model's sizes for the chart: up to 50 cars past the size that fails, where the wait runs away. */
+export const chanceCurve = (d: CapacityDay): ChanceSize[] => d.chance.filter((c) => d.first_that_fails === null || c.fleet <= d.first_that_fails + 50);
+/** How many of the fast model's days a fleet size met the standard on, in words; "" when it did not run the size. */
+export const daysMet = (d: CapacityDay, fleet: number | null): string => {
+  const c = d.chance.find((x) => x.fleet === fleet);
+  return c ? `${c.days_pass} of ${c.days} days` : "";
+};
+/** The largest fleet that meets the standard on at least `pct` percent of the year's days, and that percent. */
+export const yearFleet = (y: NonNullable<Capacity["year"]>, pct: number): { fleet: number; days_pct: number } | null =>
+  y.sizes.filter((s) => s.days_pct >= pct).at(-1) ?? null;
 
 /** Under other rules: the largest fleet that met the standard with each, and the runs it stands on. */
 export function otherRules(d: CapacityDay): { arm: string; largest: number | null; failed: number | null }[] {

@@ -15,6 +15,7 @@
    "air_c": 19.8,
    "largest": 410,
    "first_that_fails": 510,
+   "fails_because": "31 of 48 days pass in the fast model",
    "few": 310,
    "sizes": [
     {
@@ -34,6 +35,83 @@
      "days": 1,
      "pass": false,
      "over_a_day": 2.0
+    }
+   ],
+   "chance": [
+    {
+     "fleet": 510,
+     "days": 48,
+     "days_pass": 31,
+     "pass": false,
+     "within": 99.9,
+     "worst_day_within": 95.2,
+     "avg": 8.2,
+     "p95": 31,
+     "max": 58,
+     "over_a_day": 21.4,
+     "days_nobody_over": 2,
+     "visits_a_car": 0.9,
+     "kwh_a_car": 70.1
+    },
+    {
+     "fleet": 110,
+     "days": 48,
+     "days_pass": 48,
+     "pass": true,
+     "within": 99.9,
+     "worst_day_within": 95.2,
+     "avg": 0.1,
+     "p95": 1,
+     "max": 3,
+     "over_a_day": 0.0,
+     "days_nobody_over": 48,
+     "visits_a_car": 0.9,
+     "kwh_a_car": 70.1
+    },
+    {
+     "fleet": 310,
+     "days": 48,
+     "days_pass": 48,
+     "pass": true,
+     "within": 99.9,
+     "worst_day_within": 95.2,
+     "avg": 1.2,
+     "p95": 8,
+     "max": 19,
+     "over_a_day": 0.2,
+     "days_nobody_over": 41,
+     "visits_a_car": 0.9,
+     "kwh_a_car": 70.1
+    },
+    {
+     "fleet": 410,
+     "days": 48,
+     "days_pass": 47,
+     "pass": true,
+     "within": 99.9,
+     "worst_day_within": 95.2,
+     "avg": 4.4,
+     "p95": 19,
+     "max": 34,
+     "over_a_day": 1.9,
+     "days_nobody_over": 20,
+     "visits_a_car": 0.9,
+     "kwh_a_car": 70.1
+    },
+    {
+     "fleet": 610,
+     "days": 48,
+     "days_pass": 0,
+     "pass": false,
+     "within": 99.9,
+     "worst_day_within": 95.2,
+     "avg": 31.5,
+     "p95": 95,
+     "max": 140,
+     "over_a_day": 190.0,
+     "days_nobody_over": 0,
+     "visits_a_car": 0.9,
+     "kwh_a_car": 70.1
     }
    ],
    "bay": {
@@ -518,6 +596,7 @@
    "air_c": 4.2,
    "largest": null,
    "first_that_fails": 210,
+   "fails_because": "in the full twin: charge",
    "few": null,
    "sizes": [
     {
@@ -527,6 +606,7 @@
      "over_a_day": 2.0
     }
    ],
+   "chance": [],
    "bay": null,
    "levels": [
     {
@@ -669,5 +749,114 @@
  "assumes": [
   "Each car drives 145 miles a day.",
   "The depot has power for all 30 chargers at once."
+ ],
+ "week": {
+  "largest": 310,
+  "kinds": [
+   "mild weekday",
+   "mild Friday",
+   "mild Saturday",
+   "mild Sunday"
+  ]
+ },
+ "year": {
+  "days": 365,
+  "sizes": [
+   {
+    "fleet": 210,
+    "days_pct": 100.0
+   },
+   {
+    "fleet": 260,
+    "days_pct": 99.7
+   },
+   {
+    "fleet": 310,
+    "days_pct": 96.2
+   },
+   {
+    "fleet": 360,
+    "days_pct": 84.1
+   },
+   {
+    "fleet": 410,
+    "days_pct": 58.9
+   },
+   {
+    "fleet": 460,
+    "days_pct": 22.2
+   },
+   {
+    "fleet": 510,
+    "days_pct": 0.0
+   },
+   {
+    "fleet": 560,
+    "days_pct": 0.0
+   }
+  ]
+ },
+ "at_once": {
+  "days": 24,
+  "most": [
+   {
+    "fleet": 410,
+    "cars": 0
+   },
+   {
+    "fleet": 210,
+    "cars": 30
+   },
+   {
+    "fleet": 310,
+    "cars": 20
+   }
+  ],
+  "rows": [
+   {
+    "fleet": 210,
+    "cars": 10,
+    "battery": 14.0,
+    "avg": 0.0,
+    "max": 1,
+    "within": 100.0
+   },
+   {
+    "fleet": 210,
+    "cars": 30,
+    "battery": 18.0,
+    "avg": 4.4,
+    "max": 31,
+    "within": 96.0
+   }
+  ]
+ },
+ "outage": [
+  {
+   "run": "000000d1-0000-4000-8000-000000000000",
+   "fleet": 410,
+   "from": "2026-09-02T21:59:00+00:00",
+   "to": "2026-09-03T01:59:00+00:00",
+   "posts_stopped": 4,
+   "posts_left": 24.2,
+   "with": {
+    "avg": 5.1,
+    "max": 77.0,
+    "within": 94.2,
+    "over": 30,
+    "rider_hours_met": 99.8,
+    "at_gate_under_5": 9,
+    "left_short": 0
+   },
+   "without": {
+    "avg": 1.5,
+    "max": 40.0,
+    "within": 99.7,
+    "over": 2,
+    "rider_hours_met": 99.9,
+    "at_gate_under_5": 0,
+    "left_short": 0
+   }
+  }
  ]
 }
