@@ -104,6 +104,7 @@ describe("one table for every name", () => {
     expect(publicLabel("cpsat_service")).toBe("Lexicographic planner");
     expect(publicLabel("nvidia_cuopt")).toBe("GPU planner");
     expect(publicLabel("nvidia_nemotron")).toBe("Agent");
+    expect(publicLabel("intelligence_battery_planner")).toBe("Battery planner");
     // the decision ledger's own key for the agent (ottoq_decisions.l2_engine), which no label map lists
     expect(publicLabel("nemotron")).toBe("Agent");
     expect(publicPhrase("greedy_constrained")).toBe("the heuristic planner");

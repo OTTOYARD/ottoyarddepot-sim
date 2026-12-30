@@ -351,52 +351,85 @@ export function variableGroups(rows: readonly CatalogRow[]): VariableGroup[] {
     });
 }
 
-// ── the intelligence ledger, per provider ─────────────────────────────────────
+// ── the intelligence ledger, per provider and role ────────────────────────────
 export interface ProviderFact {
+  /** Provider and role. The view has one row for each pair, so the provider alone does not identify a row. */
+  key: string;
   provider: string;
+  /** The card the row is drawn on: its provider's viewer name, shared by all of that provider's rows. */
+  card: string;
+  /** The row's own name. It is the card's name unless the provider makes more than one kind of call. */
   name: string;
-  role: string;
-  /** The provider's headline count and what it counts, from its own row. */
-  count: number | null;
-  counts: string;
-  /** The rest of the row, in words. */
-  rest: string;
-  /** The whole sentence: count, what it counts, and the rest. */
+  /** The row in words: its count, what it counts, and the rest. */
   line: string;
   last: string | null;
   first: string | null;
 }
 
+/** The battery planner's roles, in the order they happen: it plans during a run, and grades after a day ends. */
+const BATTERY_ROLES = ["planner", "hindsight"];
+
 /**
- * otto-q-core 0340/0341's view, one sentence per provider. The columns mean different things per provider (an agent's
- * work is captured decisions; a solver's is calls and proposals), so each provider gets the sentence its columns
- * support, and nothing is summed across them.
+ * otto-q-core 0340/0341's view, one sentence per row. The columns mean different things per provider (an agent's work is
+ * captured decisions; a solver's is calls and proposals), so each provider gets the sentence its columns support, and
+ * nothing is summed across them.
+ *
+ * The battery planner has two rows (read in otto-q-core, 2026-12-30). `planner` (0804) proposes one charge plan for the
+ * site battery a call. `hindsight` (0805) solves a finished day again on the load that really came, and grades what the
+ * battery did against that best case: one grade for each local day of a run. Nothing in the engine acts on a grade, and
+ * the engine writes 0 proposals on each of these calls by design, so its line counts grades, never "0 proposals".
  */
 export function providerFacts(rows: readonly LedgerRow[]): ProviderFact[] {
-  const order = ["nvidia_nemotron", "cpsat_service", "nvidia_cuopt"];
-  const fact = (r: LedgerRow, name: string, role: string, count: number | null, counts: string, rest: string): ProviderFact => ({
-    provider: r.provider, name, role, count, counts, rest,
-    line: `${fmtInt(count)} ${counts}${rest ? ` · ${rest}` : ""}`,
+  const order = ["nvidia_nemotron", "cpsat_service", "nvidia_cuopt", "intelligence_battery_planner"];
+  const rank = (list: readonly string[], v: string | null | undefined) => (list.indexOf(v ?? "") + 99) % 99;
+  const fact = (r: LedgerRow, card: string, line: string, name?: string): ProviderFact => ({
+    key: `${r.provider}:${r.role ?? ""}`, provider: r.provider, card, line,
+    // a second role the app has no words for reads as the engine's own word for it, never as the first row's name again
+    name: name ?? (r.role && rows.some((x) => x !== r && x.provider === r.provider) ? publicLabel(r.role) : card),
     last: r.last_call ?? null, first: r.first_call ?? null,
   });
   return [...rows]
-    .sort((a, b) => ((order.indexOf(a.provider) + 99) % 99) - ((order.indexOf(b.provider) + 99) % 99))
+    .sort((a, b) => rank(order, a.provider) - rank(order, b.provider) || a.provider.localeCompare(b.provider)
+      || rank(BATTERY_ROLES, a.role) - rank(BATTERY_ROLES, b.role) || (a.role ?? "").localeCompare(b.role ?? ""))
     .map((r) => {
       const o = r.outcomes ?? {};
+      const label = publicLabel(r.provider);
       if (r.provider === "nvidia_nemotron") {
-        return fact(r, "Agent · NVIDIA open model", "agent", n(r.captured_decisions) ?? n(r.ledger_rows), "agent decisions recorded",
-          `${fmtInt(n(o.enacted) ?? n(r.answered))} applied · ${fmtInt(n(o.fallback) ?? n(r.fell_back))} fell back to the deterministic objective`);
+        return fact(r, "Agent · NVIDIA open model",
+          `${fmtInt(n(r.captured_decisions) ?? n(r.ledger_rows))} agent decisions recorded · ${fmtInt(n(o.enacted) ?? n(r.answered))} applied · ${fmtInt(n(o.fallback) ?? n(r.fell_back))} fell back to the deterministic objective`);
       }
       if (r.provider === "cpsat_service") {
-        return fact(r, publicLabel(r.provider), "planner", n(r.calls), "solver calls",
-          `${fmtInt(n(r.proposals))} offers made · ${fmtInt(n(o.enacted))} enacted by the decide path · ${fmtInt(n(o.refused) ?? n(r.refused))} refused`);
+        return fact(r, label,
+          `${fmtInt(n(r.calls))} solver calls · ${fmtInt(n(r.proposals))} offers made · ${fmtInt(n(o.enacted))} enacted by the decide path · ${fmtInt(n(o.refused) ?? n(r.refused))} refused`);
       }
       if (r.provider === "nvidia_cuopt") {
-        return fact(r, `${publicLabel(r.provider)} · NVIDIA`, "planner", n(r.provider_status_2xx) ?? n(r.calls), "calls answered",
-          `${fmtInt(n(r.proposals))} proposals returned`);
+        return fact(r, `${label} · NVIDIA`,
+          `${fmtInt(n(r.provider_status_2xx) ?? n(r.calls))} calls answered · ${fmtInt(n(r.proposals))} proposals returned`);
       }
-      return fact(r, publicLabel(r.provider), r.role ?? "—", n(r.calls), "calls", `${fmtInt(n(r.proposals))} proposals`);
+      if (r.provider === "intelligence_battery_planner" && r.role === "planner") {
+        return fact(r, label, `${fmtInt(n(r.calls))} calls · ${fmtInt(n(r.proposals))} plans proposed`, "Battery plans");
+      }
+      if (r.provider === "intelligence_battery_planner" && r.role === "hindsight") {
+        return fact(r, label, `${fmtInt(n(r.calls))} calls · ${fmtInt(n(r.answered))} run days graded`, "Day grades");
+      }
+      return fact(r, label, `${fmtInt(n(r.calls))} calls · ${fmtInt(n(r.proposals))} proposals`);
     });
+}
+
+/** The same rows as the tab draws them: one card a provider, one line a role. */
+export interface ProviderCard {
+  provider: string;
+  name: string;
+  facts: ProviderFact[];
+}
+
+export function providerCards(rows: readonly LedgerRow[]): ProviderCard[] {
+  const cards = new Map<string, ProviderCard>();
+  for (const f of providerFacts(rows)) {
+    if (!cards.has(f.provider)) cards.set(f.provider, { provider: f.provider, name: f.card, facts: [] });
+    cards.get(f.provider)!.facts.push(f);
+  }
+  return [...cards.values()];
 }
 
 // ── the safety shield ────────────────────────────────────────────────────────
