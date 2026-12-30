@@ -3,14 +3,14 @@
 // clock, the store, the bridge and the motion driver are the real ones.
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { readDay, type DayFile } from "@/lib/recordedDay";
 import { twinMotionDriver } from "@/engine/TwinMotionDriver";
 import { useTwinStore } from "@/store/twinStore";
 import { useVehicleStore } from "@/store/vehicleStore";
 import type { SceneViewer } from "@/components/canvas/DepotScene3D";
 import type { DayEntry } from "./days";
-import { LAPSE_MS, LAPSE_SIM_S } from "./useDayPlayer";
+import { LAPSE_MS, LAPSE_SIM_S, useDayPlayer } from "./useDayPlayer";
 import { BOARD_ORDER, GROUP } from "./dayWords";
 
 const S: { scene: SceneViewer | null } = { scene: null };
@@ -131,6 +131,21 @@ describe("the recorded-day page", () => {
       expect(asked).toEqual([PATH, path]);
       expect(live).not.toHaveBeenCalled();
     } finally { days.pop(); }
+  });
+
+  it("starts another day at its own start, from the first picture on", () => {
+    const other = readDay({ ...FILE, name: "lab-other", seed: FILE.seed + 1 }), drawn: number[][] = [];
+    const { result, rerender, unmount } = renderHook(({ day }) => {
+      const p = useDayPlayer(day);
+      if (day === other) drawn.push([p.tick, p.sec, Number(p.ended)]);
+      return p;
+    }, { initialProps: { day: DAY } });
+    act(() => result.current.seek(DAY.at[DAY.ticks - 1]));
+    expect(result.current.ended).toBe(true);
+    rerender({ day: other });
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter(([, sec, ended]) => sec >= 120 || ended)).toEqual([]);     // no picture of it at the hour of the day before it
+    unmount();
   });
 
   it("puts every car on the board, as the lab counted them, at any hour", async () => {
