@@ -1,76 +1,81 @@
-// capacity.test.ts — the Capacity tab's reader and words: the lab's curve is read from whatever JSON carried it, never
-// throws, and never turns a missing number into a 0.
+// capacity.test.ts: the Capacity tab's reader and words. The lab's table is read from whatever JSON carried it, never
+// throws, and never turns a missing number into a 0. The fixture's numbers are made up.
 import { describe, expect, it } from 'vitest';
 import {
-  CAPACITY_SLUG, baseLevels, ctClock, curveFromFeed, curvePoints, levelLabel, numText, rangeText, readCapacityCurve, shapePoints,
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, headLevel, hourRows, longestWait, numText, otherRules, percentText, readCapacity, usualLevels,
 } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
-import fixture from '@/components/tabs/__fixtures__/capacityCurve.twoFleets.json';
+import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
 
-describe('readCapacityCurve', () => {
-  it('reads the sites, fleet sizes, verdict and day shape', () => {
-    const c = readCapacityCurve(fixture)!;
-    expect(c.days).toBe(4);
-    expect(c.contract_wait_min).toBe(30);
-    expect(c.sites).toHaveLength(1);
-    const s = c.sites[0];
-    expect(baseLevels(s).map((l) => l.fleet)).toEqual([116, 200]);
-    expect(s.levels[0].band).toBe('comfortable');
-    expect(s.levels[1].band).toBe('broken');
-    expect(s.verdict.largest_comfortable_fleet).toBe(116);
-    expect(s.verdict.first_broken_fleet).toBe(200);
-    expect(s.levels[0].shape?.line_for_a_post).toHaveLength(5);
+const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
+
+describe('readCapacity', () => {
+  it('reads the site, the standard, the days and the many cars at once', () => {
+    expect(cap.site).toEqual({ posts: 30, wash_bays: 3, service_bays: 2 });
+    expect([cap.standard_min, cap.pass_pct]).toEqual([30, 95]);
+    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails])).toEqual([['mild weekday', 410, 510], ['January Saturday', null, 210]]);
+    expect(usualLevels(mild).map((l) => l.fleet)).toEqual([310, 410, 410, 510]);
+    expect(cap.surge.map((s) => s.cars)).toEqual([31, 62]);
+    expect(cap.assumes).toHaveLength(2);
   });
 
-  it('answers null for anything that holds no fleet size to draw, and never throws', () => {
-    for (const v of [null, undefined, 3, 'x', [], {}, { sites: [] }, { read_at: 'x', sites: [{ site: 'a', levels: [{ fleet: 'many' }] }] }]) {
-      expect(readCapacityCurve(v)).toBeNull();
-    }
+  it('answers null for anything that holds no day to draw, and never throws', () => {
+    const day = { kind: 'mild weekday', levels: [{ fleet: 'many', run: 'x', pass: true }] };
+    for (const v of [null, undefined, 3, 'x', [], {}, { days: [] }, { read_at: 'x', days: [] }, { read_at: 'x', days: [day] }, { days: mild }]) expect(readCapacity(v)).toBeNull();
   });
 
   it('keeps a missing number missing', () => {
-    const c = readCapacityCurve({
-      read_at: '2026-12-29T03:00:00Z',
-      sites: [{ site: '30 posts', levels: [{ fleet: 150, band: 'strained' }], verdict: {} }],
-    })!;
-    const l = c.sites[0].levels[0];
-    expect(l.visits_a_day).toBeNull();
-    expect(l.shape).toBeNull();
-    expect(c.sites[0].verdict.largest_comfortable_fleet).toBeNull();
-    expect(curvePoints(c.sites[0])[0]).toMatchObject({ fleet: 150, within: null, waitP95: null, visits: null });
-    expect(shapePoints(l.shape)).toEqual([]);
+    const c = readCapacity({ read_at: '2026-12-30T03:00:00Z', days: [{ kind: 'mild weekday', levels: [{ fleet: 150, run: 'r', pass: true }] }] })!;
+    const d = c.days[0], l = d.levels[0];
+    expect([d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null]);
+    expect(l.hours).toEqual({});
+    expect([availability(l), longestWait(l)]).toEqual([null, null]);
+    expect(hourRows(l)).toEqual([]);
+    expect(curvePoints(d)).toEqual([{ fleet: 150, pass: true, avg: null, p95: null, max: null }]);
   });
 });
 
-describe('curveFromFeed', () => {
+describe('capacityFromFeed', () => {
   const feed = (metrics: Record<string, unknown>, slug = CAPACITY_SLUG): ResearchFeed => ({
-    depot_id: 'd', read_at: '2026-12-29T03:00:00Z',
+    depot_id: 'd', read_at: '2026-12-30T03:00:00Z',
     findings: [{ slug, phase: 'P4', item: 'P4.1', kind: 'measurement', status: 'measured', title: 't', summary: 's', metrics,
-      evidence: null, run_ids: [], measured_at: null, updated_at: '2026-12-29T03:00:00Z' }],
+      evidence: null, run_ids: [], measured_at: null, updated_at: '2026-12-30T03:00:00Z' }],
   });
-  it('finds the curve in the capacity finding, and only there', () => {
-    expect(curveFromFeed(feed({ curve: fixture }))?.sites[0].levels).toHaveLength(2);
-    expect(curveFromFeed(feed({ curve: fixture }, 'p2-capacity'))).toBeNull();
-    expect(curveFromFeed(feed({}))).toBeNull();
-    expect(curveFromFeed(null)).toBeNull();
+  it('finds the table in the capacity finding, and only there', () => {
+    expect(capacityFromFeed(feed({ capacity: fixture }))?.days).toHaveLength(2);
+    expect(capacityFromFeed(feed({ capacity: fixture }, 'p2-capacity'))).toBeNull();
+    expect(capacityFromFeed(feed({}))).toBeNull();
+    expect(capacityFromFeed(null)).toBeNull();
+  });
+});
+
+describe('what the tab works out', () => {
+  it('stands on the largest fleet that meets the standard, or the smallest tested when none does', () => {
+    expect(headLevel(mild)?.fleet).toBe(410);
+    expect(headLevel(cold)?.fleet).toBe(210);
+  });
+  it('draws one point for each fleet size, the worse of two seeds, and no other rules', () => {
+    expect(curvePoints(mild)).toEqual([
+      { fleet: 310, pass: true, avg: 0.4, p95: 2, max: 11 }, { fleet: 410, pass: true, avg: 2.2, p95: 10, max: 27 }, { fleet: 510, pass: false, avg: 14.2, p95: 48, max: 71 },
+    ]);
+  });
+  it('gives each other rule its largest fleet that meets the standard, or the size that does not', () => {
+    expect(otherRules(mild)).toEqual([{ arm: 'charged to 90%', largest: 510, failed: null }, { arm: 'battery only', largest: null, failed: 310 }]);
+    expect(otherRules(cold)).toEqual([]);
+  });
+  it('counts a car that is out or ready as one that can take a rider, and leaves out what rounds to 0', () => {
+    const l = headLevel(mild)!;
+    expect(availability(l)).toBe(93);
+    expect(hourRows(l).map((r) => r.kind)).toEqual(['out', 'ready', 'charging', 'home', 'work', 'waiting']);
+    expect(longestWait(l)).toBe(24);
   });
 });
 
 describe('words', () => {
-  it('writes a range once when both ends agree, and a dash for nothing', () => {
-    expect(rangeText([418, 418])).toBe('418');
-    expect(rangeText([640, 655])).toBe('640–655');
-    expect(rangeText([97.9, 98.4], '%')).toBe('97.9–98.4%');
-    expect(rangeText(null)).toBe('—');
-    expect(numText(null, ' cars')).toBe('—');
-    expect(numText(1008)).toBe('1,008');
+  it('writes a dash for nothing, and thousands with a comma', () => {
+    expect([numText(null, ' min'), numText(1008), numText(2.04, ' min'), carsText(null), carsText(1), carsText(1200)]).toEqual(['—', '1,008', '2 min', '—', '1 car', '1,200 cars']);
   });
-  it('tells the lab day in Central time', () => {
-    expect(ctClock('2026-09-01T11:00:00+00:00', 0)).toBe('6 AM');
-    expect(ctClock('2026-09-01T11:00:00+00:00', 510)).toBe('2:30 PM');
-  });
-  it('names a what-if by its tag', () => {
-    expect(levelLabel({ fleet: 200, tag: '' })).toBe('200 cars');
-    expect(levelLabel({ fleet: 200, tag: 'posts50' })).toBe('200 cars (posts50)');
+  it('does not call a day with a miss 100%', () => {
+    expect([percentText(100), percentText(99.97), percentText(99.6), percentText(null)]).toEqual(['100%', 'over 99.9%', '99.6%', '—']);
   });
 });

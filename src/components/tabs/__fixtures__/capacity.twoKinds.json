@@ -1,0 +1,577 @@
+{
+ "what": "fixture: the shape of otto-q-core lab/research/p4_max_throughput/capacity.json, made-up numbers",
+ "v": 2,
+ "read_at": "2026-12-30T03:00:00+00:00",
+ "standard_min": 30,
+ "pass_pct": 95,
+ "site": {
+  "posts": 30,
+  "wash_bays": 3,
+  "service_bays": 2
+ },
+ "days": [
+  {
+   "kind": "mild weekday",
+   "air_c": 19.8,
+   "largest": 410,
+   "first_that_fails": 510,
+   "levels": [
+    {
+     "fleet": 310,
+     "run": "000000a1-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 341,
+      "avg": 0.4,
+      "p95": 2,
+      "max": 11,
+      "within": 100
+     },
+     "wash": {
+      "n": 103,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 341,
+     "visits_a_car": 1.1,
+     "washes": 103,
+     "charges": 341,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 410,
+     "run": "000000a2-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 451,
+      "avg": 1.8,
+      "p95": 9,
+      "max": 24,
+      "within": 100
+     },
+     "wash": {
+      "n": 136,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 99.97,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 451,
+     "visits_a_car": 1.1,
+     "washes": 136,
+     "charges": 451,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 410,
+     "run": "000000a3-0000-4000-8000-000000000000",
+     "seed": 424242,
+     "arm": "",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 451,
+      "avg": 2.2,
+      "p95": 10,
+      "max": 27,
+      "within": 99.6
+     },
+     "wash": {
+      "n": 136,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 451,
+     "visits_a_car": 1.1,
+     "washes": 136,
+     "charges": 451,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 510,
+     "run": "000000a4-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": false,
+     "fails_on": [
+      "charge",
+      "every job"
+     ],
+     "charge": {
+      "n": 561,
+      "avg": 14.2,
+      "p95": 48,
+      "max": 71,
+      "within": 82.5
+     },
+     "wash": {
+      "n": 170,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 86.1,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 561,
+     "visits_a_car": 1.1,
+     "washes": 170,
+     "charges": 561,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 410,
+     "run": "000000a5-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "charged to 90%",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 451,
+      "avg": 1.1,
+      "p95": 6,
+      "max": 19,
+      "within": 100
+     },
+     "wash": {
+      "n": 136,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 451,
+     "visits_a_car": 1.1,
+     "washes": 136,
+     "charges": 451,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 510,
+     "run": "000000a6-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "charged to 90%",
+     "pass": true,
+     "fails_on": [],
+     "charge": {
+      "n": 561,
+      "avg": 3.0,
+      "p95": 14,
+      "max": 29,
+      "within": 98.8
+     },
+     "wash": {
+      "n": 170,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 561,
+     "visits_a_car": 1.1,
+     "washes": 170,
+     "charges": 561,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    },
+    {
+     "fleet": 310,
+     "run": "000000a7-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "battery only",
+     "pass": false,
+     "fails_on": [
+      "charge"
+     ],
+     "charge": {
+      "n": 341,
+      "avg": 9.0,
+      "p95": 40,
+      "max": 66,
+      "within": 88.0
+     },
+     "wash": {
+      "n": 103,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 341,
+     "visits_a_car": 1.1,
+     "washes": 103,
+     "charges": 341,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    }
+   ]
+  },
+  {
+   "kind": "January Saturday",
+   "air_c": 4.2,
+   "largest": null,
+   "first_that_fails": 210,
+   "levels": [
+    {
+     "fleet": 210,
+     "run": "000000b1-0000-4000-8000-000000000000",
+     "seed": 171717,
+     "arm": "",
+     "pass": false,
+     "fails_on": [
+      "charge"
+     ],
+     "charge": {
+      "n": 231,
+      "avg": 11.0,
+      "p95": 45,
+      "max": 80,
+      "within": 84.0
+     },
+     "wash": {
+      "n": 70,
+      "avg": 2.5,
+      "p95": 5,
+      "max": 9,
+      "within": 100
+     },
+     "bay": {
+      "n": 9,
+      "avg": 4,
+      "p95": 12,
+      "max": 20,
+      "within": 100
+     },
+     "every_job_within": 100.0,
+     "over": 0,
+     "gate_to_ready": 84.0,
+     "visits": 231,
+     "visits_a_car": 1.1,
+     "washes": 70,
+     "charges": 231,
+     "hours": {
+      "out": 76,
+      "ready": 17,
+      "charging": 4.6,
+      "home": 1.4,
+      "work": 0.5,
+      "waiting": 0.5,
+      "towed": 0
+     },
+     "rider_hours_met": 99.2,
+     "posts_charging": 24.1,
+     "miles_a_car": 145.0,
+     "kwh_a_car": 66.0,
+     "battery": [
+      70.0,
+      71.5
+     ],
+     "rest_day": 40,
+     "rest_night": 210,
+     "gate_hour": {
+      "in": 30,
+      "out": 60,
+      "both": 80
+     },
+     "longest_out_h": 26.0,
+     "not_seen": 3,
+     "at_gate_under_5": 0,
+     "why": {}
+    }
+   ]
+  }
+ ],
+ "surge": [
+  {
+   "run": "000000c2-0000-4000-8000-000000000000",
+   "kind": "mild weekday",
+   "fleet": 410,
+   "cars": 62,
+   "battery": 26.5,
+   "avg": 21.0,
+   "p95": 55.0,
+   "max": 63.0,
+   "within": 61.3
+  },
+  {
+   "run": "000000c1-0000-4000-8000-000000000000",
+   "kind": "mild weekday",
+   "fleet": 410,
+   "cars": 31,
+   "battery": 26.0,
+   "avg": 4.0,
+   "p95": 18.0,
+   "max": 28.0,
+   "within": 100.0
+  }
+ ],
+ "assumes": [
+  "Each car drives 145 miles a day.",
+  "The depot has power for all 30 chargers at once."
+ ]
+}

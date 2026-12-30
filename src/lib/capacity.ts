@@ -1,341 +1,165 @@
 // ============================================================================
-// capacity — the words and numbers of the Capacity tab: how many cars the depot can take in a day before the wait for
-// a post breaks, measured in the research lab (otto-q-core lab/research/p4_max_throughput: capacity_curve.json).
+// capacity: the words and numbers of the Capacity tab. How many cars the standard depot looks after in a day with no wait
+// over 30 minutes, measured in the research lab (otto-q-core lab/research/p4_max_throughput, capacity.json).
 //
-// RESEARCH, NOT LIVE. Every number here is a lab day: a private copy of the production engine, run unpaced at fleet
-// sizes the live twin does not hold. Nothing in the engine reads it. The tab says so in its banner; this file only
-// shapes what the tab draws, and draws nothing the lab did not measure (a missing value is MISSING, never a 0).
+// RESEARCH, NOT LIVE. Every number is a simulated day: a private copy of the production engine, with more cars than the
+// live twin holds. Nothing in the engine reads it. This file only shapes what the tab draws, and draws nothing the lab
+// did not measure: a missing value is MISSING, never a 0.
 //
 // Two sources, in this order:
 //   1. the research feed (otto-q-core 0793, public.ottoq_research_feed): the finding whose slug is CAPACITY_SLUG carries
-//      the curve as metrics.curve;
-//   2. the reading bundled with the app (src/data/capacityCurve.json), a committed copy of the lab's file, empty until
-//      a checked curve exists.
+//      the table as metrics.capacity;
+//   2. the reading bundled with the app (src/data/capacity.json), a committed copy of the lab's file.
 // The tab says which one it drew and when it was read.
 // ============================================================================
 import type { ResearchFeed } from "@/lib/ottoTwin";
+import { publicText } from "@/lib/publicNames";
 import { MISSING } from "@/lib/research";
 
 export const CAPACITY_SLUG = "p4-capacity-curve";
 
-export type CapacityBand = "comfortable" | "strained" | "broken";
-/** [low, high] across the seeds of one fleet size. */
-export type Range = [number, number];
-
-export interface CapacityHour {
-  hour: number;
-  at_gate: number | null;
-  plugged_in: number | null;
-  left_ready: number | null;
-  wait_p50: number | null;
-  wait_p95: number | null;
-  within_contract: number | null;
-  charged: number | null;
-}
-
-export interface CapacityShape {
-  seed: number | null;
-  /** UTC instant the lab day starts at (6 AM Central). */
-  sim_start: string;
-  /** Every half hour from the start, both ends included. */
-  line_for_a_post: number[];
-  cars_inside: number[];
-  charging_at_once: number[];
-  by_hour: CapacityHour[];
-}
-
+/** One kind of wait in one day: how many jobs, and the minutes each waited. `within` is the percent that waited 30 minutes or less. */
+export interface Wait { n: number; avg: number | null; p95: number | null; max: number | null; within: number | null }
+/** What the fleet's hours went on, in percent. Together 100. */
+export type HourKind = "out" | "ready" | "charging" | "home" | "work" | "waiting" | "towed";
 export interface CapacityLevel {
-  fleet: number;
-  tag: string;
-  seeds: (number | null)[];
-  run_ids: string[];
-  band: CapacityBand;
-  visits_a_day: Range | null;
-  left_ready_a_day: Range | null;
-  visits_per_car_per_day: Range | null;
-  steady_visits_per_hour: Range | null;
-  within_contract_wait_pct: Range | null;
-  within_contract_wait_pct_mean: number | null;
-  within_contract_wait_pct_whole_day: Range | null;
-  wait_from_gate_min: Partial<Record<"mean" | "p50" | "p90" | "p95" | "p99" | "max", Range | null>>;
-  wait_p50_mean: number | null;
-  wait_p95_mean: number | null;
-  gate_to_leaving_min: Partial<Record<"p50" | "p90" | "p95", Range | null>>;
-  best_30_min: Partial<Record<"left_ready" | "plugged_in" | "through_the_gate", Range | null>>;
-  best_60_min: Partial<Record<"left_ready" | "plugged_in", Range | null>>;
-  posts_charging_share_pct: Range | null;
-  most_charging_at_once: Range | null;
-  line_for_a_post: { max: Range | null; mean: Range | null };
-  /** Of the site's posts, the mean count in each state over the 5-minute ticks when 5 or more cars waited; null when none did. */
-  posts_while_waiting: PostStates | null;
-  still_waiting_for_a_post_at_end: Range | null;
-  left_below_target: number;
-  left_with_needed_service_open: number;
-  shape: CapacityShape | null;
+  fleet: number; run: string; seed: number | null;
+  /** the rules that differ from the usual ones, in words; "" for a day under the usual rules */
+  arm: string;
+  pass: boolean; fails_on: string[];
+  charge: Wait | null; wash: Wait | null; bay: Wait | null;
+  every_job_within: number | null;
+  gate_to_ready: number | null; visits: number | null; visits_a_car: number | null;
+  hours: Partial<Record<HourKind, number>>;
+  rider_hours_met: number | null; posts_charging: number | null; miles_a_car: number | null;
+  rest_day: number | null; rest_night: number | null;
 }
-
-/** What the posts were doing. The five counts add to the site's posts. */
-export interface PostStates {
-  charging: number;
-  held_not_charging: number;
-  reserved_empty: number;
-  free_after_fault: number;
-  free: number;
-}
-export const POST_STATE_LABEL: Readonly<Record<keyof PostStates, string>> = {
-  charging: "Charging",
-  held_not_charging: "Car on the post, not charging",
-  reserved_empty: "Held for a car on its way",
-  free_after_fault: "Out after a fault",
-  free: "Free",
-};
-export const POST_STATE_ORDER: readonly (keyof PostStates)[] = ["charging", "held_not_charging", "reserved_empty", "free_after_fault", "free"];
-
-export interface CapacityVerdict {
-  largest_comfortable_fleet: number | null;
-  visits_a_day_at_largest_comfortable_fleet: Range | null;
-  first_fleet_not_comfortable: number | null;
-  first_broken_fleet: number | null;
-  most_visits_in_any_day: number | null;
-  saturated: {
-    busiest_clock_hour_after_start_up: number | null;
-    busiest_steady_window_mean_per_hour: number | null;
-    times_24_busiest_hour: number | null;
-    times_24_steady_mean: number | null;
-  };
-}
-
-export interface CapacitySite {
-  site: string;
+export interface CapacityDay {
+  kind: string; air_c: number | null;
+  /** the largest fleet tested that met the standard, and the next size tested, which did not */
+  largest: number | null; first_that_fails: number | null;
   levels: CapacityLevel[];
-  verdict: CapacityVerdict;
 }
-
-export interface CapacityCurve {
-  read_at: string;
-  engine_ledger_newest: string | null;
-  day: string;
-  contract_wait_min: number;
-  days: number;
-  sites: CapacitySite[];
+/** Many cars called home in the same minute, on top of a normal day. */
+export interface SurgePoint { run: string; fleet: number; cars: number; avg: number | null; p95: number | null; max: number | null; within: number | null }
+export interface Capacity {
+  read_at: string; standard_min: number; pass_pct: number;
+  site: { posts: number; wash_bays: number; service_bays: number } | null;
+  days: CapacityDay[]; surge: SurgePoint[]; assumes: string[];
 }
 
 // ── reading ──────────────────────────────────────────────────────────────────
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
-const range = (v: unknown): Range | null => {
-  if (!Array.isArray(v) || v.length !== 2) return null;
-  const a = num(v[0]);
-  const b = num(v[1]);
-  return a === null || b === null ? null : [a, b];
-};
-const nums = (v: unknown): number[] => (Array.isArray(v) ? v.map((x) => num(x) ?? 0) : []);
-const ranges = <K extends string>(v: unknown, keys: readonly K[]): Partial<Record<K, Range | null>> => {
-  const o = isObj(v) ? v : {};
-  const out: Partial<Record<K, Range | null>> = {};
-  for (const k of keys) out[k] = range(o[k]);
-  return out;
-};
-const BANDS: readonly CapacityBand[] = ["comfortable", "strained", "broken"];
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map(publicText) : []);
 
-function readShape(v: unknown): CapacityShape | null {
+const HOUR_KINDS: readonly HourKind[] = ["out", "ready", "charging", "home", "work", "waiting", "towed"];
+
+function readWait(v: unknown): Wait | null {
   if (!isObj(v)) return null;
-  const start = str(v.sim_start);
-  if (!start || Number.isNaN(Date.parse(start))) return null;
+  const n = num(v.n);
+  return n === null ? null : { n, avg: num(v.avg), p95: num(v.p95), max: num(v.max), within: num(v.within) };
+}
+
+function readLevel(v: Obj): CapacityLevel | null {
+  const fleet = num(v.fleet), run = str(v.run);
+  if (fleet === null || !run || typeof v.pass !== "boolean") return null;
+  const h = isObj(v.hours) ? v.hours : {}, hours: CapacityLevel["hours"] = {};
+  for (const k of HOUR_KINDS) { const x = num(h[k]); if (x !== null) hours[k] = x; }
   return {
-    seed: num(v.seed),
-    sim_start: start,
-    line_for_a_post: nums(v.line_for_a_post),
-    cars_inside: nums(v.cars_inside),
-    charging_at_once: nums(v.charging_at_once),
-    by_hour: (Array.isArray(v.by_hour) ? v.by_hour : []).filter(isObj).map((h) => ({
-      hour: num(h.hour) ?? 0,
-      at_gate: num(h.at_gate),
-      plugged_in: num(h.plugged_in),
-      left_ready: num(h.left_ready),
-      wait_p50: num(h.wait_p50),
-      wait_p95: num(h.wait_p95),
-      within_contract: num(h.within_contract),
-      charged: num(h.charged),
-    })),
+    fleet, run, seed: num(v.seed), arm: publicText(str(v.arm) ?? ""), pass: v.pass, fails_on: strs(v.fails_on),
+    charge: readWait(v.charge), wash: readWait(v.wash), bay: readWait(v.bay), every_job_within: num(v.every_job_within),
+    gate_to_ready: num(v.gate_to_ready), visits: num(v.visits), visits_a_car: num(v.visits_a_car), hours,
+    rider_hours_met: num(v.rider_hours_met), posts_charging: num(v.posts_charging), miles_a_car: num(v.miles_a_car),
+    rest_day: num(v.rest_day), rest_night: num(v.rest_night),
   };
 }
 
-function readPostStates(v: unknown): PostStates | null {
+function readDay(v: Obj): CapacityDay | null {
+  const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null);
+  if (!kind || !levels.length) return null;
+  return { kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), levels };
+}
+
+/** The lab's table from whatever JSON carried it, or null when it holds no day to draw. Never throws. */
+export function readCapacity(v: unknown): Capacity | null {
   if (!isObj(v)) return null;
-  const charging = num(v.charging);
-  if (charging === null) return null;
+  const read_at = str(v.read_at), days = list(v.days).map(readDay).filter((d): d is CapacityDay => d !== null);
+  if (!read_at || !days.length) return null;
+  const s = isObj(v.site) ? v.site : {}, posts = num(s.posts), wash_bays = num(s.wash_bays), service_bays = num(s.service_bays);
   return {
-    charging,
-    held_not_charging: num(v.held_not_charging) ?? 0,
-    reserved_empty: num(v.reserved_empty) ?? 0,
-    free_after_fault: num(v.free_after_fault) ?? 0,
-    free: num(v.free) ?? 0,
+    read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes),
+    site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
+    surge: list(v.surge).flatMap((x) => {
+      const fleet = num(x.fleet), cars = num(x.cars), run = str(x.run);
+      return fleet === null || cars === null || !run ? [] : [{ run, fleet, cars, avg: num(x.avg), p95: num(x.p95), max: num(x.max), within: num(x.within) }];
+    }).sort((a, b) => a.cars - b.cars),
   };
 }
 
-function readLevel(v: unknown): CapacityLevel | null {
-  if (!isObj(v)) return null;
-  const fleet = num(v.fleet);
-  const band = BANDS.find((b) => b === v.band);
-  if (fleet === null || !band) return null;
-  const line = isObj(v.line_for_a_post) ? v.line_for_a_post : {};
-  return {
-    fleet,
-    tag: str(v.tag) ?? "",
-    seeds: Array.isArray(v.seeds) ? v.seeds.map(num) : [],
-    run_ids: Array.isArray(v.run_ids) ? v.run_ids.filter((x): x is string => typeof x === "string") : [],
-    band,
-    visits_a_day: range(v.visits_a_day),
-    left_ready_a_day: range(v.left_ready_a_day),
-    visits_per_car_per_day: range(v.visits_per_car_per_day),
-    steady_visits_per_hour: range(v.steady_visits_per_hour),
-    within_contract_wait_pct: range(v.within_contract_wait_pct),
-    within_contract_wait_pct_mean: num(v.within_contract_wait_pct_mean),
-    within_contract_wait_pct_whole_day: range(v.within_contract_wait_pct_whole_day),
-    wait_from_gate_min: ranges(v.wait_from_gate_min, ["mean", "p50", "p90", "p95", "p99", "max"] as const),
-    wait_p50_mean: num(v.wait_p50_mean),
-    wait_p95_mean: num(v.wait_p95_mean),
-    gate_to_leaving_min: ranges(v.gate_to_leaving_min, ["p50", "p90", "p95"] as const),
-    best_30_min: ranges(v.best_30_min, ["left_ready", "plugged_in", "through_the_gate"] as const),
-    best_60_min: ranges(v.best_60_min, ["left_ready", "plugged_in"] as const),
-    posts_charging_share_pct: range(v.posts_charging_share_pct),
-    most_charging_at_once: range(v.most_charging_at_once),
-    line_for_a_post: { max: range(line.max), mean: range(line.mean) },
-    posts_while_waiting: readPostStates(v.posts_while_5_or_more_waited),
-    still_waiting_for_a_post_at_end: range(v.still_waiting_for_a_post_at_end),
-    left_below_target: num(v.left_below_target) ?? 0,
-    left_with_needed_service_open: num(v.left_with_needed_service_open) ?? 0,
-    shape: readShape(v.shape),
-  };
-}
-
-function readSite(v: unknown): CapacitySite | null {
-  if (!isObj(v)) return null;
-  const site = str(v.site);
-  const levels = (Array.isArray(v.levels) ? v.levels : []).map(readLevel).filter((l): l is CapacityLevel => l !== null);
-  if (!site || levels.length === 0) return null;
-  const vd = isObj(v.verdict) ? v.verdict : {};
-  const sat = isObj(vd.saturated) ? vd.saturated : {};
-  return {
-    site,
-    levels,
-    verdict: {
-      largest_comfortable_fleet: num(vd.largest_comfortable_fleet),
-      visits_a_day_at_largest_comfortable_fleet: range(vd.visits_a_day_at_largest_comfortable_fleet),
-      first_fleet_not_comfortable: num(vd.first_fleet_not_comfortable),
-      first_broken_fleet: num(vd.first_broken_fleet),
-      most_visits_in_any_day: num(vd.most_visits_in_any_day),
-      saturated: {
-        busiest_clock_hour_after_start_up: num(sat.busiest_clock_hour_after_start_up),
-        busiest_steady_window_mean_per_hour: num(sat.busiest_steady_window_mean_per_hour),
-        times_24_busiest_hour: num(sat.times_24_busiest_hour),
-        times_24_steady_mean: num(sat.times_24_steady_mean),
-      },
-    },
-  };
-}
-
-/** The lab's curve from whatever JSON carried it, or null when it holds no site with a fleet size to draw. Never throws. */
-export function readCapacityCurve(v: unknown): CapacityCurve | null {
-  if (!isObj(v)) return null;
-  const sites = (Array.isArray(v.sites) ? v.sites : []).map(readSite).filter((s): s is CapacitySite => s !== null);
-  const readAt = str(v.read_at);
-  if (sites.length === 0 || !readAt) return null;
-  return {
-    read_at: readAt,
-    engine_ledger_newest: str(v.engine_ledger_newest),
-    day: str(v.day) ?? "",
-    contract_wait_min: num(v.contract_wait_min) ?? 30,
-    days: num(v.days) ?? 0,
-    sites,
-  };
-}
-
-/** The curve the research feed carries (the CAPACITY_SLUG finding's metrics.curve), or null. */
-export function curveFromFeed(feed: ResearchFeed | null | undefined): CapacityCurve | null {
+/** The table the research feed carries (the CAPACITY_SLUG finding's metrics.capacity), or null. */
+export function capacityFromFeed(feed: ResearchFeed | null | undefined): Capacity | null {
   const f = feed?.findings.find((x) => x.slug === CAPACITY_SLUG);
-  return f ? readCapacityCurve((f.metrics as Record<string, unknown>).curve) : null;
+  return f ? readCapacity((f.metrics as Obj).capacity) : null;
 }
 
 // ── words ────────────────────────────────────────────────────────────────────
-export const BAND_LABEL: Readonly<Record<CapacityBand, string>> = {
-  comfortable: "Comfortable",
-  strained: "Strained",
-  broken: "Broken",
+export const numText = (x: number | null | undefined, unit = ""): string =>
+  typeof x !== "number" || !Number.isFinite(x) ? MISSING : `${x.toLocaleString("en-US", { maximumFractionDigits: 1 })}${unit}`;
+export const carsText = (n: number | null): string => (n === null ? MISSING : `${n.toLocaleString("en-US")} ${n === 1 ? "car" : "cars"}`);
+
+/** Two misses in 5,000 are not "100%". */
+export const percentText = (x: number | null | undefined): string => (typeof x === "number" && x > 99.94 && x < 100 ? "over 99.9%" : numText(x, "%"));
+
+export const HOUR_LABEL: Readonly<Record<HourKind, string>> = {
+  out: "Out, for riders", ready: "Ready at the depot", charging: "On a charger", home: "On the way home",
+  work: "In a wash, a check or a repair", waiting: "Waits for a job", towed: "On a tow truck",
+};
+/** The share of the day a car can take a rider: out, or ready at the depot. */
+export const availability = (l: CapacityLevel): number | null =>
+  l.hours.out === undefined && l.hours.ready === undefined ? null : Math.round(((l.hours.out ?? 0) + (l.hours.ready ?? 0)) * 10) / 10;
+/** What the hours went on, largest first, with nothing that rounds to 0. */
+export const hourRows = (l: CapacityLevel): { kind: HourKind; pct: number }[] =>
+  HOUR_KINDS.flatMap((kind) => ((l.hours[kind] ?? 0) >= 0.05 ? [{ kind, pct: l.hours[kind]! }] : []));
+
+/** The longest wait of a day over every kind of job. */
+export const longestWait = (l: CapacityLevel): number | null => {
+  const m = [l.charge, l.wash, l.bay].flatMap((w) => (typeof w?.max === "number" ? [w.max] : []));
+  return m.length ? Math.max(...m) : null;
 };
 
-const n1 = (x: number): string => (Number.isInteger(x) ? x.toLocaleString("en-US") : x.toLocaleString("en-US", { maximumFractionDigits: 1 }));
+/** The days under the usual rules, smallest fleet first. */
+export const usualLevels = (d: CapacityDay): CapacityLevel[] => d.levels.filter((l) => !l.arm).sort((a, b) => a.fleet - b.fleet);
+/** The day whose numbers stand for the kind: the largest fleet that met the standard, else the smallest one tested. */
+export const headLevel = (d: CapacityDay): CapacityLevel | null => {
+  const u = usualLevels(d);
+  return u.find((l) => l.fleet === d.largest) ?? u[0] ?? null;
+};
 
-/** "418", "640–655", or MISSING. `unit` follows the number(s) with no space ("%") or as given (" min"). */
-export function rangeText(r: Range | null | undefined, unit = ""): string {
-  if (!r) return MISSING;
-  const [a, b] = r;
-  return a === b ? `${n1(a)}${unit}` : `${n1(a)}–${n1(b)}${unit}`;
+export interface CurvePoint { fleet: number; avg: number | null; p95: number | null; max: number | null; pass: boolean }
+/** One chart point for each fleet size. Two seeds of one size give the worse of the two. */
+export function curvePoints(d: CapacityDay): CurvePoint[] {
+  const by = new Map<number, CurvePoint>();
+  const worse = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
+  for (const l of usualLevels(d)) {
+    const p = by.get(l.fleet);
+    by.set(l.fleet, {
+      fleet: l.fleet, pass: l.pass && (p?.pass ?? true), avg: worse(p?.avg ?? null, l.charge?.avg ?? null),
+      p95: worse(p?.p95 ?? null, l.charge?.p95 ?? null), max: worse(p?.max ?? null, l.charge?.max ?? null),
+    });
+  }
+  return [...by.values()];
 }
 
-export const numText = (x: number | null | undefined, unit = ""): string => (x === null || x === undefined ? MISSING : `${n1(x)}${unit}`);
-
-/** The middle of a range, for a chart point. */
-export const mid = (r: Range | null | undefined): number | null => (r ? (r[0] + r[1]) / 2 : null);
-
-const CT_HOUR = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: true });
-const CT_HOUR_MIN = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", hour12: true });
-
-/** The Central clock time `minutes` after the lab day's start: "6 AM", "2:30 PM". */
-export function ctClock(simStart: string, minutes: number): string {
-  const ms = Date.parse(simStart) + minutes * 60_000;
-  if (Number.isNaN(ms)) return MISSING;
-  return (minutes % 60 === 0 ? CT_HOUR : CT_HOUR_MIN).format(ms).replace(/\s+/g, " ");
-}
-
-/** A fleet size's label: "200 cars", or "200 cars (tag)" for a what-if. */
-export const levelLabel = (l: Pick<CapacityLevel, "fleet" | "tag">): string => `${l.fleet} cars${l.tag ? ` (${l.tag})` : ""}`;
-
-/** The site's fleet sizes as built (no what-if tag), smallest first. */
-export const baseLevels = (s: CapacitySite): CapacityLevel[] =>
-  s.levels.filter((l) => !l.tag).sort((a, b) => a.fleet - b.fleet);
-
-/** One chart row per fleet size. */
-export interface CurvePoint {
-  fleet: number;
-  band: CapacityBand;
-  within: number | null;
-  withinLow: number | null;
-  withinHigh: number | null;
-  waitP50: number | null;
-  waitP95: number | null;
-  visits: number | null;
-  perHour: number | null;
-}
-export function curvePoints(s: CapacitySite): CurvePoint[] {
-  return baseLevels(s).map((l) => ({
-    fleet: l.fleet,
-    band: l.band,
-    within: l.within_contract_wait_pct_mean ?? mid(l.within_contract_wait_pct),
-    withinLow: l.within_contract_wait_pct?.[0] ?? null,
-    withinHigh: l.within_contract_wait_pct?.[1] ?? null,
-    waitP50: l.wait_p50_mean ?? mid(l.wait_from_gate_min.p50),
-    waitP95: l.wait_p95_mean ?? mid(l.wait_from_gate_min.p95),
-    visits: mid(l.visits_a_day),
-    perHour: mid(l.steady_visits_per_hour),
-  }));
-}
-
-/** One chart row per half hour of a fleet size's day. */
-export interface ShapePoint {
-  at: string;
-  line: number;
-  charging: number;
-  inside: number;
-}
-export function shapePoints(shape: CapacityShape | null): ShapePoint[] {
-  if (!shape) return [];
-  return shape.line_for_a_post.map((line, i) => ({
-    at: ctClock(shape.sim_start, i * 30),
-    line,
-    charging: shape.charging_at_once[i] ?? 0,
-    inside: shape.cars_inside[i] ?? 0,
-  }));
+/** Under other rules: the largest fleet that met the standard with each, and the runs it stands on. */
+export function otherRules(d: CapacityDay): { arm: string; largest: number | null; failed: number | null }[] {
+  const by = new Map<string, CapacityLevel[]>();
+  for (const l of d.levels) if (l.arm) by.set(l.arm, [...(by.get(l.arm) ?? []), l]);
+  return [...by].map(([arm, ls]) => {
+    const failed = Math.min(...ls.filter((l) => !l.pass).map((l) => l.fleet)), ok = ls.filter((l) => l.pass && l.fleet < failed).map((l) => l.fleet);
+    return { arm, largest: ok.length ? Math.max(...ok) : null, failed: Number.isFinite(failed) ? failed : null };
+  });
 }
