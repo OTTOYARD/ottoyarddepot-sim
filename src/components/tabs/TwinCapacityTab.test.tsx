@@ -7,7 +7,8 @@
 // What is asserted, and why:
 //   1. The banner heads the tab whatever the feed says.
 //   2. A table in the research feed wins over the bundled reading, and the tab says which it drew and when, in CT.
-//   3. Each kind of day gives its largest fleet, and the size at which it no longer holds. A kind with none says so.
+//   3. Each kind of day gives its largest fleet, the size at which no car at all waits over the standard, and the size at
+//      which it no longer holds. A kind with none says so.
 //   4. A row is one lab day with its run, and says in words whether it meets the standard (never colour alone).
 //   5. With the feed down or empty it draws the bundled reading when there is one, and otherwise says there is no
 //      reading yet: it never shows a withdrawn number.
@@ -77,7 +78,7 @@ describe('the table from the research feed', () => {
   });
 
   it('gives each kind of day its largest fleet, and says when no fleet tested meets the standard', () => {
-    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageAt 510 cars it does not. 451 visits a day. Average wait for a charger 1.8 min. Longest wait for any job 24 min.410 cars');
+    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageAt 310 cars, no car waits more than 30 minutes for a charger or a wash. At 510 cars it does not. 451 visits a day. Average wait for a charger 1.8 min. Longest wait for any job 24 min.410 cars');
     expect(kind('January Saturday')).toHaveTextContent('No fleet tested meets the standard.—');
   });
 

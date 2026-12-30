@@ -13,7 +13,7 @@ describe('readCapacity', () => {
   it('reads the site, the standard, the days and the many cars at once', () => {
     expect(cap.site).toEqual({ posts: 30, wash_bays: 3, service_bays: 2 });
     expect([cap.standard_min, cap.pass_pct]).toEqual([30, 95]);
-    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails])).toEqual([['mild weekday', 410, 510], ['January Saturday', null, 210]]);
+    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails, d.nobody])).toEqual([['mild weekday', 410, 510, 310], ['January Saturday', null, 210, null]]);
     expect(usualLevels(mild).map((l) => l.fleet)).toEqual([310, 410, 410, 510]);
     expect(cap.surge.map((s) => s.cars)).toEqual([31, 62]);
     expect(cap.assumes).toHaveLength(2);
@@ -27,7 +27,7 @@ describe('readCapacity', () => {
   it('keeps a missing number missing', () => {
     const c = readCapacity({ read_at: '2026-12-30T03:00:00Z', days: [{ kind: 'mild weekday', levels: [{ fleet: 150, run: 'r', pass: true }] }] })!;
     const d = c.days[0], l = d.levels[0];
-    expect([d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null]);
+    expect([d.nobody, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null, null]);
     expect(l.hours).toEqual({});
     expect([availability(l), longestWait(l)]).toEqual([null, null]);
     expect(hourRows(l)).toEqual([]);

@@ -38,6 +38,8 @@ export interface CapacityDay {
   kind: string; air_c: number | null;
   /** the largest fleet tested that met the standard, and the next size tested, which did not */
   largest: number | null; first_that_fails: number | null;
+  /** the largest fleet tested, up to `largest`, at which no car at all waited longer than the standard for a charger or a wash */
+  nobody: number | null;
   levels: CapacityLevel[];
 }
 /** Many cars called home in the same minute, on top of a normal day. */
@@ -81,7 +83,7 @@ function readLevel(v: Obj): CapacityLevel | null {
 function readDay(v: Obj): CapacityDay | null {
   const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null);
   if (!kind || !levels.length) return null;
-  return { kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), levels };
+  return { kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), nobody: num(v.nobody), levels };
 }
 
 /** The lab's table from whatever JSON carried it, or null when it holds no day to draw. Never throws. */

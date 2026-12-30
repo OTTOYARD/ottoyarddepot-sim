@@ -87,6 +87,7 @@ function Kinds({ cap, picked, onPick }: { cap: Capacity; picked: string; onPick:
             <span className="min-w-0">
               <span className="block text-[12.5px] font-semibold text-ink">{d.kind.charAt(0).toUpperCase() + d.kind.slice(1)}{d.air_c === null ? '' : `, ${numText(d.air_c)} °C average`}</span>
               <span className="block text-[10.5px] leading-4 text-ink">
+                {d.nobody === null ? '' : `At ${carsText(d.nobody)}, no car waits more than ${cap.standard_min} minutes for a charger or a wash. `}
                 {d.largest === null ? 'No fleet tested meets the standard.' : `${d.first_that_fails === null ? 'No larger fleet is tested yet.' : `At ${carsText(d.first_that_fails)} it does not.`} ${numText(l?.visits)} visits a day. Average wait for a charger ${numText(l?.charge?.avg, ' min')}. Longest wait for any job ${numText(l ? longestWait(l) : null, ' min')}.`}
               </span>
             </span>
