@@ -80,7 +80,7 @@ describe('the table from the research feed', () => {
   it('draws the banner, says where the reading came from, and names the depot and the standard', () => {
     expect(screen.getByTestId('capacity-banner')).toHaveTextContent(BANNER);
     expect(screen.getByTestId('capacity-read')).toHaveTextContent('8 simulated days of 24 hours in the full twin, and 605 in the lab\'s fast model. Read Dec 29, 9:00 PM CT, from the research feed.');
-    expect(screen.getByTestId('capacity-view')).toHaveTextContent('30 fast chargers, 3 wash bays and 2 service bays. The standard: at least 95 of 100 jobs start within 30 minutes. Each day of the week must meet it at least 95 times in 100. Each number is the largest fleet tested that meets it.');
+    expect(screen.getByTestId('capacity-view')).toHaveTextContent('30 fast chargers, 3 wash bays and 2 service bays. The standard: at least 95 of 100 jobs start within 30 minutes. The time starts when the car is at the depot and is free for the job. Each day of the week must meet it at least 95 times in 100. Each number is the largest fleet tested that meets it.');
   });
 
   it('gives each kind of day its largest fleet, and says when no fleet tested meets the standard', () => {
@@ -162,7 +162,8 @@ describe('the table from the research feed', () => {
   });
 
   it('says which fleets a failure leaves within the standard, from the fast model', () => {
-    expect(screen.getByTestId('capacity-broken')).toHaveTextContent('The fast model ran 24 such days for each fleet size. With one transformer out for 4 hours, a fleet of up to 310 cars still meets the standard. With every charger out for 1 hour, no fleet of 210 cars or more meets the standard.');
+    expect(screen.getByTestId('capacity-broken')).toHaveTextContent('The fast model ran 24 such days for each fleet size. With one transformer out for 4 hours, a fleet of up to 310 cars still meets the standard on that day. With every charger out for 1 hour, no fleet of 210 cars or more meets the standard.');
+    expect(readCapacity({ ...fixture, when_broken: [{ ...fixture.when_broken[0], holds: 410 }] })!.broken).toEqual([{ what: 'one transformer out for 4 hours', days: 24, holds: 410, least: 210, most: 410 }]);
   });
 
   it('gives what each way of calling the cars home can hold, and leaves out a way with no size', () => {
@@ -197,6 +198,16 @@ describe('a table with one fleet for the whole week', () => {
     expect(kind('mild week')).toHaveTextContent('Mild week, 20 °C averageThe standard holds on 335 of 336 days. At 435 cars it holds on 41 of 48 Saturdays. At 410 cars, fewer than 1 car a day waits more than 30 minutes. 402 visits on a Saturday. Average wait for a charger 3.4 min. Longest wait for any job 44 min.410 cars');
     expect(kind('July week')).toHaveTextContent('The standard holds on 336 of 336 days. This is from the fast model alone. At 385 cars it holds on 44 of 48 Fridays.360 cars');
     expect(kind('January week')).toHaveTextContent('No fleet tested meets the standard on each day of the week. At 110 cars it holds on 43 of 48 Mondays.—');
+  });
+
+  it('says how near the limit the size for the week is, and from when the minutes count', async () => {
+    cleanup();
+    const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 385, held_pct: 97.7 }, { fleet: 410, held_pct: 94.9 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks } } }] });
+    render(<TwinCapacityTab />);
+    expect(await screen.findByTestId('capacity-week')).toHaveTextContent(
+      'About 410 cars in a mild week. Riders ask for the most cars on Friday and Saturday. This is the limit: about 1 Saturday in 20 does not meet the standard. With 385 cars it is 1 in 43.');
+    expect(screen.getByTestId('capacity-view')).toHaveTextContent('at least 95 of 100 jobs start within 30 minutes. The time starts when the car is at the depot and is free for the job.');
   });
 
   it('gives the size to plan with and the size to promise beside the most, each with its cases', () => {

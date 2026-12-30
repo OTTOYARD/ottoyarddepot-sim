@@ -67,6 +67,14 @@ describe('a table with one fleet for the whole week', () => {
     expect(m.levels[0].to_charge).toEqual({ n: 350, median: 16.4, most: 24.9, over_20: 21 });
     expect([mild.levels[0].why, mild.levels[0].to_charge]).toEqual([{}, null]);
   });
+  it('reads how near the limit the size for the week is, and says nothing when no day was missed or the size was not played', () => {
+    const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
+    const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
+    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 } });
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })?.under).toBeNull();
+    for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
+    expect([week.edge, cap.edge]).toEqual([null, null]);
+  });
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);

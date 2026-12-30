@@ -459,9 +459,11 @@ function Planning({ plan }: { plan: NonNullable<Capacity['planning']> }) {
   );
 }
 
-/** Failures of an evening in the fast model: the largest fleet that still meets the standard. */
+/** Failures of an evening in the fast model: the largest fleet that still meets the standard on that day. The largest size tested is not a limit, and the text does not call it one. */
 const brokenText = (b: Capacity['broken'][number]): string =>
-  b.holds === null ? `With ${b.what}, no fleet of ${carsText(b.least)} or more meets the standard.` : `With ${b.what}, a fleet of up to ${carsText(b.holds)} still meets the standard.`;
+  b.holds === null ? `With ${b.what}, no fleet of ${carsText(b.least)} or more meets the standard.`
+    : b.holds >= b.most ? `With ${b.what}, each fleet tested still meets the standard on that day.`
+      : `With ${b.what}, a fleet of up to ${carsText(b.holds)} still meets the standard on that day.`;
 
 /** A day that lost a transformer, against the same day without the failure. */
 function Failure({ o, count, standard, broken }: { o: Outage; count: number | null; standard: number; broken: Capacity['broken'] }) {
@@ -525,7 +527,9 @@ function View({ cap }: { cap: Capacity }) {
         <h3 className="text-[13px] font-semibold text-ink">The largest fleet that one depot looks after</h3>
         {cap.week !== null && (
           <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-week">
-            <span className="font-semibold">{carsText(cap.week)}</span> on every day of a mild week. Riders ask for the most cars on Friday and Saturday.
+            {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
+            {cap.edge && ` This is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
+            {cap.edge?.under && ` With ${carsText(cap.edge.under.fleet)} it is 1 in ${cap.edge.under.one_in}.`}
           </p>
         )}
         {cap.week !== null && cap.plan_with && cap.promise && (
@@ -535,7 +539,7 @@ function View({ cap }: { cap: Capacity }) {
         )}
         <p className="text-[11px] leading-4 text-ink">
           {s ? `The depot as built: ${s.posts} fast chargers, ${s.wash_bays} wash bays and ${s.service_bays} service bays. ` : ''}
-          The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
+          The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. The time starts when the car is at the depot and is free for the job. {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
         </p>
       </div>
       <Kinds cap={cap} picked={day.kind} onPick={setKind} />

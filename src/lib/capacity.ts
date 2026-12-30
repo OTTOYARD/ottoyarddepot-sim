@@ -93,6 +93,9 @@ export interface Capacity {
   days: CapacityDay[]; surge: SurgePoint[]; bays: Bays | null; assumes: string[];
   /** the largest fleet that meets the standard on every kind of day of a mild week */
   week: number | null;
+  /** how near the limit `week` is, on all the weeks that the fast model ran to judge the sizes there: on the hardest day of the week, 1 in `one_in` does not meet the standard.
+   *  `under`: the next smaller size, null when it met the standard on each of those days */
+  edge: { weeks: number; day: string; one_in: number; under: { fleet: number; one_in: number } | null } | null;
   /** while nobody has measured the inputs at a real depot: the size to plan with meets the standard in at least half of the cases of `range`, the size to promise in at least 9 of 10 */
   plan_with: SafeSize | null;
   promise: SafeSize | null;
@@ -107,8 +110,8 @@ export interface Capacity {
   /** for each fleet size, the most cars that can come home in one minute with `pass_pct` percent of them at a charger within the standard; 0 for fewer than the least tried */
   at_once: { days: number; least: number; most: { fleet: number; cars: number }[] } | null;
   outage: Outage[];
-  /** a failure on the evening of a mild weekday, in the fast model: the largest fleet that still meets the standard, null when none tested does */
-  broken: { what: string; days: number; holds: number | null; least: number }[];
+  /** a failure on the evening of a mild day, in the fast model: the largest fleet that still meets the standard, null when none tested does. `least` and `most`: the sizes tested */
+  broken: { what: string; days: number; holds: number | null; least: number; most: number }[];
   /** the largest fleet that meets the standard for each way of calling a car home, on one kind of day; the depot, the cars and the riders are the same */
   planning: { kind: string; days: number; steps: { what: string; largest: number }[] } | null;
 }
@@ -202,6 +205,16 @@ function readYear(v: unknown): Capacity["year"] {
   return days === null || !sizes.length ? null : { days, years: num(v.years) ?? 1, sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
 }
 
+function readEdge(v: unknown, week: number | null): Capacity["edge"] {
+  if (!isObj(v) || week === null) return null;
+  const weeks = num(v.weeks), day = str(v.day), rows = list(v.rows).flatMap((x) => {
+    const fleet = num(x.fleet), held = num(x.held_pct);
+    return fleet === null || held === null || held >= 100 ? [] : [{ fleet, one_in: Math.round(100 / (100 - held)) }];
+  }).sort((a, b) => a.fleet - b.fleet);
+  const at = rows.find((r) => r.fleet === week);
+  return weeks === null || !day || !at ? null : { weeks, day: day.charAt(0).toUpperCase() + day.slice(1), one_in: at.one_in, under: rows.filter((r) => r.fleet < week).pop() ?? null };
+}
+
 function readRange(v: unknown): Capacity["range"] {
   if (!isObj(v)) return null;
   const sets = num(v.sets), low = num(v.low), middle = num(v.middle), high = num(v.high);
@@ -230,7 +243,7 @@ function readOutage(v: unknown): Outage[] {
 function readBroken(v: unknown): Capacity["broken"] {
   return list(v).flatMap((x) => {
     const what = str(x.what), days = num(x.days), sizes = list(x.rows).flatMap((r) => num(r.fleet) ?? []);
-    return !what || days === null || !sizes.length ? [] : [{ what: publicText(what), days, holds: num(x.holds) || null, least: Math.min(...sizes) }];
+    return !what || days === null || !sizes.length ? [] : [{ what: publicText(what), days, holds: num(x.holds) || null, least: Math.min(...sizes), most: Math.max(...sizes) }];
   });
 }
 
@@ -260,9 +273,10 @@ export function readCapacity(v: unknown): Capacity | null {
   const read_at = str(v.read_at), days = list(v.days).map(readDay).filter((d): d is CapacityDay => d !== null);
   if (!read_at || !days.length) return null;
   const s = isObj(v.site) ? v.site : {}, posts = num(s.posts), wash_bays = num(s.wash_bays), service_bays = num(s.service_bays);
+  const week = isObj(v.week) ? num(v.week.largest) : null;
   return {
     read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes), bays: readBays(v.bays),
-    week: isObj(v.week) ? num(v.week.largest) : null, plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), outage: readOutage(v.outage),
+    week, edge: readEdge(v.all_weeks, week), plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), outage: readOutage(v.outage),
     broken: readBroken(v.when_broken), planning: readPlanning(v.planning),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
