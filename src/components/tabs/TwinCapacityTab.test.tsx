@@ -199,6 +199,16 @@ describe('a table with one fleet for the whole week', () => {
     expect(kind('January week')).toHaveTextContent('No fleet tested meets the standard on each day of the week. At 110 cars it holds on 43 of 48 Mondays.—');
   });
 
+  it('gives the size to plan with and the size to promise beside the most, each with its cases', () => {
+    expect(screen.getByTestId('capacity-promise')).toHaveTextContent(
+      'That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. 360 cars is the size to plan with. It meets the standard in 19 of 32 cases with many inputs wrong at the same time. 310 cars is the size to promise. It meets the standard in 29 of these cases.');
+  });
+
+  it('says which longest wait the chart draws, and gives the longest of all days', () => {
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('Longest of an average day');
+    expect(screen.getByTestId('capacity-longest')).toHaveTextContent('With 410 cars, the longest wait of an average day is 13 min. The longest wait in all 336 days is 55 min.');
+  });
+
   it('gives the share of each day of the week that holds, for the sizes around the limit', () => {
     const t = screen.getByTestId('capacity-days');
     expect(t).toHaveTextContent('Each day of the week, mild week');
@@ -234,8 +244,10 @@ describe('a table with one fleet for the whole week', () => {
     expect(m).toHaveTextContent('Jan 10%Feb 31%Mar 84%');
     expect(m).toHaveTextContent('Dec 40%');
     const r = screen.getByTestId('capacity-range');
-    expect(r).toHaveTextContent('Nobody measured these 3 inputs for this depot yet. So the fast model ran 32 sets of inputs in a mild week. In each set, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.');
-    expect(r).toHaveTextContent('8 of 10 sets give between 335 and 460 cars. The middle is 410 cars.');
+    expect(r).toHaveTextContent('Nobody measured these 3 inputs for this depot yet. So the fast model ran 32 cases in a mild week. In each case, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.');
+    expect(r).toHaveTextContent('8 of 10 cases give between 310 and 435 cars. The middle is 360 cars. One small error is enough to lower the most to 385 cars: if every charge takes 3% longer, or if each battery holds 4% less than a new one.');
+    expect(within(screen.getByTestId('capacity-held')).getAllByRole('listitem').map((x) => x.textContent)).toEqual([
+      '285 cars32 of 32', '310 cars, the size to promise29 of 32', '335 cars24 of 32', '360 cars, the size to plan with19 of 32', '385 cars13 of 32', '410 cars, the most7 of 32', '435 cars4 of 32', '460 cars2 of 32', '485 cars1 of 32', '510 cars0 of 32']);
     expect(r).toHaveTextContent('These inputs change the number most: minutes of a charge; miles a car a day, midweek; broken chargers at a time.');
   });
 

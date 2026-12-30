@@ -27,6 +27,8 @@ export interface DayRules {
   /** hours the planner looks ahead, 0 when it does not; and the most battery at which it may then call a car early */
   look_ahead_h?: number; ahead_max_pct?: number;
   battery_cooled_while_charging?: boolean;
+  /** the dirt on its sensors, 0 to 1, from which a car can come early for a clean before a rush; 0 when no car does */
+  sensor_early?: number;
 }
 /** The day's own score (score_day.py), as the lab wrote it. Null where the lab has no value. */
 export interface DayScore {
@@ -40,6 +42,12 @@ export interface DayScore {
   /** did the day meet the lab's pass mark, and where not; absent in a file from before the mark was kept */
   pass?: boolean | null; fails_on?: string[] | null; rules?: DayRules | null;
   most_resting_elsewhere_day?: number | null; most_resting_elsewhere_night?: number | null;
+  /** the most cars that stood still in the city in one minute, by their own speed readings: the better count, where a file has it */
+  most_parked_in_the_city_day?: number | null; most_parked_in_the_city_night?: number | null;
+  /** departures of a car with one or two small trouble codes: the twin's rule lets it work on, and the third calls it to a service bay */
+  left_with_one_or_two_small_codes_open?: number | null;
+  /** `rider_hours_met_pct` counts what riders ask for up to 90% of the fleet; this one counts everything that they ask for */
+  met_of_all_riders_pct?: number | null;
   longest_out_h?: number | null;
 }
 

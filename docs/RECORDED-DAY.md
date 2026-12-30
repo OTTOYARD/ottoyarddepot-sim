@@ -42,6 +42,9 @@ python -I score_day.py <database> --out scores.jsonl
 python -I record_day.py pack day.jsonl --name <name> --score scores.jsonl --out <name>.json
 ```
 
+For one day of a longer run (a weekend), give `pack` that day's 6 AM and its length: `--from 2026-09-19T11:00:00+00:00 --hours 24`.
+It takes the score of the same run whose day starts then.
+
 ## What it shows
 
 - **The yard.** Every car at the depot, in the stall the engine gave it. If the yard cannot draw a car, the page says how

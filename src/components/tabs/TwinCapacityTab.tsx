@@ -139,12 +139,13 @@ function minuteTicks(top: number): number[] {
   return Array.from({ length: Math.ceil(top / step) + 1 }, (_, i) => i * step);
 }
 
-/** Waits against a number of cars, with the standard as a line. */
-function Waits({ rows, x, standard, unit }: { rows: { max: number | null }[]; x: string; standard: number; unit: string }) {
+/** Waits against a number of cars, with the standard as a line. `longest` names the line of the longest wait: of one day, or of an average day. */
+function Waits({ rows, x, standard, unit, longest = 'Longest' }: { rows: { max: number | null }[]; x: string; standard: number; unit: string; longest?: string }) {
   const ticks = minuteTicks(Math.max(standard + 5, ...rows.map((r) => r.max ?? 0)));
+  const series = SERIES.map((s) => (s.key === 'max' ? { ...s, name: longest } : s));
   return (
     <>
-      <Legend items={SERIES.map((s) => ({ color: s.color, label: s.name }))} />
+      <Legend items={series.map((s) => ({ color: s.color, label: s.name }))} />
       <div className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
@@ -153,7 +154,7 @@ function Waits({ rows, x, standard, unit }: { rows: { max: number | null }[]; x:
             <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, ticks[ticks.length - 1]]} ticks={ticks} />
             <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} ${unit}`} formatter={(v: number, name) => [`${v} min`, name]} />
             <ReferenceLine y={standard} stroke="#fff" strokeDasharray="4 3" label={{ value: `${standard} min`, position: 'insideBottomLeft', fontSize: 10, fill: INK.axis }} />
-            {SERIES.map((s) => (
+            {series.map((s) => (
               <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2} dot={{ r: 4, fill: s.color, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
             ))}
           </LineChart>
@@ -260,13 +261,30 @@ function Year({ year, fleet, standard }: { year: NonNullable<Capacity['year']>; 
   );
 }
 
-/** The fleet when every uncertain input is off at the same time. */
-function Range({ range, kind }: { range: NonNullable<Capacity['range']>; kind: string }) {
+/** The fleet when every uncertain input is off at the same time: in how many of the cases each size still meets the standard. */
+function Range({ cap, range, kind }: { cap: Capacity; range: NonNullable<Capacity['range']>; kind: string }) {
+  const name = (fleet: number) => fleet === cap.promise?.fleet ? ', the size to promise' : fleet === cap.plan_with?.fleet ? ', the size to plan with' : fleet === cap.week ? ', the most' : '';
   return (
     <Panel title="If our inputs are wrong" testId="capacity-range"
-      note={`Nobody measured these ${range.inputs.length ? `${range.inputs.length} ` : ''}inputs for this depot yet. So the fast model ran ${range.sets} sets of inputs in a ${kind}. In each set, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.`}>
+      note={`Nobody measured these ${range.inputs.length ? `${range.inputs.length} ` : ''}inputs for this depot yet. So the fast model ran ${range.sets} cases in a ${kind}. In each case, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.`}>
+      {range.held.length > 0 && (
+        <>
+          <p className="text-[11px] leading-4 text-ink">In how many of the {range.sets} cases each fleet meets the standard:</p>
+          <ul className="space-y-1.5" data-testid="capacity-held">
+            {range.held.map((h) => (
+              <li key={h.fleet} className="space-y-1 text-[11px] leading-4 text-ink">
+                <span className="flex items-end justify-between gap-3">
+                  <span className={`min-w-0 ${name(h.fleet) ? 'font-semibold' : ''}`}>{carsText(h.fleet)}{name(h.fleet)}</span><span className="whitespace-nowrap font-mono tabular-nums">{h.cases} of {range.sets}</span>
+                </span>
+                <span aria-hidden className="block h-2 rounded-r" style={{ width: `${(100 * h.cases) / range.sets}%`, background: INK.blue }} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <p className="text-[11px] leading-4 text-ink">
-        8 of 10 sets give between {numText(range.low)} and {carsText(range.high)}. The middle is {carsText(range.middle)}.
+        8 of 10 cases give between {numText(range.low)} and {carsText(range.high)}. The middle is {carsText(range.middle)}.
+        {cap.margin && cap.margin.also_if.length > 0 && ` One small error is enough to lower the most to ${carsText(cap.margin.fleet)}: if ${cap.margin.also_if.join(', or if ')}.`}
       </p>
       {range.inputs.length > 0 && <p className="text-[10.5px] leading-4 text-ink">These inputs change the number most: {range.inputs.slice(0, 3).map((x) => x.input.replace(/, against.*$/, '')).join('; ')}.</p>}
     </Panel>
@@ -301,7 +319,7 @@ function Week({ day, limit }: { day: CapacityDay; limit: number }) {
 
 function DayView({ day, standard, limit }: { day: CapacityDay; standard: number; limit: number }) {
   const points = useMemo(() => curvePoints(day), [day]), model = useMemo(() => chanceCurve(day), [day]);
-  const levels = usualLevels(day), head = headLevel(day);
+  const levels = usualLevels(day), head = headLevel(day), at = day.chance.find((c) => c.fleet === fleetOf(day));
   const [picked, setPicked] = useState<string | null>(null);
   const level = levels.find((l) => levelKey(l) === picked) ?? head;
   const others = otherRules(day);
@@ -313,7 +331,12 @@ function DayView({ day, standard, limit }: { day: CapacityDay; standard: number;
     <>
       <Panel title={`Wait for a charger, ${day.kind}`} testId="capacity-wait"
         note={`Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too.${model.length ? ` The average of at least ${Math.min(...day.chance.map((c) => c.days))} days for each size, from the fast model.` : ''}`}>
-        <Waits rows={model.length ? model : points} x="fleet" standard={standard} unit="cars" />
+        <Waits rows={model.length ? model : points} x="fleet" standard={standard} unit="cars" longest={model.length ? 'Longest of an average day' : undefined} />
+        {at && at.longest !== null && (
+          <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-longest">
+            With {carsText(at.fleet)}, the longest wait of an average day is {numText(at.max, ' min')}. The longest wait in all {numText(at.days)} days is {numText(at.longest, ' min')}.
+          </p>
+        )}
       </Panel>
       <Week day={day} limit={limit} />
       {level && (
@@ -340,7 +363,7 @@ function DayView({ day, standard, limit }: { day: CapacityDay; standard: number;
             </p>
           )}
           <p className="text-[10.5px] leading-4 text-ink">
-            Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for. When riders ask for fewer cars, up to {carsText(level.rest_night)} rest away from the depot at night, and {carsText(level.rest_day)} in the day.
+            Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for, up to 90% of the fleet.{level.all_riders_met !== null && ` Of all the car-hours they ask for, they get ${percentText(level.all_riders_met)}.`} When riders ask for fewer cars, up to {carsText(level.rest_night)} rest away from the depot at night, and {carsText(level.rest_day)} in the day.
           </p>
           {day.bay && (
             <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-bay">
@@ -505,6 +528,11 @@ function View({ cap }: { cap: Capacity }) {
             <span className="font-semibold">{carsText(cap.week)}</span> on every day of a mild week. Riders ask for the most cars on Friday and Saturday.
           </p>
         )}
+        {cap.week !== null && cap.plan_with && cap.promise && (
+          <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-promise">
+            That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. <span className="font-semibold">{carsText(cap.plan_with.fleet)}</span> is the size to plan with. It meets the standard in {cap.plan_with.cases} of {cap.plan_with.of} cases with many inputs wrong at the same time. <span className="font-semibold">{carsText(cap.promise.fleet)}</span> is the size to promise. It meets the standard in {cap.promise.cases} of these cases.
+          </p>
+        )}
         <p className="text-[11px] leading-4 text-ink">
           {s ? `The depot as built: ${s.posts} fast chargers, ${s.wash_bays} wash bays and ${s.service_bays} service bays. ` : ''}
           The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
@@ -517,7 +545,7 @@ function View({ cap }: { cap: Capacity }) {
         </a>
       )}
       {cap.year && <Year year={cap.year} fleet={cap.week} standard={cap.standard_min} />}
-      {cap.range && <Range range={cap.range} kind={cap.days[0].kind} />}
+      {cap.range && <Range cap={cap} range={cap.range} kind={cap.days[0].kind} />}
       <DayView key={day.kind} day={day} standard={cap.standard_min} limit={cap.pass_pct} />
       {cap.planning && <Planning plan={cap.planning} />}
       {cap.bays && <ServiceBays bays={cap.bays} count={s?.service_bays ?? null} limit={100 - cap.pass_pct} standard={cap.standard_min} />}

@@ -51,8 +51,8 @@ export function results(s: DayScore, fleet: number): { label: string; value: str
     { label: "Longest wait for any job", value: minutes(longest < 0 ? null : longest), of: "a charge, a wash or a repair" },
     { label: "Jobs that start within 30 min", value: percent(s.any_wait_within_30_pct, s.over_30), of: `${count(n)} jobs` },
     { label: "Visits to the depot", value: count(s.visits), of: `${cars(fleet)}, 24 hours` },
-    { label: "Rider hours met", value: percent(s.rider_hours_met_pct), of: "car-hours that riders ask for" },
-    { label: "Cars that rest off site at night", value: count(s.most_resting_elsewhere_night ?? s.most_resting_elsewhere), of: "the most at one time" },
+    { label: "Rider hours met", value: percent(s.rider_hours_met_pct), of: "car-hours that riders ask for, up to 90% of the fleet" },
+    { label: "Cars that rest off site at night", value: count(s.most_parked_in_the_city_night ?? s.most_resting_elsewhere_night ?? s.most_resting_elsewhere), of: "the most at one time" },
   ];
 }
 
@@ -67,6 +67,7 @@ const WHY: Record<string, { main: Main; label: string }> = {
   ahead_of_rush: { main: "charge", label: "A rush comes, and the battery is low" },
   surplus_to_demand: { main: "charge", label: "No rider needs the car at night" },
   sensor_soil: { main: "service", label: "A sensor is dirty" },
+  sensor_clean_ahead: { main: "service", label: "A rush comes, and a sensor is almost dirty" },
   rider_flag_cleaning: { main: "service", label: "A rider reports a dirty cabin" },
   daily_check_in: { main: "service", label: "The daily check is due" },
   timer_backstop: { main: "service", label: "The car was away too long" },
@@ -120,10 +121,14 @@ export function howMade({ layout, score }: Pick<DayFile, "layout" | "score">): s
   if ((r?.look_ahead_h ?? 0) > 0 && typeof r?.ahead_max_pct === "number") {
     out.push(`OTTO-Q can call a car early, at ${percent(r.ahead_max_pct)} battery or less, if the chargers will be full later.`);
   }
+  if ((r?.look_ahead_h ?? 0) > 0 && (r?.sensor_early ?? 0) > 0) out.push("Before a rush, OTTO-Q can also call a car for an early sensor clean.");
   if (r?.battery_cooled_while_charging) out.push("The lab assumes that a car cools its battery while it charges.");
-  if (score.most_resting_elsewhere_day) out.push(`In the day, up to ${cars(score.most_resting_elsewhere_day)} rest away from the depot.`);
+  if (typeof score.met_of_all_riders_pct === "number") out.push(`At some hours riders ask for more than 90% of the fleet. Of all their car-hours, they get ${percent(score.met_of_all_riders_pct)}.`);
+  const parked = score.most_parked_in_the_city_day ?? score.most_resting_elsewhere_day;
+  if (parked) out.push(`In the day, up to ${cars(parked)} rest away from the depot.`);
   if (typeof score.longest_out_h === "number") out.push(`The longest time a car stayed away from the depot is ${Math.round(score.longest_out_h)} hours.`);
-  if (score.left_short === 0 && score.left_with_work_open === 0) out.push("No car left the depot before all its work was done.");
+  if (score.left_short === 0 && score.left_with_work_open === 0) out.push("No car left before its charge and its booked work were done.");
+  if (score.left_with_one_or_two_small_codes_open && score.departures) out.push(`In ${count(score.left_with_one_or_two_small_codes_open)} of ${count(score.departures)} departures the car had 1 or 2 small trouble codes. A third code calls it to a service bay.`);
   out.push("This page shows one simulated day. Other days give other results.");
   return out;
 }

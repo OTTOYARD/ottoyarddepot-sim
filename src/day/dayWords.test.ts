@@ -78,13 +78,14 @@ describe("the page's sentences", () => {
   const layout = { stalls: [{ type: "dcfc" }] } as unknown as DayFile["layout"];
   const RULES = { charge_target_pct: 100, charge_target_lowest_pct: 100, look_ahead_h: 24, ahead_max_pct: 35, battery_cooled_while_charging: true };
   const made = (s: object) => howMade({ layout, score: s as DayScore });
+  const NEW = { rules: { ...RULES, sensor_early: 0.25 }, met_of_all_riders_pct: 88.5, left_with_one_or_two_small_codes_open: 253, departures: 526, most_resting_elsewhere_day: 20, most_parked_in_the_city_day: 31 };
 
   it("says the rules of the day that the file carries, and no others", () => {
     const all = made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 });
     expect(all).toContain("The charge target is 100% battery.");
     expect(all).toContain("OTTO-Q can call a car early, at 35% battery or less, if the chargers will be full later.");
     expect(all).toContain("In the day, up to 214 cars rest away from the depot.");
-    expect(all).toContain("No car left the depot before all its work was done.");
+    expect(all).toContain("No car left before its charge and its booked work were done.");
     // no look ahead in the rules, and a car that left with work open: neither sentence stands
     const other = made({ rules: { ...RULES, look_ahead_h: 0, charge_target_lowest_pct: 80 }, left_short: 0, left_with_work_open: 1 });
     expect(other.some((s) => /early|No car left/.test(s))).toBe(false);
@@ -92,9 +93,21 @@ describe("the page's sentences", () => {
     expect(made({})).toHaveLength(4);
   });
 
+  it("says what the riders' figure leaves out, which cars may come early for a clean, and which small faults stay open", () => {
+    const all = made(NEW);
+    expect(all).toContain("Before a rush, OTTO-Q can also call a car for an early sensor clean.");
+    expect(all).toContain("At some hours riders ask for more than 90% of the fleet. Of all their car-hours, they get 88.5%.");
+    expect(all).toContain("In 253 of 526 departures the car had 1 or 2 small trouble codes. A third code calls it to a service bay.");
+    // the cars counted by their own speed stand before the older count
+    expect(all).toContain("In the day, up to 31 cars rest away from the depot.");
+    expect(results({ ...SCORE, most_resting_elsewhere_night: 256, most_parked_in_the_city_night: 270 }, 475).at(-1)).toMatchObject({ value: "270" });
+    // a day under the older rule calls no car early for a clean
+    expect(made({ ...NEW, rules: { ...RULES, sensor_early: 0 } }).some((s) => /sensor clean/.test(s))).toBe(false);
+  });
+
   it("holds a sentence to 20 words, and names no product", () => {
     const said = [...BOARD_ORDER.flatMap((g) => [GROUP[g].label, GROUP[g].hint]), ...Object.values(WHY_HEAD), yardWords(129, 126),
-      ...made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 })];
+      ...made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 }), ...made(NEW)];
     for (const s of said) {
       for (const one of s.split(/(?<=\.)\s/)) expect(one.split(/\s+/).length, one).toBeLessThanOrEqual(20);
       expect(publicText(s)).toBe(s);

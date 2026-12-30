@@ -70,7 +70,10 @@ describe('a table with one fleet for the whole week', () => {
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);
-    expect(week.range).toMatchObject({ sets: 32, low: 335, middle: 410, high: 460 });
+    expect(week.range).toMatchObject({ sets: 32, low: 310, middle: 360, high: 435 });
+    expect(week.range?.held).toHaveLength(10);
+    expect([week.plan_with, week.promise, week.margin?.fleet, week.margin?.also_if.length]).toEqual([{ fleet: 360, cases: 19, of: 32 }, { fleet: 310, cases: 29, of: 32 }, 385, 2]);
+    expect([cap.plan_with, cap.promise, cap.margin]).toEqual([null, null, null]);
     expect(week.range?.inputs.map((x) => x.moves)).toEqual([-0.62, -0.55, -0.21]);      // the strongest first
     expect(cap.range).toBeNull();
   });
