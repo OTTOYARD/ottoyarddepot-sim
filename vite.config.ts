@@ -22,12 +22,13 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     rollupOptions: {
-      // Two pages: the cockpit (index.html) and the live depot on its own (view.html, src/viewer), which the
-      // OrchestrAV and OTTO-PULSE overview tabs frame. The second shares the three/vendor chunks and loads none of
-      // the cockpit.
+      // Three pages: the cockpit (index.html); the live depot on its own (view.html, src/viewer), which the
+      // OrchestrAV and OTTO-PULSE overview tabs frame; and one recorded lab day (day.html, src/day). The last two
+      // share the three/vendor chunks and load none of the cockpit.
       input: {
         main: path.resolve(__dirname, "index.html"),
         view: path.resolve(__dirname, "view.html"),
+        day: path.resolve(__dirname, "day.html"),
       },
       output: {
         manualChunks: {

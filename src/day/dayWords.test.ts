@@ -1,0 +1,108 @@
+// dayWords.test.ts: the page's numbers say no more than the lab measured, and its sentences stay short.
+import { describe, expect, it } from "vitest";
+import { publicText } from "@/lib/publicNames";
+import type { DayFile, DayScore } from "@/lib/recordedDay";
+import { BOARD_ORDER, DEPOT_STACK, GROUP, WHY_HEAD, clockCT, hourCT, howMade, minutes, percent, results, siteWords, whyHome, yardWords } from "./dayWords";
+
+const wait = (n: number, mean: number | null, max: number | null) => ({ n, mean, p50: mean, p95: max, max, within_30_pct: 100 });
+const SCORE = {
+  charge_wait: wait(505, 2.4, 30), wash_wait: wait(202, 2.9, 10), bay_wait: wait(23, 5.4, 41.6),
+  any_wait_within_30_pct: 99.96, over_30: 1, visits: 1506, rider_hours_met_pct: 99.7, most_resting_elsewhere: 414,
+} as unknown as DayScore;
+
+describe("the day's numbers", () => {
+  it("takes the longest wait over every kind of job, not only the charge", () => {
+    const r = Object.fromEntries(results(SCORE, 600).map((x) => [x.label, x]));
+    expect(r["Longest wait for any job"].value).toBe("42 min");
+    expect(r["Average wait for a charge"]).toMatchObject({ value: "2 min", of: "505 charges" });
+    expect(r["Jobs that start within 30 min"]).toMatchObject({ value: "over 99.9%", of: "730 jobs" });
+    expect(r["Visits to the depot"]).toMatchObject({ value: "1,506", of: "600 cars, 24 hours" });
+  });
+
+  it("says that a number is not there, and never shows a zero for it", () => {
+    const none = results({ charge_wait: null, wash_wait: null, bay_wait: null } as unknown as DayScore, 600);
+    expect(none.map((r) => r.value)).toEqual(Array(6).fill("not measured"));
+  });
+
+  it("does not round a miss away", () => {
+    expect(percent(100, 0)).toBe("100%");
+    expect(percent(99.97, 1)).toBe("over 99.9%");
+    expect(percent(99.94, 1)).toBe("99.9%");
+    expect(minutes(0.4)).toBe("under 1 min");
+    expect(minutes(0)).toBe("0 min");
+    expect(minutes(null)).toBe("not measured");
+  });
+
+  it("tells the time in Central time, in summer and in winter", () => {
+    expect(clockCT(Date.parse("2026-09-02T19:05:00Z"))).toBe("2:05 PM CT");
+    expect(clockCT(Date.parse("2027-01-13T19:05:00Z"))).toBe("1:05 PM CT");
+    expect(hourCT(Date.parse("2026-09-02T11:00:00Z"))).toBe("6 AM");
+  });
+});
+
+describe("why the cars came home", () => {
+  it("keeps a visit for a charge apart from a visit for other work", () => {
+    const w = whyHome({
+      low_soc_reserve: { visits: 105, battery_at_call: 9.6 }, critical_reserve: { visits: 4, battery_at_call: 6.7 }, ahead_of_rush: { visits: 236, battery_at_call: 14.4 },
+      sensor_soil: { visits: 43, battery_at_call: 37.6 }, rider_flag_cleaning: { visits: 15, battery_at_call: 64.7 }, fault_major: { visits: 1, battery_at_call: null },
+    });
+    expect(w.charge).toEqual([
+      { label: "A rush comes, and the battery is low", visits: 236, battery: 14 },
+      { label: "The battery is near empty", visits: 109, battery: 9 }, // two engine keys, one meaning, weighted by visits
+    ]);
+    expect(w.service).toEqual([
+      { label: "A sensor is dirty", visits: 43, battery: 38 },
+      { label: "A rider reports a dirty cabin", visits: 15, battery: 65 },
+      { label: "A fault", visits: 1, battery: null },
+    ]);
+  });
+
+  it("never counts a reason it does not know as a charge", () => {
+    expect(whyHome({ a_new_trigger: { visits: 3, battery_at_call: 50 } })).toEqual({ charge: [], service: [{ label: "Another reason", visits: 3, battery: 50 }] });
+    expect(whyHome(null)).toEqual({ charge: [], service: [] });
+  });
+});
+
+describe("the page's sentences", () => {
+  it("counts the depot from the recording's own layout", () => {
+    const stalls = [...Array(30).fill({ type: "dcfc" }), ...Array(3).fill({ type: "wash_bay" }), { type: "service_bay" }];
+    expect(siteWords({ stalls } as unknown as DayFile["layout"])).toBe("30 fast chargers, 3 wash bays and 1 service bay");
+  });
+
+  it("says how many cars the yard draws when it cannot draw them all", () => {
+    expect(yardWords(121, 121)).toBe("121 cars at the depot");
+    expect(yardWords(129, 126)).toBe("129 cars at the depot. The yard draws 126 of them");
+    expect(yardWords(1, 1)).toBe("1 car at the depot");
+  });
+
+  const layout = { stalls: [{ type: "dcfc" }] } as unknown as DayFile["layout"];
+  const RULES = { charge_target_pct: 100, charge_target_lowest_pct: 100, look_ahead_h: 24, ahead_max_pct: 35, battery_cooled_while_charging: true };
+  const made = (s: object) => howMade({ layout, score: s as DayScore });
+
+  it("says the rules of the day that the file carries, and no others", () => {
+    const all = made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 });
+    expect(all).toContain("The charge target is 100% battery.");
+    expect(all).toContain("OTTO-Q can call a car early, at 35% battery or less, if the chargers will be full later.");
+    expect(all).toContain("In the day, up to 214 cars rest away from the depot.");
+    expect(all).toContain("No car left the depot before all its work was done.");
+    // no look ahead in the rules, and a car that left with work open: neither sentence stands
+    const other = made({ rules: { ...RULES, look_ahead_h: 0, charge_target_lowest_pct: 80 }, left_short: 0, left_with_work_open: 1 });
+    expect(other.some((s) => /early|No car left/.test(s))).toBe(false);
+    expect(other).toContain("The charge target is 80% to 100% battery.");
+    expect(made({})).toHaveLength(4);
+  });
+
+  it("holds a sentence to 20 words, and names no product", () => {
+    const said = [...BOARD_ORDER.flatMap((g) => [GROUP[g].label, GROUP[g].hint]), ...Object.values(WHY_HEAD), yardWords(129, 126),
+      ...made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 })];
+    for (const s of said) {
+      for (const one of s.split(/(?<=\.)\s/)) expect(one.split(/\s+/).length, one).toBeLessThanOrEqual(20);
+      expect(publicText(s)).toBe(s);
+    }
+  });
+
+  it("gives each group its own colour, and stacks the groups of the depot only", () => {
+    expect(new Set(BOARD_ORDER.map((g) => GROUP[g].color)).size).toBe(BOARD_ORDER.length);
+    expect([...DEPOT_STACK].sort()).toEqual(BOARD_ORDER.filter((g) => g !== "home" && g !== "out").sort());
+  });
+});
