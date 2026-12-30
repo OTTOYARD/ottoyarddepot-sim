@@ -13,7 +13,8 @@ describe('readCapacity', () => {
   it('reads the site, the standard, the days and the many cars at once', () => {
     expect(cap.site).toEqual({ posts: 30, wash_bays: 3, service_bays: 2 });
     expect([cap.standard_min, cap.pass_pct]).toEqual([30, 95]);
-    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails, d.nobody])).toEqual([['mild weekday', 410, 510, 310], ['January Saturday', null, 210, null]]);
+    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails, d.few])).toEqual([['mild weekday', 410, 510, 310], ['January Saturday', null, 210, null]]);
+    expect([mild.bay, cold.bay]).toEqual([{ n: 38, within: 92.1, max: 64, planned: 12 }, null]);
     expect(usualLevels(mild).map((l) => l.fleet)).toEqual([310, 410, 410, 510]);
     expect(cap.surge.map((s) => s.cars)).toEqual([31, 62]);
     expect(cap.assumes).toHaveLength(2);
@@ -27,7 +28,7 @@ describe('readCapacity', () => {
   it('keeps a missing number missing', () => {
     const c = readCapacity({ read_at: '2026-12-30T03:00:00Z', days: [{ kind: 'mild weekday', levels: [{ fleet: 150, run: 'r', pass: true }] }] })!;
     const d = c.days[0], l = d.levels[0];
-    expect([d.nobody, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null, null]);
+    expect([d.few, d.bay, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null, null, null]);
     expect(l.hours).toEqual({});
     expect([availability(l), longestWait(l)]).toEqual([null, null]);
     expect(hourRows(l)).toEqual([]);
@@ -58,6 +59,11 @@ describe('what the tab works out', () => {
     expect(curvePoints(mild)).toEqual([
       { fleet: 310, pass: true, avg: 0.4, p95: 2, max: 11 }, { fleet: 410, pass: true, avg: 2.2, p95: 10, max: 27 }, { fleet: 510, pass: false, avg: 14.2, p95: 48, max: 71 },
     ]);
+  });
+  it('takes the verdict of a size from the lab, which judges all its days together', () => {
+    const one = mild.levels.map((l) => (l.fleet === 410 && l.run === usualLevels(mild)[1].run ? { ...l, pass: false } : l));
+    expect(curvePoints({ ...mild, levels: one }).map((p) => p.pass)).toEqual([true, true, false]);
+    expect(curvePoints({ ...mild, levels: one, sizes: [] }).map((p) => p.pass)).toEqual([true, false, false]);
   });
   it('gives each other rule its largest fleet that meets the standard, or the size that does not', () => {
     expect(otherRules(mild)).toEqual([{ arm: 'charged to 90%', largest: 510, failed: null }, { arm: 'battery only', largest: null, failed: 310 }]);

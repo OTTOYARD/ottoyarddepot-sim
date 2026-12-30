@@ -7,7 +7,7 @@
 // What is asserted, and why:
 //   1. The banner heads the tab whatever the feed says.
 //   2. A table in the research feed wins over the bundled reading, and the tab says which it drew and when, in CT.
-//   3. Each kind of day gives its largest fleet, the size at which no car at all waits over the standard, and the size at
+//   3. Each kind of day gives its largest fleet, the size at which fewer than 1 car a day waits over the standard, and the size at
 //      which it no longer holds. A kind with none says so.
 //   4. A row is one lab day with its run, and says in words whether it meets the standard (never colour alone).
 //   5. With the feed down or empty it draws the bundled reading when there is one, and otherwise says there is no
@@ -78,7 +78,7 @@ describe('the table from the research feed', () => {
   });
 
   it('gives each kind of day its largest fleet, and says when no fleet tested meets the standard', () => {
-    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageAt 310 cars, no car waits more than 30 minutes for a charger or a wash. At 510 cars it does not. 451 visits a day. Average wait for a charger 1.8 min. Longest wait for any job 24 min.410 cars');
+    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageAt 510 cars the depot does not meet the standard. At 310 cars, fewer than 1 car a day waits more than 30 minutes. 451 visits a day. Average wait for a charger 1.8 min. Longest wait for any job 24 min.410 cars');
     expect(kind('January Saturday')).toHaveTextContent('No fleet tested meets the standard.—');
   });
 
@@ -90,6 +90,12 @@ describe('the table from the research feed', () => {
     expect(within(screen.getByRole('group', { name: 'Fleet size' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['310', '410', '410, other day', '510']);
     fireEvent.click(within(screen.getByRole('group', { name: 'Fleet size' })).getByRole('button', { name: '510' }));
     expect(screen.getByText('What 510 cars do in 24 hours')).toBeTruthy();
+  });
+
+  it('gives the service bays their own line, over all days of the kind', () => {
+    expect(screen.getByTestId('capacity-bay')).toHaveTextContent('The service bays had 38 jobs for repairs, tires and due upkeep in all these days. 92.1% started within 30 minutes. The longest wait was 64 min. OTTO-Q also did 12 upkeep jobs early, in an empty bay.');
+    fireEvent.click(kind('January Saturday'));
+    expect(screen.queryByTestId('capacity-bay')).toBeNull();
   });
 
   it('shows the kind of day picked', () => {

@@ -1,6 +1,6 @@
 {
  "what": "fixture: the shape of otto-q-core lab/research/p4_max_throughput/capacity.json, made-up numbers",
- "v": 2,
+ "v": 3,
  "read_at": "2026-12-30T03:00:00+00:00",
  "standard_min": 30,
  "pass_pct": 95,
@@ -15,7 +15,34 @@
    "air_c": 19.8,
    "largest": 410,
    "first_that_fails": 510,
-   "nobody": 310,
+   "few": 310,
+   "sizes": [
+    {
+     "fleet": 310,
+     "days": 1,
+     "pass": true,
+     "over_a_day": 0.0
+    },
+    {
+     "fleet": 410,
+     "days": 2,
+     "pass": true,
+     "over_a_day": 2.0
+    },
+    {
+     "fleet": 510,
+     "days": 1,
+     "pass": false,
+     "over_a_day": 2.0
+    }
+   ],
+   "bay": {
+    "n": 38,
+    "days": 4,
+    "within": 92.1,
+    "max": 64,
+    "planned": 12
+   },
    "levels": [
     {
      "fleet": 310,
@@ -477,7 +504,16 @@
    "air_c": 4.2,
    "largest": null,
    "first_that_fails": 210,
-   "nobody": null,
+   "few": null,
+   "sizes": [
+    {
+     "fleet": 210,
+     "days": 1,
+     "pass": false,
+     "over_a_day": 2.0
+    }
+   ],
+   "bay": null,
    "levels": [
     {
      "fleet": 210,

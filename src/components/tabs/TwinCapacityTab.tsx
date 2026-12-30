@@ -87,8 +87,8 @@ function Kinds({ cap, picked, onPick }: { cap: Capacity; picked: string; onPick:
             <span className="min-w-0">
               <span className="block text-[12.5px] font-semibold text-ink">{d.kind.charAt(0).toUpperCase() + d.kind.slice(1)}{d.air_c === null ? '' : `, ${numText(d.air_c)} °C average`}</span>
               <span className="block text-[10.5px] leading-4 text-ink">
-                {d.nobody === null ? '' : `At ${carsText(d.nobody)}, no car waits more than ${cap.standard_min} minutes for a charger or a wash. `}
-                {d.largest === null ? 'No fleet tested meets the standard.' : `${d.first_that_fails === null ? 'No larger fleet is tested yet.' : `At ${carsText(d.first_that_fails)} it does not.`} ${numText(l?.visits)} visits a day. Average wait for a charger ${numText(l?.charge?.avg, ' min')}. Longest wait for any job ${numText(l ? longestWait(l) : null, ' min')}.`}
+                {d.largest === null ? 'No fleet tested meets the standard.'
+                  : `${d.first_that_fails === null ? 'No larger fleet is tested yet.' : `At ${carsText(d.first_that_fails)} the depot does not meet the standard.`} ${d.few === null ? '' : `At ${carsText(d.few)}, fewer than 1 car a day waits more than ${cap.standard_min} minutes. `}${numText(l?.visits)} visits a day. Average wait for a charger ${numText(l?.charge?.avg, ' min')}. Longest wait for any job ${numText(l ? longestWait(l) : null, ' min')}.`}
               </span>
             </span>
             <span className="whitespace-nowrap font-mono text-[20px] font-semibold tabular-nums text-ink">{carsText(d.largest)}</span>
@@ -194,6 +194,12 @@ function DayView({ day, standard }: { day: CapacityDay; standard: number }) {
           <p className="text-[10.5px] leading-4 text-ink">
             Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for. When riders ask for fewer cars, up to {carsText(level.rest_night)} rest away from the depot at night, and {carsText(level.rest_day)} in the day.
           </p>
+          {day.bay && (
+            <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-bay">
+              The service bays had {numText(day.bay.n)} jobs for repairs, tires and due upkeep in all these days. {percentText(day.bay.within)} started within {standard} minutes. The longest wait was {numText(day.bay.max, ' min')}.
+              {day.bay.planned ? ` OTTO-Q also did ${numText(day.bay.planned)} upkeep jobs early, in an empty bay.` : ''}
+            </p>
+          )}
         </Panel>
       )}
       {others.length > 0 && (

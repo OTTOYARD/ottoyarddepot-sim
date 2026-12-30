@@ -38,8 +38,13 @@ export interface CapacityDay {
   kind: string; air_c: number | null;
   /** the largest fleet tested that met the standard, and the next size tested, which did not */
   largest: number | null; first_that_fails: number | null;
-  /** the largest fleet tested, up to `largest`, at which no car at all waited longer than the standard for a charger or a wash */
-  nobody: number | null;
+  /** the largest fleet tested, up to `largest`, at which fewer than 1 car a day waited longer than the standard for a charger, a wash or a service bay */
+  few: number | null;
+  /** each fleet size under the usual rules, judged on all its days together */
+  sizes: { fleet: number; pass: boolean }[];
+  /** the service bays over all days of the kind: the jobs that came by themselves (repairs, tires, upkeep that was due), and `planned`, the upkeep
+   *  that OTTO-Q did early in an empty bay. That upkeep never waits, so the lab keeps it out of `n` and `within` */
+  bay: { n: number; within: number | null; max: number | null; planned: number | null } | null;
   levels: CapacityLevel[];
 }
 /** Many cars called home in the same minute, on top of a normal day. */
@@ -83,7 +88,12 @@ function readLevel(v: Obj): CapacityLevel | null {
 function readDay(v: Obj): CapacityDay | null {
   const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null);
   if (!kind || !levels.length) return null;
-  return { kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), nobody: num(v.nobody), levels };
+  const b = isObj(v.bay) ? v.bay : {}, n = num(b.n);
+  return {
+    kind: publicText(kind), air_c: num(v.air_c), largest: num(v.largest), first_that_fails: num(v.first_that_fails), few: num(v.few), levels,
+    sizes: list(v.sizes).flatMap((x) => { const fleet = num(x.fleet); return fleet === null || typeof x.pass !== "boolean" ? [] : [{ fleet, pass: x.pass }]; }),
+    bay: n === null ? null : { n, within: num(b.within), max: num(b.max), planned: num(b.planned) },
+  };
 }
 
 /** The lab's table from whatever JSON carried it, or null when it holds no day to draw. Never throws. */
@@ -142,7 +152,7 @@ export const headLevel = (d: CapacityDay): CapacityLevel | null => {
 };
 
 export interface CurvePoint { fleet: number; avg: number | null; p95: number | null; max: number | null; pass: boolean }
-/** One chart point for each fleet size. Two seeds of one size give the worse of the two. */
+/** One chart point for each fleet size. Two seeds of one size give the worse wait of the two; the lab judges the size on both together. */
 export function curvePoints(d: CapacityDay): CurvePoint[] {
   const by = new Map<number, CurvePoint>();
   const worse = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.max(a, b));
@@ -153,6 +163,7 @@ export function curvePoints(d: CapacityDay): CurvePoint[] {
       p95: worse(p?.p95 ?? null, l.charge?.p95 ?? null), max: worse(p?.max ?? null, l.charge?.max ?? null),
     });
   }
+  for (const z of d.sizes) { const p = by.get(z.fleet); if (p) p.pass = z.pass; }
   return [...by.values()];
 }
 
