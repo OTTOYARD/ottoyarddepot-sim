@@ -219,7 +219,7 @@ function readPlanning(v: unknown): Capacity["planning"] {
     const what = str(x.what), largest = num(x.largest);
     return !what || !largest ? [] : [{ what: publicText(what), largest }];
   });
-  return !kind || !steps.length ? null : { kind: publicText(kind), days: Math.max(...rows.map((x) => num(x.days) ?? 0)), steps };
+  return !kind || !steps.length ? null : { kind: publicText(kind), days: Math.min(...rows.map((x) => num(x.days) ?? 0)), steps };
 }
 
 function readDay(v: Obj): CapacityDay | null {
@@ -315,7 +315,7 @@ export const chanceCurve = (d: CapacityDay): ChanceSize[] => d.chance.filter((c)
 /** How many of the fast model's days a fleet size met the standard on, in words; "" when it did not run the size. */
 export const daysMet = (d: CapacityDay, fleet: number | null): string => {
   const c = d.chance.find((x) => x.fleet === fleet);
-  return c ? `${c.days_pass} of ${c.days} days` : "";
+  return c ? `${numText(c.days_pass)} of ${numText(c.days)} days` : "";
 };
 /** The day of the week that meets the standard least often at one fleet size, and null when every day of it does each time. */
 export function weakestDay(c: ChanceSize | undefined): WeekDay | null {

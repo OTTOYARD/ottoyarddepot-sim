@@ -235,7 +235,7 @@ function Year({ year, fleet, standard }: { year: NonNullable<Capacity['year']>; 
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
             <CartesianGrid stroke={INK.grid} vertical={false} />
-            <XAxis dataKey="fleet" type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} ticks={rows.filter((r) => r.fleet % 50 === 0).map((r) => r.fleet)} padding={{ left: 14, right: 6 }} />
+            <XAxis dataKey="fleet" type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} interval={0} ticks={rows.filter((r) => r.fleet % 50 === 0 || r.fleet === fleet).map((r) => r.fleet)} padding={{ left: 14, right: 6 }} />
             <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} />
             <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} cars`} formatter={(v: number) => [`${numText(v)}%`, 'Days that meet the standard']} />
             <Line type="linear" dataKey="days_pct" stroke={INK.blue} strokeWidth={2} dot={{ r: 4, fill: INK.blue, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
@@ -264,7 +264,7 @@ function Year({ year, fleet, standard }: { year: NonNullable<Capacity['year']>; 
 function Range({ range, kind }: { range: NonNullable<Capacity['range']>; kind: string }) {
   return (
     <Panel title="If our inputs are wrong" testId="capacity-range"
-      note={`Nobody measured these inputs for this depot yet. So the fast model ran ${range.sets} sets of inputs in a ${kind}. In each set, every input is different at the same time.`}>
+      note={`Nobody measured these ${range.inputs.length ? `${range.inputs.length} ` : ''}inputs for this depot yet. So the fast model ran ${range.sets} sets of inputs in a ${kind}. In each set, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.`}>
       <p className="text-[11px] leading-4 text-ink">
         8 of 10 sets give between {numText(range.low)} and {carsText(range.high)}. The middle is {carsText(range.middle)}.
       </p>
@@ -275,11 +275,11 @@ function Range({ range, kind }: { range: NonNullable<Capacity['range']>; kind: s
 
 /** The days of the week at the fleet sizes around the limit: how many of each meet the standard. */
 function Week({ day, limit }: { day: CapacityDay; limit: number }) {
-  const rows = weekSizes(day);
+  const rows = weekSizes(day), weeks = Math.min(...rows.map((r) => r.week[0].days));      // the sizes at the edge have more weeks than the others, so the cells are shares
   if (!rows.length) return null;
   return (
     <Panel title={`Each day of the week, ${day.kind}`} testId="capacity-days"
-      note={`The fast model ran ${rows[0].week[0].days} weeks for each fleet size, with no break between the days. The table gives how many of each day meet the standard.`}>
+      note={`The fast model ran at least ${weeks} weeks for each fleet size. The table gives the percent of the Mondays, Tuesdays and so on that meet the standard.`}>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead><tr className="border-b border-white/[0.06]"><th className={TH}>Cars</th>{rows[0].week.map((w) => <th key={w.day} className={`${TH} text-right`}>{w.day.slice(0, 3)}</th>)}<th className={`${TH} text-right`}>Result</th></tr></thead>
@@ -287,7 +287,7 @@ function Week({ day, limit }: { day: CapacityDay; limit: number }) {
             {rows.map((r) => (
               <tr key={r.fleet} className="border-b border-white/[0.04] last:border-0">
                 <td className={TD}>{r.fleet}</td>
-                {r.week.map((w) => <td key={w.day} className={`${TD} text-right ${100 * w.days_pass < limit * w.days ? 'font-semibold text-red-200' : ''}`}>{w.days_pass}</td>)}
+                {r.week.map((w) => <td key={w.day} className={`${TD} text-right ${100 * w.days_pass < limit * w.days ? 'font-semibold text-red-200' : ''}`}>{Math.floor((100 * w.days_pass) / w.days + 1e-9)}%</td>)}
                 <td className={`${TD} text-right`}><Verdict pass={r.pass} /></td>
               </tr>
             ))}
@@ -312,7 +312,7 @@ function DayView({ day, standard, limit }: { day: CapacityDay; standard: number;
   return (
     <>
       <Panel title={`Wait for a charger, ${day.kind}`} testId="capacity-wait"
-        note={`Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too.${model.length ? ` The average of ${model[0].days} days for each size, from the fast model.` : ''}`}>
+        note={`Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too.${model.length ? ` The average of at least ${Math.min(...day.chance.map((c) => c.days))} days for each size, from the fast model.` : ''}`}>
         <Waits rows={model.length ? model : points} x="fleet" standard={standard} unit="cars" />
       </Panel>
       <Week day={day} limit={limit} />
@@ -421,7 +421,7 @@ function Planning({ plan }: { plan: NonNullable<Capacity['planning']> }) {
   const top = Math.max(...plan.steps.map((s) => s.largest));
   return (
     <Panel title="What the planner adds" testId="capacity-planning"
-      note={`The largest fleet that meets the standard on every day of a ${plan.kind}. Only the way to call the cars home changes. The fast model ran ${plan.days} days for each size near the limit.`}>
+      note={`The largest fleet that meets the standard on every day of a ${plan.kind}. Only the way to call the cars home changes. The fast model ran at least ${plan.days} days for each size near the limit.`}>
       <ol className="space-y-1.5">
         {plan.steps.map((s) => (
           <li key={s.what} className="space-y-1 text-[11px] leading-4 text-ink">

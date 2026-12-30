@@ -89,7 +89,7 @@ describe('the table from the research feed', () => {
   });
 
   it('draws the wait from the fast model, up to just past the size that fails, and says whose days they are', () => {
-    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too. The average of 48 days for each size, from the fast model.');
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too. The average of at least 48 days for each size, from the fast model.');
     expect(chanceCurve(readCapacity(fixture)!.days[0]).map((c) => c.fleet)).toEqual([110, 310, 410, 510]);
     fireEvent.click(kind('January Saturday'));       // no fast-model days for this kind: the full twin's own
     expect(screen.getByTestId('capacity-wait')).not.toHaveTextContent('fast model');
@@ -167,7 +167,7 @@ describe('the table from the research feed', () => {
 
   it('gives what each way of calling the cars home can hold, and leaves out a way with no size', () => {
     const p = screen.getByTestId('capacity-planning');
-    expect(p).toHaveTextContent('The largest fleet that meets the standard on every day of a mild weekday. Only the way to call the cars home changes. The fast model ran 24 days for each size near the limit.');
+    expect(p).toHaveTextContent('The largest fleet that meets the standard on every day of a mild weekday. Only the way to call the cars home changes. The fast model ran at least 24 days for each size near the limit.');
     expect(within(p).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['The software today110 cars', 'A car comes home near 10% battery310 cars', 'OTTO-Q also calls cars early410 cars']);
   });
 
@@ -199,12 +199,12 @@ describe('a table with one fleet for the whole week', () => {
     expect(kind('January week')).toHaveTextContent('No fleet tested meets the standard on each day of the week. At 110 cars it holds on 43 of 48 Mondays.—');
   });
 
-  it('counts the days of the week that hold, for the sizes around the limit', () => {
+  it('gives the share of each day of the week that holds, for the sizes around the limit', () => {
     const t = screen.getByTestId('capacity-days');
     expect(t).toHaveTextContent('Each day of the week, mild week');
     expect(within(t).getAllByRole('row').map((r) => r.textContent)).toEqual([
-      'CarsMonTueWedThuFriSatSunResult', '38548484848484848Meets it', '41048484848484748Meets it', '43548484848464145Does not', '46048484745363033Does not']);
-    // the counts under the limit are marked in weight as well as in colour
+      'CarsMonTueWedThuFriSatSunResult', '385100%100%100%100%100%100%100%Meets it', '410100%100%100%100%100%97%100%Meets it', '435100%100%100%100%95%85%93%Does not', '460100%100%97%93%75%62%68%Does not']);
+    // the shares under the limit are marked in weight as well as in colour
     expect(within(t).getAllByRole('row')[3].querySelectorAll('.font-semibold')).toHaveLength(2);
   });
 
@@ -234,7 +234,7 @@ describe('a table with one fleet for the whole week', () => {
     expect(m).toHaveTextContent('Jan 10%Feb 31%Mar 84%');
     expect(m).toHaveTextContent('Dec 40%');
     const r = screen.getByTestId('capacity-range');
-    expect(r).toHaveTextContent('So the fast model ran 32 sets of inputs in a mild week.');
+    expect(r).toHaveTextContent('Nobody measured these 3 inputs for this depot yet. So the fast model ran 32 sets of inputs in a mild week. In each set, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.');
     expect(r).toHaveTextContent('8 of 10 sets give between 335 and 460 cars. The middle is 410 cars.');
     expect(r).toHaveTextContent('These inputs change the number most: minutes of a charge; miles a car a day, midweek; broken chargers at a time.');
   });
@@ -245,6 +245,25 @@ describe('a table with one fleet for the whole week', () => {
     expect(within(screen.getByTestId('capacity-days')).getAllByRole('row')).toHaveLength(3);
     expect(screen.queryByTestId('capacity-hours')).toBeNull();
     expect(screen.queryByTestId('capacity-why')).toBeNull();
+  });
+});
+
+describe('a table whose sizes at the edge have more weeks than the others', () => {
+  it('gives shares and the least number of days, so that no size looks better for its extra weeks', async () => {
+    const more = structuredClone(week), edge = more.days[0].chance.find((c) => c.fleet === 410)!;
+    edge.days = 1008; edge.days_pass = 1003;
+    for (const w of Object.values(edge.week)) { w.days = 144; w.days_pass = 144; }
+    edge.week.saturday.days_pass = 139;
+    more.planning.steps[1].days = 672;
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: more } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    const t = screen.getByTestId('capacity-days');
+    expect(t).toHaveTextContent('The fast model ran at least 48 weeks for each fleet size.');
+    expect(within(t).getAllByRole('row')[2].textContent).toBe('410100%100%100%100%100%96%100%Meets it');      // 139 of 144 is 96.5
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('The average of at least 336 days for each size, from the fast model.');
+    expect(screen.getByTestId('capacity-planning')).toHaveTextContent('The fast model ran at least 168 days for each size near the limit.');
+    expect(kind('mild week')).toHaveTextContent('The standard holds on 1,003 of 1,008 days.');
   });
 });
 
