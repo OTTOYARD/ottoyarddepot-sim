@@ -115,10 +115,22 @@ export interface ArmMate {
  * Solve the mate for a car at a stall. `toward` is the stall's facing sign (depotPlacement.towardFor): +1 where the
  * arm stands on the car's right. `model` is the fleet model the car is drawn as (vehicleDrawnAs), whose skin the
  * inlet is on. Returns the mate even when it is refused (`mate.ok` false), so the arm can show it.
+ *
+ * Every charging arm asks on every frame, in both views and in the motion gate, and the answer depends on nothing else than
+ * these three. It is kept: one solve for a Cybercab's rear inlet takes 9 to 28 ms (measured 2026-12-30), so two of them at the
+ * chargers cost the picture more than a whole frame. The answer is shared: read it, never write into it.
  */
 export function armMateFor(p: TwinPort, toward: 1 | -1, model?: FleetModelKey | null): ArmMate {
+  const key = JSON.stringify([p, toward, model ?? null]);
+  const known = mates.get(key);
+  if (known) return known;
   const mate = solveMate(mateTargetOf(p, model), toward === 1);
-  return { mate, target: { port: mate.axisPort, normal: mate.normal }, j6: mate.ik?.j6 ?? 0 };
+  const answer: ArmMate = { mate, target: { port: mate.axisPort, normal: mate.normal }, j6: mate.ik?.j6 ?? 0 };
+  // a fleet has a handful of ports; the limit is for a caller that invents one for each car
+  if (mates.size >= 256) mates.clear();
+  mates.set(key, answer);
+  return answer;
 }
+const mates = new Map<string, ArmMate>();
 
 export { headIK };
