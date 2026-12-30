@@ -203,10 +203,10 @@ describe('a table with one fleet for the whole week', () => {
   it('says how near the limit the size for the week is, and from when the minutes count', async () => {
     cleanup();
     const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 385, held_pct: 97.7 }, { fleet: 410, held_pct: 94.9 }] };
-    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks } } }] });
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks, easy: { rows: [{ what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest: 385 }] } } } }] });
     render(<TwinCapacityTab />);
     expect(await screen.findByTestId('capacity-week')).toHaveTextContent(
-      'About 410 cars in a mild week. Riders ask for the most cars on Friday and Saturday. This is the limit: about 1 Saturday in 20 does not meet the standard. With 385 cars it is 1 in 43.');
+      'About 410 cars in a mild week. Riders ask for the most cars on Friday and Saturday. This is the limit: about 1 Saturday in 20 does not meet the standard. With 385 cars it is 1 in 43. This does not count the time of the drive back to the riders. With that time, the limit is 385 cars.');
     expect(screen.getByTestId('capacity-view')).toHaveTextContent('at least 95 of 100 jobs start within 30 minutes. The time starts when the car is at the depot and is free for the job.');
   });
 

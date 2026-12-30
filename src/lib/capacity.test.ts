@@ -75,6 +75,10 @@ describe('a table with one fleet for the whole week', () => {
     for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
     expect([week.edge, cap.edge]).toEqual([null, null]);
   });
+  it('reads the size with the drive back to the riders counted, and only when it is smaller', () => {
+    const back = (rows: unknown) => readCapacity({ ...weekFixture, easy: { rows } })?.way_back, row = (largest: unknown) => [{ what: 'as it is', largest: 410 }, { what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest }];
+    expect([back(row(385)), back(row(410)), back(row(null)), back([]), back('none'), week.way_back]).toEqual([385, null, null, null, null, null]);
+  });
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);

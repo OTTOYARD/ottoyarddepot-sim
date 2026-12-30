@@ -530,6 +530,7 @@ function View({ cap }: { cap: Capacity }) {
             {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
             {cap.edge && ` This is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
             {cap.edge?.under && ` With ${carsText(cap.edge.under.fleet)} it is 1 in ${cap.edge.under.one_in}.`}
+            {cap.way_back !== null && ` This does not count the time of the drive back to the riders. With that time, the limit is ${carsText(cap.way_back)}.`}
           </p>
         )}
         {cap.week !== null && cap.plan_with && cap.promise && (
