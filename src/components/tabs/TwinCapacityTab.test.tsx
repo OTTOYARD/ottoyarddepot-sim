@@ -36,9 +36,11 @@ vi.mock('@/components/tabs/TwinRoboticsTab', () => ({ TwinRoboticsTab: () => <di
 vi.mock('@/components/tabs/TwinPowerTab', () => ({ TwinPowerTab: () => <div /> }));
 
 import fixture from './__fixtures__/capacity.twoKinds.json';
+import bundled from '@/data/capacity.json';
 import { BUNDLED, TwinCapacityTab } from './TwinCapacityTab';
 import { TabBar } from '@/components/layout/TabBar';
 import { SidePanel } from '@/components/layout/SidePanel';
+import { DAYS } from '@/day/days';
 import { CAPACITY_SLUG, chanceCurve, readCapacity } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import { useSimulationStore } from '@/store/simulationStore';
@@ -156,6 +158,16 @@ describe('the table from the research feed', () => {
     expect(o).toHaveTextContent('94.2% of the charges of the day still start within 30 minutes. Without the failure it is 99.7%. The longest wait is 77 min, not 40 min.');
   });
 
+  it('says which fleets a failure leaves within the standard, from the fast model', () => {
+    expect(screen.getByTestId('capacity-broken')).toHaveTextContent('The fast model ran 24 such days for each fleet size. With one transformer out for 4 hours, a fleet of up to 310 cars still meets the standard. With every charger out for 1 hour, no fleet of 210 cars or more meets the standard.');
+  });
+
+  it('gives what each way of calling the cars home can hold, and leaves out a way with no size', () => {
+    const p = screen.getByTestId('capacity-planning');
+    expect(p).toHaveTextContent('The largest fleet that meets the standard on a mild weekday. Only the way to call the cars home changes. The fast model ran 24 days for each size near the limit.');
+    expect(within(p).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['The software today110 cars', 'A car comes home near 10% battery310 cars', 'OTTO-Q also calls cars early410 cars']);
+  });
+
   it('lists every day with its run and its verdict in words', () => {
     expect(screen.getAllByTestId('capacity-row')).toHaveLength(8);
     expect(within(row('000000a2')).getByTestId('capacity-verdict')).toHaveTextContent('Meets it');
@@ -164,14 +176,15 @@ describe('the table from the research feed', () => {
     expect(row('000000a5')).toHaveTextContent('charged to 90%');
   });
 
-  it('gives no link to a recorded day while the site has none', () => {
-    expect(screen.queryByRole('link', { name: /recorded day/ })).toBeNull();
+  it('links to the recorded days', () => {
+    expect(DAYS.length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /recorded day/ }).getAttribute('href')).toBe('/day.html');
   });
 });
 
 describe('a table from before the fast model had its days in it', () => {
   it('reads as it did, with no word of a fast model, a week or a year', async () => {
-    const { week: _w, year: _y, at_once: _a, outage: _o, ...old } = fixture;
+    const { week: _w, year: _y, at_once: _a, outage: _o, planning: _p, when_broken: _b, ...old } = fixture;
     const table = { ...old, days: old.days.map(({ chance: _c, fails_because: _f, ...d }) => d) };
     researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: table } }] });
     render(<TwinCapacityTab />);
@@ -183,14 +196,33 @@ describe('a table from before the fast model had its days in it', () => {
     expect(screen.queryByTestId('capacity-year')).toBeNull();
     expect(screen.queryByTestId('capacity-at-once')).toBeNull();
     expect(screen.queryByTestId('capacity-outage')).toBeNull();
+    expect(screen.queryByTestId('capacity-planning')).toBeNull();
   });
 });
 
 describe('without the feed', () => {
-  it('says there is no reading yet when neither the feed nor the app carries one, and shows no number', async () => {
+  // the tab with another file in the place of the app's own reading
+  const withFile = async (file: unknown) => {
+    vi.resetModules();
+    vi.doMock('@/data/capacity.json', () => ({ default: file }));
     researchFeed.mockRejectedValue(new Error('network down'));
-    render(<TwinCapacityTab />);
-    expect(BUNDLED).toBeNull();
+    const { TwinCapacityTab: Tab } = await import('./TwinCapacityTab');
+    render(<Tab />);
+  };
+  afterEach(() => { vi.doUnmock('@/data/capacity.json'); vi.resetModules(); });
+
+  it('can draw the file that the app carries, unless that file says it is empty', () => {
+    expect(BUNDLED === null).toBe(bundled.read_at === null);
+  });
+
+  it('draws the reading bundled with the app, and says so', async () => {
+    await withFile(fixture);
+    expect(await screen.findByTestId('capacity-read')).toHaveTextContent('Read Dec 29, 9:00 PM CT, bundled with this app.');
+    expect(screen.getAllByTestId('capacity-kind')).toHaveLength(2);
+  });
+
+  it('says there is no reading yet when neither the feed nor the app carries one, and shows no number', async () => {
+    await withFile({ v: 4, read_at: null, days: [] });
     expect(await screen.findByTestId('capacity-empty')).toHaveTextContent('No capacity reading yet.');
     expect(screen.getByTestId('capacity-banner')).toHaveTextContent(BANNER);
     expect(screen.queryAllByTestId('capacity-row')).toHaveLength(0);

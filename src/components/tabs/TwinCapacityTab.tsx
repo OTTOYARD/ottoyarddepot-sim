@@ -14,8 +14,9 @@
 // many days of a size with other chances each. A size counts only when both say so; the tab names the one each number is from.
 //
 // What it shows, top to bottom: the largest fleet for each kind of day; how much of a year each size holds; for the kind picked,
-// the wait at each fleet size against the 30-minute line, and what the cars' hours went on; what other rules give; the service
-// bays, from the lab's long calculation; many cars at once; a transformer that fails; every day with its run; what the days assume. One y-axis a chart.
+// the wait at each fleet size against the 30-minute line, and what the cars' hours went on; what other rules give; what each way of
+// calling the cars home can hold; the service bays, from the lab's long calculation; many cars at once; a transformer that fails; every
+// day with its run; what the days assume. One y-axis a chart.
 // Words and numbers: src/lib/capacity.ts. This file only draws.
 // ============================================================================
 import { useMemo, useState, type ReactNode } from 'react';
@@ -313,8 +314,33 @@ function AtOnce({ once, standard, pass }: { once: NonNullable<Capacity['at_once'
   );
 }
 
+/** The same depot, cars and riders under each way of calling a car home: one bar a way, named above it. */
+function Planning({ plan }: { plan: NonNullable<Capacity['planning']> }) {
+  const top = Math.max(...plan.steps.map((s) => s.largest));
+  return (
+    <Panel title="What the planner adds" testId="capacity-planning"
+      note={`The largest fleet that meets the standard on a ${plan.kind}. Only the way to call the cars home changes. The fast model ran ${plan.days} days for each size near the limit.`}>
+      <p className="text-[10.5px] leading-4 text-ink">From the third line, each line adds one rule to the line above it.</p>
+      <ol className="space-y-1.5">
+        {plan.steps.map((s) => (
+          <li key={s.what} className="space-y-1 text-[11px] leading-4 text-ink">
+            <span className="flex items-end justify-between gap-3">
+              <span className="min-w-0">{s.what}</span><span className="whitespace-nowrap font-mono tabular-nums">{carsText(s.largest)}</span>
+            </span>
+            <span aria-hidden className="block h-2 rounded-r" style={{ width: `${(100 * s.largest) / top}%`, background: INK.blue }} />
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
+/** Failures of an evening in the fast model: the largest fleet that still meets the standard. */
+const brokenText = (b: Capacity['broken'][number]): string =>
+  b.holds === null ? `With ${b.what}, no fleet of ${carsText(b.least)} or more meets the standard.` : `With ${b.what}, a fleet of up to ${carsText(b.holds)} still meets the standard.`;
+
 /** A day that lost a transformer, against the same day without the failure. */
-function Failure({ o, count, standard }: { o: Outage; count: number | null; standard: number }) {
+function Failure({ o, count, standard, broken }: { o: Outage; count: number | null; standard: number; broken: Capacity['broken'] }) {
   const clock = (t: string) => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
   return (
     <Panel title="A transformer fails" testId="capacity-outage"
@@ -322,6 +348,11 @@ function Failure({ o, count, standard }: { o: Outage; count: number | null; stan
       <p className="text-[11px] leading-4 text-ink">
         {percentText(o.with.within)} of the charges of the day still start within {standard} minutes. Without the failure it is {percentText(o.without.within)}. The longest wait is {numText(o.with.max, ' min')}, not {numText(o.without.max, ' min')}. Riders get {percentText(o.with.rider_hours_met)} of the car-hours they ask for.
       </p>
+      {broken.length > 0 && (
+        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-broken">
+          The fast model ran {broken[0].days} such days for each fleet size. {broken.map(brokenText).join(' ')}
+        </p>
+      )}
     </Panel>
   );
 }
@@ -386,10 +417,11 @@ function View({ cap }: { cap: Capacity }) {
       )}
       {cap.year && <Year year={cap.year} />}
       <DayView key={day.kind} day={day} standard={cap.standard_min} />
+      {cap.planning && <Planning plan={cap.planning} />}
       {cap.bays && <ServiceBays bays={cap.bays} count={s?.service_bays ?? null} limit={100 - cap.pass_pct} standard={cap.standard_min} />}
       {cap.at_once && <AtOnce once={cap.at_once} standard={cap.standard_min} pass={cap.pass_pct} />}
       <Surge rows={cap.surge} standard={cap.standard_min} />
-      {cap.outage.map((o) => <Failure key={o.run} o={o} count={s?.posts ?? null} standard={cap.standard_min} />)}
+      {cap.outage.map((o, i) => <Failure key={o.run} o={o} count={s?.posts ?? null} standard={cap.standard_min} broken={i ? [] : cap.broken} />)}
       <Table cap={cap} />
       {cap.assumes.length > 0 && (
         <Panel title="What these days assume" testId="capacity-assumes">

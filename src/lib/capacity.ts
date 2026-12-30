@@ -79,6 +79,10 @@ export interface Capacity {
   /** for each fleet size, the most cars that can come home in one minute with `pass_pct` percent of them at a charger within the standard; 0 for fewer than the least tried */
   at_once: { days: number; least: number; most: { fleet: number; cars: number }[] } | null;
   outage: Outage[];
+  /** a failure on the evening of a mild weekday, in the fast model: the largest fleet that still meets the standard, null when none tested does */
+  broken: { what: string; days: number; holds: number | null; least: number }[];
+  /** the largest fleet that meets the standard for each way of calling a car home, on one kind of day; the depot, the cars and the riders are the same */
+  planning: { kind: string; days: number; steps: { what: string; largest: number }[] } | null;
 }
 
 // ── reading ──────────────────────────────────────────────────────────────────
@@ -154,6 +158,22 @@ function readOutage(v: unknown): Outage[] {
   });
 }
 
+function readBroken(v: unknown): Capacity["broken"] {
+  return list(v).flatMap((x) => {
+    const what = str(x.what), days = num(x.days), sizes = list(x.rows).flatMap((r) => num(r.fleet) ?? []);
+    return !what || days === null || !sizes.length ? [] : [{ what: publicText(what), days, holds: num(x.holds) || null, least: Math.min(...sizes) }];
+  });
+}
+
+function readPlanning(v: unknown): Capacity["planning"] {
+  if (!isObj(v)) return null;
+  const kind = str(v.kind), rows = list(v.steps), steps = rows.flatMap((x) => {
+    const what = str(x.what), largest = num(x.largest);
+    return !what || largest === null ? [] : [{ what: publicText(what), largest }];
+  });
+  return !kind || !steps.length ? null : { kind: publicText(kind), days: Math.max(...rows.map((x) => num(x.days) ?? 0)), steps };
+}
+
 function readDay(v: Obj): CapacityDay | null {
   const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null);
   if (!kind || !levels.length) return null;
@@ -174,6 +194,7 @@ export function readCapacity(v: unknown): Capacity | null {
   return {
     read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes), bays: readBays(v.bays),
     week: isObj(v.week) ? num(v.week.largest) : null, year: readYear(v.year), at_once: readAtOnce(v.at_once), outage: readOutage(v.outage),
+    broken: readBroken(v.when_broken), planning: readPlanning(v.planning),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
       const fleet = num(x.fleet), cars = num(x.cars), run = str(x.run);

@@ -858,5 +858,84 @@
     "left_short": 0
    }
   }
+ ],
+ "planning": {
+  "kind": "mild weekday",
+  "steps": [
+   {
+    "what": "The software today",
+    "largest": 110,
+    "days": 24,
+    "days_pass": 24,
+    "next": {
+     "fleet": 210,
+     "days": 24,
+     "days_pass": 3,
+     "within": 88.1
+    }
+   },
+   {
+    "what": "A car comes home near 10% battery",
+    "largest": 310,
+    "days": 24,
+    "days_pass": 24,
+    "next": null
+   },
+   {
+    "what": "OTTO-Q also calls cars early",
+    "largest": 410,
+    "days": 24,
+    "days_pass": 23,
+    "next": null
+   },
+   {
+    "what": "A way that never held",
+    "largest": null,
+    "days": 24,
+    "days_pass": null,
+    "next": null
+   }
+  ]
+ },
+ "when_broken": [
+  {
+   "what": "one transformer out for 4 hours",
+   "days": 24,
+   "holds": 310,
+   "rows": [
+    {
+     "fleet": 210,
+     "days_pass": 24,
+     "within": 99.9
+    },
+    {
+     "fleet": 310,
+     "days_pass": 23,
+     "within": 98.2
+    },
+    {
+     "fleet": 410,
+     "days_pass": 2,
+     "within": 90.1
+    }
+   ]
+  },
+  {
+   "what": "every charger out for 1 hour",
+   "days": 24,
+   "holds": 0,
+   "rows": [
+    {
+     "fleet": 210,
+     "days_pass": 2,
+     "within": 93.0
+    },
+    {
+     "fleet": 310,
+     "days_pass": 0,
+     "within": 91.0
+    }
+   ]
+  }
  ]
 }
