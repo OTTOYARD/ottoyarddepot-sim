@@ -32,6 +32,8 @@ export interface CapacityLevel {
   gate_to_ready: number | null; visits: number | null; visits_a_car: number | null;
   hours: Partial<Record<HourKind, number>>;
   rider_hours_met: number | null; posts_charging: number | null; miles_a_car: number | null;
+  /** what the chargers gave the cars in the day, and the power of their highest quarter hour */
+  mwh_a_day: number | null; peak_kw: number | null;
   rest_day: number | null; rest_night: number | null;
 }
 export interface CapacityDay {
@@ -47,12 +49,16 @@ export interface CapacityDay {
   bay: { n: number; within: number | null; max: number | null; planned: number | null } | null;
   levels: CapacityLevel[];
 }
+/** The service bays at one fleet size: `jobs` a day come by themselves, `late` percent of them wait over the standard. `jobs` null: the bays cannot keep up. */
+export interface BaySize { fleet: number; late: number; avg: number | null; jobs: number | null; busy: number | null }
+/** One day has too few service-bay jobs to judge the bays, so the lab calculates many days of the bays alone. `largest`: the fleet at which they reach the limit. */
+export interface Bays { days: number; largest: number | null; sizes: BaySize[] }
 /** Many cars called home in the same minute, on top of a normal day. */
 export interface SurgePoint { run: string; fleet: number; cars: number; avg: number | null; p95: number | null; max: number | null; within: number | null }
 export interface Capacity {
   read_at: string; standard_min: number; pass_pct: number;
   site: { posts: number; wash_bays: number; service_bays: number } | null;
-  days: CapacityDay[]; surge: SurgePoint[]; assumes: string[];
+  days: CapacityDay[]; surge: SurgePoint[]; bays: Bays | null; assumes: string[];
 }
 
 // ── reading ──────────────────────────────────────────────────────────────────
@@ -81,8 +87,17 @@ function readLevel(v: Obj): CapacityLevel | null {
     charge: readWait(v.charge), wash: readWait(v.wash), bay: readWait(v.bay), every_job_within: num(v.every_job_within),
     gate_to_ready: num(v.gate_to_ready), visits: num(v.visits), visits_a_car: num(v.visits_a_car), hours,
     rider_hours_met: num(v.rider_hours_met), posts_charging: num(v.posts_charging), miles_a_car: num(v.miles_a_car),
-    rest_day: num(v.rest_day), rest_night: num(v.rest_night),
+    mwh_a_day: num(v.mwh_a_day), peak_kw: num(v.peak_kw), rest_day: num(v.rest_day), rest_night: num(v.rest_night),
   };
+}
+
+function readBays(v: unknown): Bays | null {
+  if (!isObj(v)) return null;
+  const days = num(v.days), sizes = list(v.sizes).flatMap((x) => {
+    const fleet = num(x.fleet), late = num(x.late_pct);
+    return fleet === null || late === null ? [] : [{ fleet, late, avg: num(x.avg), jobs: num(x.jobs_a_day), busy: num(x.busy_pct) }];
+  });
+  return days === null || !sizes.length ? null : { days, largest: num(v.largest), sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
 }
 
 function readDay(v: Obj): CapacityDay | null {
@@ -103,7 +118,7 @@ export function readCapacity(v: unknown): Capacity | null {
   if (!read_at || !days.length) return null;
   const s = isObj(v.site) ? v.site : {}, posts = num(s.posts), wash_bays = num(s.wash_bays), service_bays = num(s.service_bays);
   return {
-    read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes),
+    read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes), bays: readBays(v.bays),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
       const fleet = num(x.fleet), cars = num(x.cars), run = str(x.run);

@@ -17,7 +17,15 @@ describe('readCapacity', () => {
     expect([mild.bay, cold.bay]).toEqual([{ n: 38, within: 92.1, max: 64, planned: 12 }, null]);
     expect(usualLevels(mild).map((l) => l.fleet)).toEqual([310, 410, 410, 510]);
     expect(cap.surge.map((s) => s.cars)).toEqual([31, 62]);
+    expect(usualLevels(mild).map((l) => [l.mwh_a_day, l.peak_kw])[0]).toEqual([20.5, 2440]);
     expect(cap.assumes).toHaveLength(2);
+  });
+
+  it('reads the long calculation of the service bays, smallest fleet first, and keeps a size at which they cannot keep up', () => {
+    expect([cap.bays?.days, cap.bays?.largest]).toEqual([1500, 450]);
+    expect(cap.bays?.sizes.map((s) => [s.fleet, s.late, s.jobs])).toEqual([[310, 0.6, 7.1], [410, 3.1, 9.4], [510, 7.9, 11.8], [610, 100, null]]);
+    for (const bays of [undefined, null, 3, {}, { days: 1500 }, { days: 1500, sizes: [] }, { days: 1500, sizes: [{ fleet: 310 }] }, { sizes: fixture.bays.sizes }])
+      expect(readCapacity({ ...fixture, bays })?.bays).toBeNull();
   });
 
   it('answers null for anything that holds no day to draw, and never throws', () => {
@@ -28,7 +36,7 @@ describe('readCapacity', () => {
   it('keeps a missing number missing', () => {
     const c = readCapacity({ read_at: '2026-12-30T03:00:00Z', days: [{ kind: 'mild weekday', levels: [{ fleet: 150, run: 'r', pass: true }] }] })!;
     const d = c.days[0], l = d.levels[0];
-    expect([d.few, d.bay, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, c.site]).toEqual([null, null, null, null, null, null, null, null]);
+    expect([d.few, d.bay, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, l.mwh_a_day, l.peak_kw, c.site, c.bays]).toEqual(Array(11).fill(null));
     expect(l.hours).toEqual({});
     expect([availability(l), longestWait(l)]).toEqual([null, null]);
     expect(hourRows(l)).toEqual([]);

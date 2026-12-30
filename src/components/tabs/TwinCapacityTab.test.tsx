@@ -98,6 +98,19 @@ describe('the table from the research feed', () => {
     expect(screen.queryByTestId('capacity-bay')).toBeNull();
   });
 
+  it('gives the long calculation of the service bays, and says where they reach the limit', () => {
+    const b = screen.getByTestId('capacity-bays');
+    expect(b).toHaveTextContent('The 2 service bays');
+    expect(b).toHaveTextContent('So the lab calculated 1,500 days of the bays alone.');
+    expect(b).toHaveTextContent('The bays meet the standard up to about 450 cars. With more cars, more than 5 of 100 jobs wait more than 30 minutes.');
+    // a size at which the bays cannot keep up has no share to draw
+    expect(within(b).getByRole('img').getAttribute('aria-label')).toBe('310 cars: 0.6 of 100, 410 cars: 3.1 of 100, 510 cars: 7.9 of 100');
+  });
+
+  it('gives the energy of the day and the power of its highest quarter hour', () => {
+    expect(screen.getByTestId('capacity-energy')).toHaveTextContent('The chargers give the cars 27.1 MWh in the day. In their highest quarter hour they give 2.4 MW.');
+  });
+
   it('shows the kind of day picked', () => {
     fireEvent.click(kind('January Saturday'));
     expect(screen.getByText('Wait for a charger, January Saturday')).toBeTruthy();

@@ -11,8 +11,8 @@
 // bundled with the app; it says which, and when the lab read it. With neither, it says there is no reading yet.
 //
 // What it shows, top to bottom: the largest fleet for each kind of day; for the kind picked, the wait at each fleet size
-// against the 30-minute line, and what the cars' hours went on; many cars at once; what other rules give; every day with
-// its run; what the days assume. One y-axis a chart. Words and numbers: src/lib/capacity.ts. This file only draws.
+// against the 30-minute line, and what the cars' hours went on; what other rules give; the service bays, from the lab's long
+// calculation; many cars at once; every day with its run; what the days assume. One y-axis a chart. Words and numbers: src/lib/capacity.ts. This file only draws.
 // ============================================================================
 import { useMemo, useState, type ReactNode } from 'react';
 import { ExternalLink, FlaskConical } from 'lucide-react';
@@ -23,7 +23,7 @@ import { DAYS } from '@/day/days';
 import { useResearchFeed } from '@/hooks/useResearchFeed';
 import {
   HOUR_LABEL, availability, capacityFromFeed, carsText, curvePoints, headLevel, hourRows, longestWait, numText, otherRules, percentText, readCapacity, usualLevels,
-  type Capacity, type CapacityDay, type CapacityLevel, type HourKind, type SurgePoint,
+  type Bays, type Capacity, type CapacityDay, type CapacityLevel, type HourKind, type SurgePoint,
 } from '@/lib/capacity';
 import { ctTime, shortRunId } from '@/lib/research';
 import bundled from '@/data/capacity.json';
@@ -134,7 +134,7 @@ function Waits({ rows, x, standard, unit }: { rows: { max: number | null }[]; x:
             <XAxis dataKey={x} type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} ticks={rows.map((r) => (r as unknown as Record<string, number>)[x])} padding={{ left: 14, right: 6 }} />
             <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, ticks[ticks.length - 1]]} ticks={ticks} />
             <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} ${unit}`} formatter={(v: number, name) => [`${v} min`, name]} />
-            <ReferenceLine y={standard} stroke="#fff" strokeDasharray="4 3" label={{ value: `${standard} min`, position: 'insideTopLeft', fontSize: 10, fill: INK.axis }} />
+            <ReferenceLine y={standard} stroke="#fff" strokeDasharray="4 3" label={{ value: `${standard} min`, position: 'insideBottomLeft', fontSize: 10, fill: INK.axis }} />
             {SERIES.map((s) => (
               <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2} dot={{ r: 4, fill: s.color, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
             ))}
@@ -191,6 +191,11 @@ function DayView({ day, standard }: { day: CapacityDay; standard: number }) {
             </div>
           )}
           <Hours level={level} />
+          {level.mwh_a_day !== null && level.peak_kw !== null && (
+            <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-energy">
+              The chargers give the cars {numText(level.mwh_a_day, ' MWh')} in the day. In their highest quarter hour they give {numText(level.peak_kw / 1000, ' MW')}.
+            </p>
+          )}
           <p className="text-[10.5px] leading-4 text-ink">
             Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for. When riders ask for fewer cars, up to {carsText(level.rest_night)} rest away from the depot at night, and {carsText(level.rest_day)} in the day.
           </p>
@@ -215,6 +220,35 @@ function DayView({ day, standard }: { day: CapacityDay; standard: number }) {
         </Panel>
       )}
     </>
+  );
+}
+
+/** The service bays at each fleet size, from the lab's long calculation: one line, and the standard's limit. */
+function ServiceBays({ bays, count, limit, standard }: { bays: Bays; count: number | null; limit: number; standard: number }) {
+  const rows = bays.sizes.filter((s) => s.jobs !== null), top = Math.ceil(Math.max(limit * 2, ...rows.map((r) => r.late)) / 5) * 5;
+  return (
+    <Panel title={`The ${count === null ? '' : `${count} `}service bays`} testId="capacity-bays"
+      note={`One day has too few service-bay jobs to judge the bays. So the lab calculated ${numText(bays.days)} days of the bays alone.`}>
+      {bays.largest !== null && (
+        <p className="text-[11px] leading-4 text-ink">
+          The bays meet the standard up to about {carsText(bays.largest)}. With more cars, more than {limit} of 100 jobs wait more than {standard} minutes.
+        </p>
+      )}
+      <p className="text-[10.5px] leading-4 text-ink">Of 100 jobs, how many wait more than {standard} minutes, for each fleet size. Early upkeep is not in the count.</p>
+      <div className="h-[150px] w-full" role="img" aria-label={rows.map((r) => `${carsText(r.fleet)}: ${numText(r.late)} of 100`).join(', ')}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+            <CartesianGrid stroke={INK.grid} vertical={false} />
+            <XAxis dataKey="fleet" type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} ticks={rows.map((r) => r.fleet)} padding={{ left: 14, right: 6 }} />
+            <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, top]} ticks={Array.from({ length: top / 5 + 1 }, (_, i) => i * 5)} />
+            <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} cars`}
+              formatter={(v: number, _n, p) => [`${numText(v)} of 100. ${numText((p.payload as Bays['sizes'][number]).jobs)} jobs a day, average wait ${numText((p.payload as Bays['sizes'][number]).avg, ' min')}`, 'Wait too long']} />
+            <ReferenceLine y={limit} stroke="#fff" strokeDasharray="4 3" label={{ value: `${limit} of 100`, position: 'insideBottomLeft', fontSize: 10, fill: INK.axis }} />
+            <Line type="linear" dataKey="late" stroke={INK.blue} strokeWidth={2} dot={{ r: 4, fill: INK.blue, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>
   );
 }
 
@@ -268,6 +302,7 @@ function View({ cap }: { cap: Capacity }) {
         </a>
       )}
       <DayView key={day.kind} day={day} standard={cap.standard_min} />
+      {cap.bays && <ServiceBays bays={cap.bays} count={s?.service_bays ?? null} limit={100 - cap.pass_pct} standard={cap.standard_min} />}
       <Surge rows={cap.surge} standard={cap.standard_min} />
       <Table cap={cap} />
       {cap.assumes.length > 0 && (
