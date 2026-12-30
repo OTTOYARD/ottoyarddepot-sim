@@ -16,6 +16,7 @@ import {
 import { twin, type TwinRunCounters, type TwinRunSummary } from "@/lib/ottoTwin";
 import { downloadBlackbox } from "@/lib/blackbox";
 import { useTwinStore } from "@/store/twinStore";
+import { RecordedDays } from "@/day/RecordedDays";
 import { toast } from "sonner";
 
 const fmtDate = (iso: string | null) => {
@@ -255,6 +256,7 @@ export const TwinHistoryTab = () => {
           </Button>
         </div>
       </div>
+      <RecordedDays className="border-b border-white/[0.06] px-3 py-2" />
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center text-ink-faint text-xs"><Loader2 className="animate-spin mr-2" size={14} /> Loading runs…</div>

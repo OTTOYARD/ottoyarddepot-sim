@@ -2,7 +2,7 @@
 //
 // The four colours of a car at the depot pass the colour-blind and contrast checks as neighbours in this order, on this
 // page's background: waits, on a fast charger, in a bay, ready. A car away from the depot is grey: it is context.
-import type { CarGroup, DayFile, DayScore, DayWaits } from "@/lib/recordedDay";
+import type { CarGroup, DayFile, DayScore, DayWaits, JobRow, SoFar } from "@/lib/recordedDay";
 
 export const GROUP: Record<CarGroup, { label: string; hint: string; color: string }> = {
   charging: { label: "On a fast charger", hint: "The arm connects the car. A clean arm works in the cabin during the charge.", color: "#338ced" },
@@ -53,6 +53,29 @@ export function results(s: DayScore, fleet: number): { label: string; value: str
     { label: "Visits to the depot", value: count(s.visits), of: `${cars(fleet)}, 24 hours` },
     { label: "Rider hours met", value: percent(s.rider_hours_met_pct), of: "car-hours that riders ask for, up to 90% of the fleet" },
     { label: "Cars that rest off site at night", value: count(s.most_parked_in_the_city_night ?? s.most_resting_elsewhere_night ?? s.most_resting_elsewhere), of: "the most at one time" },
+  ];
+}
+
+// ── the day up to the clock ─────────────────────────────────────────────────
+/** The dots of the wait chart: a charge, or a job in a bay. Two colours that stay apart for every kind of colour vision. */
+export const JOB: readonly { label: string; color: string }[] = [
+  { label: "Charge", color: GROUP.charging.color },
+  { label: "Wash or service bay", color: GROUP.bay.color },
+];
+const JOB_SAYS = ["A charge", "A wash", "Work in a service bay"];
+/** "A wash that waited 12 min". */
+export const jobWords = ([, kind, min]: JobRow) => `${JOB_SAYS[kind] ?? "A job"} that ${min > 0 ? `waited ${minutes(min)}` : "did not wait"}`;
+/** "2.3 MW", from the chargers' own meters. */
+export const power = (kw: number | null | undefined) => (typeof kw === "number" && Number.isFinite(kw) ? `${(kw / 1000).toFixed(1)} MW` : NONE);
+
+/** The day's results as far as the clock has come: the same counts as `results`, so at the end of the day they say the same. */
+export function soFar(s: SoFar): { label: string; value: string }[] {
+  const none = "none yet";
+  return [
+    { value: count(s.charges), label: s.charges === 1 ? "charge started" : "charges started" },
+    { value: s.chargeWait === null ? none : minutes(s.chargeWait), label: "average wait for a charge" },
+    { value: s.longest === null ? none : minutes(s.longest), label: "longest wait for any job" },
+    { value: s.jobs ? percent((100 * (s.jobs - s.over30)) / s.jobs, s.over30) : none, label: `of ${count(s.jobs)} jobs started within 30 min` },
   ];
 }
 

@@ -56,6 +56,9 @@ type StallRow = [number] | [number, Record<string, unknown>];
 type ArmRow = Record<string, unknown>;
 type SeatRow = { since: number | null; ends_at: number | null; work?: string[] | null; why?: Record<string, string> | null; brakes?: boolean | null };
 type WorkRow = [number, SeatRow | null, ArmRow[] | null];
+/** One job of the day, as the lab's scorer counts it: when it began (seconds from the start), what it was (0 a charge, 1 a wash,
+ *  2 work in a service bay), the minutes it had waited, and the car. */
+export type JobRow = [number, 0 | 1 | 2, number, number];
 /** seconds from the start, cars riders ask for, [car, state, stall, battery]…, seats and arm work, legs, stalls */
 type TickRow = [number, number | null, number[], WorkRow[], LegRow[], StallRow[]];
 
@@ -64,7 +67,14 @@ export interface DayFile {
   arm: NonNullable<TwinSnapshot["arm"]>["timings"]; layout: TwinLayout;
   cars: [string, string, string, string | null, string, number][]; ports: TwinPort[]; states: string[];
   score: DayScore; ticks: TickRow[];
+  /** Every job's start and wait; the jobs that still waited when the day ended, with their minutes so far; and the power of all
+   *  chargers each minute, in kW, from their own meters. Absent in a file from before the lab kept them. */
+  jobs?: JobRow[]; still_waiting?: [number, number][]; kw?: number[];
 }
+
+/** The jobs that began up to a moment of the day. */
+export interface SoFar { jobs: number; charges: number; chargeWait: number | null; longest: number | null; over30: number }
+const RULE_MIN = 30;   // the owner's standard: a job starts within 30 minutes
 
 /** What a car is doing, in the words of the board. Six groups, and every state of the engine falls in one. */
 export type CarGroup = "out" | "home" | "waiting" | "charging" | "bay" | "ready";
@@ -106,6 +116,11 @@ export class RecordedDay {
   readonly counts: Uint16Array;
   /** Cars riders ask for, a tick; -1 where the recording does not say. */
   readonly asked: Int16Array;
+  /** The mean battery of the cars that the recording has one for, in percent, a tick; NaN with none. */
+  readonly battery: Float32Array;
+  /** Every job of the day in the order they began; none where the file has none. */
+  readonly jobs: readonly JobRow[];
+  private readonly run: SoFar[];                       // run[n] = the first n jobs together
   private readonly state: Uint8Array;
   private readonly stall: Int16Array;
   private readonly soc: Uint8Array;
@@ -128,6 +143,15 @@ export class RecordedDay {
     this.soc = new Uint8Array(T * n).fill(UNKNOWN);
     this.group = Uint8Array.from(file.states, (s) => CAR_GROUPS.indexOf(groupOf(s)));
     this.ports = file.cars.map((c) => (c[5] >= 0 ? file.ports[c[5]] ?? null : null));
+    this.battery = new Float32Array(T);
+    this.jobs = [...(file.jobs ?? [])].sort((a, b) => a[0] - b[0]);
+    this.run = [{ jobs: 0, charges: 0, chargeWait: null, longest: null, over30: 0 }];
+    let waited = 0;
+    for (const [, kind, min] of this.jobs) {
+      const p = this.run[this.run.length - 1], charges = p.charges + (kind === 0 ? 1 : 0);
+      if (kind === 0) waited += min;
+      this.run.push({ jobs: p.jobs + 1, charges, chargeWait: charges ? waited / charges : null, longest: Math.max(p.longest ?? 0, min), over30: p.over30 + (min > RULE_MIN ? 1 : 0) });
+    }
     for (let k = 0; k < T; k++) {
       const [sec, asked, cars] = file.ticks[k];
       const o = k * n;
@@ -144,7 +168,12 @@ export class RecordedDay {
         this.stall[c] = cars[i + 2];
         this.soc[c] = cars[i + 3] < 0 ? UNKNOWN : Math.max(0, Math.min(100, cars[i + 3]));
       }
-      for (let i = 0; i < n; i++) this.counts[k * CAR_GROUPS.length + this.group[this.state[o + i]]]++;
+      let sum = 0, read = 0;
+      for (let i = 0; i < n; i++) {
+        this.counts[k * CAR_GROUPS.length + this.group[this.state[o + i]]]++;
+        if (this.soc[o + i] !== UNKNOWN) { sum += this.soc[o + i]; read++; }
+      }
+      this.battery[k] = read ? sum / read : NaN;
     }
   }
 
@@ -155,6 +184,16 @@ export class RecordedDay {
   /** Whole percent, or null where the recording has none. */
   batteryAt(k: number, car: number): number | null { const s = this.soc[k * this.fleet + car]; return s === UNKNOWN ? null : s; }
   carId(car: number): string { return this.file.cars[car][0]; }
+  /** How many jobs had begun by this many seconds from the start. */
+  jobsBy(sec: number): number {
+    let lo = 0, hi = this.jobs.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.jobs[m][0] <= sec) lo = m + 1; else hi = m; }
+    return lo;
+  }
+  /** What those jobs come to. */
+  soFar(sec: number): SoFar { return this.run[this.jobsBy(sec)]; }
+  /** The power of all chargers at this tick in kW, or null where the file has none. */
+  kwAt(k: number): number | null { return this.file.kw?.[Math.round(this.at[k] / (this.file.step_s || 60))] ?? null; }
   /** The last tick at or before this many seconds from the start. */
   tickAt(sec: number): number {
     let lo = 0, hi = this.ticks - 1;

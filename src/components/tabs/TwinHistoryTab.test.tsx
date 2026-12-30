@@ -24,7 +24,7 @@ vi.mock('@/lib/ottoTwin', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/ottoTwin')>();
   return { ...actual, twin: { ...actual.twin, runs: vi.fn(() => Promise.resolve({ runs })) } };
 });
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { TwinHistoryTab } from './TwinHistoryTab';
 
 afterEach(() => { cleanup(); });
@@ -38,6 +38,17 @@ describe('run history', () => {
     expect(screen.getByText('104')).toBeTruthy();
     // the uncounted run shows a dash for both of its counters, not 0
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps the recorded lab days apart from the runs, and says that they are not live', async () => {
+    render(<TwinHistoryTab />);
+    expect(await screen.findByText('2 runs')).toBeTruthy();                       // the recordings are not counted as runs
+    const days = within(screen.getByRole('navigation', { name: 'Recorded lab days' }));
+    expect(days.getByText(/Simulated\. Not live\./)).toBeTruthy();
+    for (const a of days.getAllByRole('link')) {
+      expect(a.getAttribute('href')).toMatch(/^\/day\.html\?day=/);
+      expect(a.getAttribute('target')).toBe('_blank');                            // the live cockpit stays open behind it
+    }
   });
 
   it('marks a counter that hit the row guard as a floor', async () => {

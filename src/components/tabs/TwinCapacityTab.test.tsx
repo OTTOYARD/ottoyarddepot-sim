@@ -180,9 +180,12 @@ describe('the table from the research feed', () => {
     expect(row('000000a5')).toHaveTextContent('charged to 90%');
   });
 
-  it('links to the recorded days', () => {
+  it('links to each recorded day, and says that they are not live', () => {
+    const days = within(screen.getByRole('navigation', { name: 'Recorded lab days' }));
     expect(DAYS.length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: /recorded day/ }).getAttribute('href')).toBe('/day.html');
+    expect(days.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(DAYS.map((d) => `/day.html?day=${d.name}`));
+    expect(days.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(DAYS.map((d) => d.words));
+    expect(days.getByText(/Simulated\. Not live\./)).toBeTruthy();
   });
 });
 
@@ -212,7 +215,23 @@ describe('a table with one fleet for the whole week', () => {
 
   it('gives the size to plan with and the size to promise beside the most, each with its cases', () => {
     expect(screen.getByTestId('capacity-promise')).toHaveTextContent(
-      'That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. 360 cars is the size to plan with. It meets the standard in 19 of 32 cases with many inputs wrong at the same time. 310 cars is the size to promise. It meets the standard in 29 of these cases.');
+      'That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. 360 cars is the size to plan with in mild weather. It meets the standard in 19 of 32 cases with many inputs wrong at the same time. 310 cars is the size to promise. It meets the standard in 29 of these cases.');
+    expect(screen.getByTestId('capacity-promise')).not.toHaveTextContent('Over a whole year');
+  });
+
+  it('says what the two smaller sizes do over a whole year, when the year has both of them', async () => {
+    cleanup();
+    const year = { ...week.year, sizes: [...week.year.sizes, { ...week.year.sizes[1], fleet: 360, days_pct: 86.4 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, year } } }] });
+    render(<TwinCapacityTab />);
+    expect(await screen.findByTestId('capacity-promise')).toHaveTextContent('Over a whole year, 310 cars meet the standard on 91% of the days, and 360 cars on 86.4%.');
+  });
+
+  it('says "all of these cases" when the size to promise meets the standard in each of them', async () => {
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, promise: { fleet: 285, cases: 32, of: 32 } } } }] });
+    render(<TwinCapacityTab />);
+    expect(await screen.findByTestId('capacity-promise')).toHaveTextContent('285 cars is the size to promise. It meets the standard in all of these cases.');
   });
 
   it('says which longest wait the chart draws, and gives the longest of all days', () => {

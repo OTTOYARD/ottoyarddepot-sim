@@ -57,6 +57,27 @@ describe("readDay", () => {
     expect(s.fleet.vehicles[1].visit).toBeUndefined(); // not published, which is not "no visit"
   });
 
+  it("counts the jobs that began up to a moment, and none that began later", () => {
+    // [seconds, kind, minutes waited, car], not in order: a wash at 60 s, charges at 0 s and 120 s
+    const d = readDay({ ...copy(), jobs: [[120, 0, 31, 1], [0, 0, 3, 0], [60, 1, 12, 2]] });
+    expect(d.jobs.map((j) => j[0])).toEqual([0, 60, 120]);
+    expect([-1, 0, 59, 60, 119.9, 120, 9999].map((s) => d.jobsBy(s))).toEqual([0, 1, 1, 2, 2, 3, 3]);
+    expect(d.soFar(59)).toEqual({ jobs: 1, charges: 1, chargeWait: 3, longest: 3, over30: 0 });
+    expect(d.soFar(60)).toEqual({ jobs: 2, charges: 1, chargeWait: 3, longest: 12, over30: 0 });       // a wash is not a charge
+    expect(d.soFar(180)).toEqual({ jobs: 3, charges: 2, chargeWait: 17, longest: 31, over30: 1 });
+    expect(readDay(copy()).soFar(180)).toEqual({ jobs: 0, charges: 0, chargeWait: null, longest: null, over30: 0 });
+  });
+
+  it("reads the chargers' power and the fleet's battery, and says when there is none", () => {
+    const d = readDay({ ...copy(), kw: [0, 150, 300, 299] });
+    expect([0, 1, 2, 3].map((k) => d.kwAt(k))).toEqual([0, 150, 300, 299]);
+    expect(readDay(copy()).kwAt(1)).toBeNull();
+    expect(d.battery[0]).toBeCloseTo((12 + 9 + 100) / 3, 4);      // car 3 has none, and is not counted as empty
+    const none = copy();
+    none.ticks[0][2] = [0, 0, 0, -1, 1, 1, -1, -1, 2, 2, 2, -1, 3, 3, -1, -1];
+    expect(readDay(none).battery[0]).toBeNaN();
+  });
+
   it("finds the tick of a clock time", () => {
     const d = readDay(copy());
     expect([-5, 0, 59.9, 60, 119, 180, 9999].map((s) => d.tickAt(s))).toEqual([0, 0, 0, 1, 1, 3, 3]);

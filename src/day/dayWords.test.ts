@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { publicText } from "@/lib/publicNames";
 import type { DayFile, DayScore } from "@/lib/recordedDay";
-import { BOARD_ORDER, DEPOT_STACK, GROUP, WHY_HEAD, clockCT, hourCT, howMade, minutes, percent, results, siteWords, whyHome, yardWords } from "./dayWords";
+import { BOARD_ORDER, DEPOT_STACK, GROUP, JOB, WHY_HEAD, clockCT, hourCT, howMade, jobWords, minutes, percent, power, results, siteWords, soFar, whyHome, yardWords } from "./dayWords";
 
 const wait = (n: number, mean: number | null, max: number | null) => ({ n, mean, p50: mean, p95: max, max, within_30_pct: 100 });
 const SCORE = {
@@ -22,6 +22,26 @@ describe("the day's numbers", () => {
   it("says that a number is not there, and never shows a zero for it", () => {
     const none = results({ charge_wait: null, wash_wait: null, bay_wait: null } as unknown as DayScore, 600);
     expect(none.map((r) => r.value)).toEqual(Array(6).fill("not measured"));
+  });
+
+  it("says the day so far in the words of the day's results, and says when there is nothing yet", () => {
+    expect(soFar({ jobs: 0, charges: 0, chargeWait: null, longest: null, over30: 0 })).toEqual([
+      { value: "0", label: "charges started" }, { value: "none yet", label: "average wait for a charge" },
+      { value: "none yet", label: "longest wait for any job" }, { value: "none yet", label: "of 0 jobs started within 30 min" },
+    ]);
+    expect(soFar({ jobs: 1, charges: 1, chargeWait: 0, longest: 0, over30: 0 }).map((t) => `${t.value} ${t.label}`)).toEqual([
+      "1 charge started", "0 min average wait for a charge", "0 min longest wait for any job", "100% of 1 jobs started within 30 min",
+    ]);
+    // one job of 3,000 over the line never reads as 100%
+    expect(soFar({ jobs: 3000, charges: 1, chargeWait: 1, longest: 31, over30: 1 })[3].value).toBe("over 99.9%");
+  });
+
+  it("names a job by its kind and its wait, and the power in MW", () => {
+    expect(jobWords([0, 0, 12.2, 3])).toBe("A charge that waited 12 min");
+    expect(jobWords([0, 1, 0, 3])).toBe("A wash that did not wait");
+    expect(jobWords([0, 2, 0.4, 3])).toBe("Work in a service bay that waited under 1 min");
+    expect(JOB.map((j) => j.color)).toEqual([GROUP.charging.color, GROUP.bay.color]);
+    expect([power(0), power(1849), power(null), power(undefined)]).toEqual(["0.0 MW", "1.8 MW", "not measured", "not measured"]);
   });
 
   it("does not round a miss away", () => {

@@ -5,7 +5,8 @@
 // hundreds of vehicles theoretically integrated into OTTO-Q and able to recall and return with little to no [wait] at any
 // given time?" The lab plays such a day on the twin's engine, copied privately, and records what the cockpit would read
 // (otto-q-core lab/research/p4_max_throughput/record_day.py). This page plays the recording: the yard's own scene and
-// motion driver, as view.html uses them; a board with one mark for each car of the fleet; and the 24 hours on a strip.
+// motion driver, as view.html uses them; charts that grow with the recorded clock (Chase, 2026-12-30: "with the charts and
+// data available live in the twin"); a board with one mark for each car of the fleet; and the 24 hours on a strip.
 //
 // RECORDED, NOT LIVE. The banner stands above everything at every size and scroll position, and nothing here asks the
 // live twin for anything: the one request is the day's own file. No control starts, stops or changes a run. What the page
@@ -21,6 +22,7 @@ import { useVehicleStore } from "@/store/vehicleStore";
 import { VIEWER_CAM_IDS, type ViewerCamId } from "@/viewer/protocol";
 import { VIEWER_CAMS } from "@/viewer/viewerCams";
 import { hasWebGL } from "@/viewer/webgl";
+import { DayCharts } from "./DayCharts";
 import { DayStrip } from "./DayStrip";
 import { FleetBoard } from "./FleetBoard";
 import { WHY_HEAD, clockCT, count, howMade, results, whyHome, yardWords } from "./dayWords";
@@ -166,17 +168,20 @@ function Controls({ day, player }: { day: RecordedDay; player: DayPlayer }) {
 
 function Results({ day }: { day: RecordedDay }) {
   return (
-    <dl aria-label="Results of the day" className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 xl:grid-cols-6">
-      {results(day.file.score, day.fleet).map((r) => (
-        <div key={r.label} className="flex min-w-0 flex-col">
-          <dt className="text-[11px] leading-4 text-white">{r.label}</dt>
-          <dd className="m-0">
-            <span className="block font-mono text-[18px] font-semibold leading-6 tabular-nums text-white">{r.value}</span>
-            <span className="block text-[11px] leading-4 text-white">{r.of}</span>
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <section aria-labelledby="whole-day">
+      <h2 id="whole-day" className="mb-1 text-[12px] font-semibold leading-4 text-white">The whole day</h2>
+      <dl aria-label="Results of the day" className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 xl:grid-cols-6">
+        {results(day.file.score, day.fleet).map((r) => (
+          <div key={r.label} className="flex min-w-0 flex-col">
+            <dt className="text-[11px] leading-4 text-white">{r.label}</dt>
+            <dd className="m-0">
+              <span className="block font-mono text-[18px] font-semibold leading-6 tabular-nums text-white">{r.value}</span>
+              <span className="block text-[11px] leading-4 text-white">{r.of}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -251,7 +256,7 @@ export default function DayPage() {
 
   const wrong = entry ? error : DAYS.length ? "This page has no recorded day with that name." : "This site has no recorded day yet.";
   return (
-    <main className="min-h-dvh bg-canvas-raised font-ui text-white lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_352px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
+    <main className="min-h-dvh bg-canvas-raised font-ui text-white lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
       <Banner words={entry?.words ?? null} day={day} />
       <Yard day={day} tick={player.tick} playing={player.playing} visible={visible} />
       <div className="flex flex-col gap-3 border-t border-white/10 p-3 lg:col-start-1 lg:row-start-3">
@@ -267,7 +272,8 @@ export default function DayPage() {
         )}
       </div>
       {day && (
-        <aside aria-label="Every car of the fleet" className="flex flex-col gap-4 border-white/10 p-3 max-lg:border-t lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:overflow-y-auto lg:border-l">
+        <aside aria-label="The day up to the clock, and every car of the fleet" className="flex flex-col gap-4 border-white/10 p-3 max-lg:border-t lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:overflow-y-auto lg:border-l">
+          <DayCharts day={day} sec={player.sec} />
           <FleetBoard day={day} tick={player.tick} />
           <WhyHome day={day} />
           <HowMade day={day} />

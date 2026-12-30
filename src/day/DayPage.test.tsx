@@ -11,7 +11,7 @@ import { useVehicleStore } from "@/store/vehicleStore";
 import type { SceneViewer } from "@/components/canvas/DepotScene3D";
 import type { DayEntry } from "./days";
 import { LAPSE_MS, LAPSE_SIM_S, useDayPlayer } from "./useDayPlayer";
-import { BOARD_ORDER, GROUP } from "./dayWords";
+import { BOARD_ORDER, GROUP, results, soFar } from "./dayWords";
 
 const S: { scene: SceneViewer | null } = { scene: null };
 vi.mock("@/components/canvas/DepotScene3D", () => ({
@@ -158,6 +158,71 @@ describe("the recorded-day page", () => {
     }
   });
 
+  // the same three hours with what riders ask for, three jobs and the chargers' power, as the lab's scorer writes them
+  const ASKED = (k: number) => 200 + k;
+  const JOBS: DayFile = {
+    ...FILE, ticks: FILE.ticks.map((t, k) => [t[0], ASKED(k), ...t.slice(2)] as DayFile["ticks"][number]),
+    jobs: [[600, 0, 3, 1], [1200, 1, 45, 2], [5400, 0, 20, 4]], kw: Array.from({ length: DAY.ticks }, (_, k) => 1000 + k * 5),
+  };
+  const openJobs = async () => {
+    site((p) => (p === PATH ? new Response(JSON.stringify(JOBS), { headers: { "content-type": "application/json" } }) : new Response("", { status: 404 })));
+    await open();
+  };
+  const charts = () => within(screen.getByTestId("day-charts"));
+  const words = () => screen.getByTestId("day-charts").textContent ?? "";
+
+  it("shows in its charts what the clock has reached, and covers the rest of the day", async () => {
+    await openJobs();
+    const end = DAY.at[DAY.ticks - 1];
+    for (const h of [0, 0.25, 0.5, 2]) {
+      seekTo(h);
+      const k = DAY.tickAt(h * 3600);
+      const covers = [...screen.getByTestId("day-charts").querySelectorAll("svg rect")];
+      expect(covers).toHaveLength(5);
+      for (const c of covers) {
+        expect(Number(c.getAttribute("x"))).toBeCloseTo((h * 3600 * 1000) / end, 6);
+        expect(Number(c.getAttribute("x")) + Number(c.getAttribute("width"))).toBeCloseTo(1000, 6);
+      }
+      expect(words()).toContain(`Riders ask for${ASKED(k)} cars`);
+      expect(words()).toContain(`Cars out${DAY.count(k, "out")} of ${FILE.fleet}`);
+      expect(words()).toContain(`Fast chargers in use${DAY.count(k, "charging")} of ${FILE.layout.stalls.filter((s) => s.type === "dcfc").length}`);
+      expect(words()).toContain(`Average battery of the fleet${Math.round(DAY.battery[k])}%`);
+      expect(words()).toContain(`Power of all chargers${((1000 + k * 5) / 1000).toFixed(1)} MW`);
+    }
+    // two hours in: two charges and one wash, which waited 45 minutes
+    expect(charts().getByLabelText("Results so far").children).toHaveLength(4);
+    expect(words()).toContain("charges started2");
+    expect(words()).toContain("average wait for a charge12 min");
+    expect(words()).toContain("longest wait for any job45 min");
+    expect(words()).toContain("of 3 jobs started within 30 min66.7%");
+    seekTo(0.25);
+    expect(words()).toContain("charge started1");
+    expect(words()).toContain("of 1 jobs started within 30 min100%");      // the wash has not begun yet
+  });
+
+  it("answers for the time under the pointer, and never for one after the clock", async () => {
+    await openJobs();
+    seekTo(1);
+    const end = DAY.at[DAY.ticks - 1], demand = charts().getAllByRole("img")[0];
+    vi.spyOn(demand, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: end, height: 56 } as DOMRect);
+    const at = (sec: number) => fireEvent(demand, new MouseEvent("pointermove", { bubbles: true, clientX: sec, clientY: 10 }));
+    at(900);
+    expect(words()).toContain(`to the time you picked, 3:15 PM CT`);
+    expect(words()).toContain(`Cars out${DAY.count(DAY.tickAt(900), "out")} of ${FILE.fleet}`);
+    expect(words()).toContain("of 1 jobs started within 30 min");
+    at(9000);                                                                // an hour and a half after the clock
+    expect(words()).toContain(`to the time you picked, 4:00 PM CT`);
+    expect(words()).toContain(`Cars out${DAY.count(DAY.tickAt(3600), "out")} of ${FILE.fleet}`);
+    expect(words()).toContain("of 2 jobs started within 30 min");
+  });
+
+  it("leaves out a chart whose data the file does not carry", async () => {
+    await open();
+    expect(charts().getAllByRole("img")).toHaveLength(3);
+    expect(words()).not.toMatch(/Riders ask for|Wait of each job|Power of all chargers|charges? started/);
+    expect(words()).toMatch(/Cars out\d+ of 300.*Fast chargers in use\d+ of 30.*Average battery of the fleet\d+%/);
+  });
+
   it("draws every car at the depot, and no car that is out", async () => {
     await openStill();
     for (const h of [0, 1.5, 2.6]) {
@@ -232,6 +297,14 @@ describe("the recorded days on this site", () => {
       // rule 9: a day in which a car left with work open is not a day to show
       expect(f.score.left_with_work_open).toBe(0);
       expect(f.score.left_short).toBe(0);
+      // its charts end where its score ends: every job is there once, and the power of each minute
+      const kinds = [f.score.charge_wait, f.score.wash_wait, f.score.bay_wait];
+      expect(f.still_waiting).toEqual([]);
+      expect(kinds.map((_, i) => d.jobs.filter((j) => j[1] === i).length)).toEqual(kinds.map((w) => w.n));
+      expect(kinds.map((_, i) => Math.max(...d.jobs.filter((j) => j[1] === i).map((j) => j[2])))).toEqual(kinds.map((w) => w.max));
+      expect(f.kw).toHaveLength(d.ticks);
+      const day = Object.fromEntries(results(f.score, f.fleet).map((r) => [r.label, r])), now = soFar(d.soFar(d.at[d.ticks - 1])).map((t) => t.value);
+      expect(now).toEqual([day["Average wait for a charge"].of.replace(" charges", ""), day["Average wait for a charge"].value, day["Longest wait for any job"].value, day["Jobs that start within 30 min"].value]);
     }
   });
 

@@ -21,11 +21,11 @@
 // Words and numbers: src/lib/capacity.ts. This file only draws.
 // ============================================================================
 import { useMemo, useState, type ReactNode } from 'react';
-import { ExternalLink, FlaskConical } from 'lucide-react';
+import { FlaskConical } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { GROUP, WHY_HEAD, whyHome } from '@/day/dayWords';
-import { DAYS } from '@/day/days';
+import { RecordedDays } from '@/day/RecordedDays';
 import { useResearchFeed } from '@/hooks/useResearchFeed';
 import {
   HOUR_LABEL, availability, capacityFromFeed, carsText, chanceCurve, curvePoints, daysMet, fleetOf, headLevel, hourRows, levelKey, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay,
@@ -521,6 +521,7 @@ function Table({ cap }: { cap: Capacity }) {
 function View({ cap }: { cap: Capacity }) {
   const [kind, setKind] = useState(cap.days[0].kind);
   const day = cap.days.find((d) => d.kind === kind) ?? cap.days[0], s = cap.site, model = cap.days.some((d) => d.chance.length);
+  const allYear = cap.year?.sizes.find((x) => x.fleet === cap.promise?.fleet), planYear = cap.year?.sizes.find((x) => x.fleet === cap.plan_with?.fleet);
   return (
     <div className="space-y-3" data-testid="capacity-view">
       <div className="space-y-1 px-0.5">
@@ -535,7 +536,8 @@ function View({ cap }: { cap: Capacity }) {
         )}
         {cap.week !== null && cap.plan_with && cap.promise && (
           <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-promise">
-            That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. <span className="font-semibold">{carsText(cap.plan_with.fleet)}</span> is the size to plan with. It meets the standard in {cap.plan_with.cases} of {cap.plan_with.of} cases with many inputs wrong at the same time. <span className="font-semibold">{carsText(cap.promise.fleet)}</span> is the size to promise. It meets the standard in {cap.promise.cases} of these cases.
+            That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. <span className="font-semibold">{carsText(cap.plan_with.fleet)}</span> is the size to plan with in mild weather. It meets the standard in {cap.plan_with.cases} of {cap.plan_with.of} cases with many inputs wrong at the same time. <span className="font-semibold">{carsText(cap.promise.fleet)}</span> is the size to promise. It meets the standard in {cap.promise.cases === cap.promise.of ? 'all' : cap.promise.cases} of these cases.
+            {allYear && planYear && ` Over a whole year, ${carsText(allYear.fleet)} meet the standard on ${numText(allYear.days_pct)}% of the days, and ${carsText(planYear.fleet)} on ${numText(planYear.days_pct)}%.`}
           </p>
         )}
         <p className="text-[11px] leading-4 text-ink">
@@ -544,11 +546,7 @@ function View({ cap }: { cap: Capacity }) {
         </p>
       </div>
       <Kinds cap={cap} picked={day.kind} onPick={setKind} />
-      {DAYS.length > 0 && (
-        <a href="/day.html" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded border border-white/20 px-2.5 py-1.5 text-[11.5px] font-medium text-ink hover:border-white/45">
-          See a recorded day in the yard <ExternalLink size={12} aria-hidden />
-        </a>
-      )}
+      <RecordedDays />
       {cap.year && <Year year={cap.year} fleet={cap.week} standard={cap.standard_min} />}
       {cap.range && <Range cap={cap} range={cap.range} kind={cap.days[0].kind} />}
       <DayView key={day.kind} day={day} standard={cap.standard_min} limit={cap.pass_pct} />

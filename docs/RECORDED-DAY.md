@@ -10,6 +10,13 @@ a private copy of the depot with several hundred. `day.html` plays one such day,
 the scene (`DepotScene3D`), the motion driver (`TwinMotionDriver`) and the stall map are the live twin's. Only the source
 of the snapshots differs.
 
+And on 2026-12-30:
+
+> "I love having whole day recordings of runs to fast-forward through that demonstrates demand, etc. with the charts and data
+> available live in the twin if possible. That was a great visual depiction to "show" rather than just "tell" or state something."
+
+So charts of the day stand beside the yard and grow with its clock.
+
 It is a recording and not live. The banner says so at every size and scroll position. The page asks the live twin for
 nothing: its one request is the day's own file, from this site. No control on it starts, stops or changes a run.
 
@@ -19,7 +26,8 @@ nothing: its one request is the day's own file, from this site. No control on it
 |---|---|
 | Page | `day.html`, the third entry in `vite.config.ts`. It shares the `three` and `vendor` chunks and loads none of the cockpit. |
 | Short form | `/day` redirects to `/day.html`, and keeps the query (`src/main.tsx`). |
-| Code | `src/day/`: `DayPage.tsx` (the page), `useDayPlayer.ts` (its clock), `FleetBoard.tsx` (one mark for each car), `DayStrip.tsx` (the 24 hours), `dayWords.ts` (words, colours, numbers), `days.ts` (the list of days). `src/lib/recordedDay.ts` reads a file and rebuilds any tick as a `TwinSnapshot`. |
+| Links to it | `src/day/RecordedDays.tsx`: one link for each day, on the Capacity tab and at the top of the Runs tab. It opens in its own window, and says that the day is simulated and not live. |
+| Code | `src/day/`: `DayPage.tsx` (the page), `useDayPlayer.ts` (its clock), `DayCharts.tsx` (the charts up to the clock), `FleetBoard.tsx` (one mark for each car), `DayStrip.tsx` (the 24 hours), `dayWords.ts` (words, colours, numbers), `days.ts` (the list of days). `src/lib/recordedDay.ts` reads a file and rebuilds any tick as a `TwinSnapshot`. |
 | Days | `public/days/<name>.json`, and one line each in `src/day/days.ts`. The first one opens. With more than one, the page has a button for each; `?day=<name>` opens one directly. |
 | Service worker | None, and `public/sw.js` never caches the page as the app shell. |
 
@@ -30,6 +38,16 @@ day. `record_day.py pack` keeps what the yard draws (state, stall and battery of
 on site, holds and faults on stalls), with the day's score from `score_day.py`. A field the recording does not carry is
 absent from the rebuilt snapshot, and is never filled in.
 
+With `score_day.py --clock` the score also carries what the charts need, and `pack` puts it in the file:
+
+| key | what it holds |
+|---|---|
+| `jobs` | Each job of the day: when it began (seconds from the start), its kind (0 a charge, 1 a wash, 2 work in a service bay), the minutes it had waited, and the car. The scorer writes the same list that it scores, and stops if the two differ. |
+| `still_waiting` | The jobs that had not begun when the day ended, with their minutes so far. |
+| `kw` | The power of all chargers for each minute, in kW, from the meters the engine keeps. |
+
+A file without them opens as before, and the page leaves those charts out.
+
 A day fit to show is a finished run from committed files, with its score, in which no car left short or with work open
 (CLAUDE.md rule 9). `DayPage.test.tsx` holds every file in `days.ts` to that. A day that was changed while it ran is for
 tests only (`src/day/__fixtures__/`).
@@ -38,7 +56,7 @@ To add one, in otto-q-core:
 
 ```bash
 python -I record_day.py follow <database> --out day.jsonl      # while the day runs
-python -I score_day.py <database> --out scores.jsonl
+python -I score_day.py <database> --clock --out scores.jsonl
 python -I record_day.py pack day.jsonl --name <name> --score scores.jsonl --out <name>.json
 ```
 
@@ -49,6 +67,11 @@ It takes the score of the same run whose day starts then.
 
 - **The yard.** Every car at the depot, in the stall the engine gave it. If the yard cannot draw a car, the page says how
   many it draws of how many are there.
+- **The day so far.** Five charts on one clock: the cars riders ask for against the cars out, the wait of each job against the
+  30 minutes, the fast chargers in use and the cars that wait, the power of all chargers, and the average battery of the
+  fleet. They hold nothing that the clock has not reached. The four numbers above them count the same way as the results of
+  the whole day, so at the end of the day they are equal (`DayPage.test.tsx`). Point at a chart to read an earlier time in all
+  of them, or at a dot to read its job.
 - **The board.** Every car of the fleet, one mark each, in the group of what it does now, emptiest battery first. A car
   away from the depot is on the board only: the recording holds no place for it, so the page draws none.
 - **The strip.** Cars out on the road against the cars riders ask for, and what the cars at the depot do. Drag it, or use
