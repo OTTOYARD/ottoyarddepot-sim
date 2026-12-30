@@ -110,6 +110,29 @@ describe("the recorded-day page", () => {
     expect(live).not.toHaveBeenCalled();
   });
 
+  it("offers the other recorded days when there are any, and plays the one that is picked", async () => {
+    await open();
+    expect(screen.queryByRole("group", { name: "Recorded days" })).toBeNull();
+    cleanup();
+    const other: DayFile = { ...FILE, name: "lab-other", seed: FILE.seed + 1 }, path = `/days/${other.name}.json`;
+    days.push({ name: other.name, words: "Another test day, 300 cars" });
+    try {
+      site((p) => (p === PATH || p === path ? new Response(JSON.stringify(p === path ? other : FILE), { headers: { "content-type": "application/json" } }) : new Response("", { status: 404 })));
+      await open();
+      seekTo(2);
+      const pick = within(screen.getByRole("group", { name: "Recorded days" }));
+      expect(pick.getByRole("button", { name: "Test day, 300 cars" }).getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(pick.getByRole("button", { name: "Another test day, 300 cars" }));
+      await waitFor(() => expect(banner()).toContain(`seed ${other.seed}`));
+      expect(banner()).toContain("Another test day, 300 cars");
+      expect(pick.getByRole("button", { name: "Another test day, 300 cars" }).getAttribute("aria-pressed")).toBe("true");
+      expect(Number(screen.getByRole("slider").getAttribute("aria-valuenow"))).toBeLessThan(120);     // from its start
+      expect(window.location.search).toBe("?day=lab-other");
+      expect(asked).toEqual([PATH, path]);
+      expect(live).not.toHaveBeenCalled();
+    } finally { days.pop(); }
+  });
+
   it("puts every car on the board, as the lab counted them, at any hour", async () => {
     await open();
     for (const h of [0, 1.2, 2.1, 2.9]) {

@@ -20,7 +20,7 @@ nothing: its one request is the day's own file, from this site. No control on it
 | Page | `day.html`, the third entry in `vite.config.ts`. It shares the `three` and `vendor` chunks and loads none of the cockpit. |
 | Short form | `/day` redirects to `/day.html`, and keeps the query (`src/main.tsx`). |
 | Code | `src/day/`: `DayPage.tsx` (the page), `useDayPlayer.ts` (its clock), `FleetBoard.tsx` (one mark for each car), `DayStrip.tsx` (the 24 hours), `dayWords.ts` (words, colours, numbers), `days.ts` (the list of days). `src/lib/recordedDay.ts` reads a file and rebuilds any tick as a `TwinSnapshot`. |
-| Days | `public/days/<name>.json`, and one line each in `src/day/days.ts`. The first one opens; `?day=<name>` opens another. |
+| Days | `public/days/<name>.json`, and one line each in `src/day/days.ts`. The first one opens. With more than one, the page has a button for each; `?day=<name>` opens one directly. |
 | Service worker | None, and `public/sw.js` never caches the page as the app shell. |
 
 ## A day's file

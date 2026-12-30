@@ -24,7 +24,7 @@ import { hasWebGL } from "@/viewer/webgl";
 import { DayStrip } from "./DayStrip";
 import { FleetBoard } from "./FleetBoard";
 import { WHY_HEAD, clockCT, count, howMade, results, whyHome, yardWords } from "./dayWords";
-import { DAYS, dayFromSearch } from "./days";
+import { DAYS, dayFromSearch, type DayEntry } from "./days";
 import { DAY_MODES, useDayFile, useDayPlayer, type DayMode, type DayPlayer } from "./useDayPlayer";
 
 const DepotScene3D = lazy(() => import("@/components/canvas/DepotScene3D"));
@@ -57,6 +57,18 @@ function Banner({ words, day }: { words: string | null; day: RecordedDay | null 
       <a href="/" className="inline-flex shrink-0 items-center gap-1 text-[11px] text-white underline-offset-2 hover:underline">
         OTTO-TWIN <ExternalLink aria-hidden size={10} />
       </a>
+    </div>
+  );
+}
+
+/** The recorded days of this site, when there is more than one. */
+function Days({ on, pick }: { on: DayEntry | null; pick: (d: DayEntry) => void }) {
+  if (DAYS.length < 2) return null;
+  return (
+    <div role="group" aria-label="Recorded days" className="flex flex-wrap gap-1">
+      {DAYS.map((d) => (
+        <button key={d.name} type="button" aria-pressed={on === d} className={`${BTN} ${on === d ? ON : ""}`} onClick={() => pick(d)}>{d.words}</button>
+      ))}
     </div>
   );
 }
@@ -204,7 +216,11 @@ function HowMade({ day }: { day: RecordedDay }) {
 }
 
 export default function DayPage() {
-  const [entry] = useState(chosen);
+  const [entry, setEntry] = useState(chosen);
+  const pick = useCallback((d: DayEntry) => {
+    setEntry(d);
+    try { window.history.replaceState(null, "", `?day=${encodeURIComponent(d.name)}`); } catch { /* a frame that keeps its address: the day changes all the same */ }
+  }, []);
   const { day, error } = useDayFile(entry?.name ?? null);
   const [visible, setVisible] = useState(() => !document.hidden);
   useEffect(() => {
@@ -239,6 +255,7 @@ export default function DayPage() {
       <Banner words={entry?.words ?? null} day={day} />
       <Yard day={day} tick={player.tick} playing={player.playing} visible={visible} />
       <div className="flex flex-col gap-3 border-t border-white/10 p-3 lg:col-start-1 lg:row-start-3">
+        <Days on={entry} pick={pick} />
         {day ? (
           <>
             <Controls day={day} player={player} />
