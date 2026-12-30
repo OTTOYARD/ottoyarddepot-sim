@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import board from './__fixtures__/kpiBoard.fd6ed035.json';
 
 // The tab reads the run's five KPIs from the edge function and the KPI board from the engine. Keep both off the
@@ -65,5 +65,98 @@ describe('the KPI board', () => {
     render(<TwinKpisTab />);
     expect(await screen.findByText(/has no car state history left/)).toBeTruthy();
     expect(screen.queryByTestId('kpi-uptime')).toBeNull();
+  });
+});
+
+// ── site power, and the price under it ──────────────────────────────────────
+// Export and LMP were in the title and never on screen: both were <Line>s in an <AreaChart>, and recharts draws only
+// the children its chart type registers (an AreaChart registers <Area> alone). So these tests look for the drawn mark.
+describe('the site power chart and the price chart', () => {
+  type Frame = [solar: number, charging: number, gridImport: number, gridExport: number, lmp: number | null];
+  /** Sample ticks: solar rises past the load, so the depot starts to export, and the price steps down with it. */
+  const FRAMES: Frame[] = [
+    [40, 1200, 1260, 0, 44], [180, 900, 820, 0, 44], [320, 400, 180, 0, 44], [420, 60, 0, 260, 38], [480, 0, 0, 380, 38],
+  ];
+
+  // jsdom has no layout, and recharts draws nothing without a size: give each chart one, and each label its own.
+  let layout: MockInstance;
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const isChart = this.classList.contains('recharts-responsive-container');
+      return { width: isChart ? 372 : 20, height: isChart ? 150 : 10 } as DOMRect;
+    });
+  });
+  afterEach(() => { layout.mockRestore(); vi.unstubAllGlobals(); });
+
+  /** Send the ticks through the store, as the live feed does, and draw the tab. */
+  function show(frames: Frame[]) {
+    const { setActiveSimRunId, setSnapshot } = useTwinStore.getState();
+    setActiveSimRunId('run-1');
+    frames.forEach(([solar_kw, ev_charging_kw, grid_import_kw, grid_export_kw, lmp], i) => setSnapshot({
+      run: { sim_run_id: 'run-1', tick_count: 10 + i }, fleet: { counts: {}, total: 0, vehicles: [] },
+      energy: { solar_kw, ev_charging_kw, grid_import_kw, grid_export_kw, building_kw: 100 },
+      grid: lmp === null ? {} : { lmp_usd_mwh: lmp }, bess: {}, counters: {},
+    } as unknown as TwinSnapshot));
+    render(<TwinKpisTab />);
+    return { power: screen.getByTestId('kpi-power-chart'), price: screen.getByTestId('kpi-lmp-chart') };
+  }
+
+  const asCss = (color: string) => { const el = document.createElement('i'); el.style.background = color; return el.style.background; };
+  /** What a viewer does: read a name, take the colour of the key beside it, and find the line in that colour. */
+  function drawn(chart: HTMLElement, name: string) {
+    const key = within(chart).getByText(name).previousElementSibling as HTMLElement;
+    const lines = [...chart.querySelectorAll('path.recharts-curve')].filter((p) => asCss(p.getAttribute('stroke') ?? '') === key.style.background);
+    expect(lines, `lines drawn in the colour of "${name}"`).toHaveLength(1);
+    return lines[0].getAttribute('d') ?? '';
+  }
+  /** The points a curve goes through: where it starts, and the end of each segment. */
+  const points = (d: string) => (d.match(/[MLC][^MLC]*/g) ?? []).map((s) => {
+    const n = s.slice(1).split(',').map(Number);
+    return { x: n[n.length - 2], y: n[n.length - 1] };
+  });
+
+  it('draws all four series: Solar, Charging and Export in kW, and LMP in its own chart', () => {
+    const { power, price } = show(FRAMES);
+    const [solar, charging, exported] = ['Solar', 'Charging', 'Export'].map((name) => points(drawn(power, name)));
+    const lmp = points(drawn(price, 'LMP'));
+    for (const line of [solar, charging, exported, lmp]) {
+      expect(line).toHaveLength(FRAMES.length);
+      expect(line.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
+    }
+    // y grows downward: solar climbs, charging falls, and Export leaves the zero line when the depot starts to export
+    expect(solar[4].y).toBeLessThan(solar[0].y);
+    expect(charging[4].y).toBeGreaterThan(charging[0].y);
+    expect(exported[2].y).toBe(exported[0].y);
+    expect(exported[4].y).toBeLessThan(exported[3].y);
+    expect(exported[3].y).toBeLessThan(exported[2].y);
+  });
+
+  it('keeps the price off the kW scale, on the same time axis', () => {
+    const { power, price } = show(FRAMES);
+    expect(within(power).queryByText('LMP')).toBeNull();
+    const lmp = points(drawn(price, 'LMP'));
+    // $44 to $38 is a step a viewer can see. On the 1,200 kW axis it would be under 1 px.
+    expect(lmp[3].y - lmp[2].y).toBeGreaterThan(8);
+    // each tick is at the same x in both charts
+    expect(lmp.map((p) => p.x)).toEqual(points(drawn(power, 'Export')).map((p) => p.x));
+  });
+
+  it('writes the names and the axes in white', () => {
+    const { power, price } = show(FRAMES);
+    for (const name of ['Solar', 'Charging', 'Export']) expect(within(power).getByText(name)).toHaveClass('text-ink');
+    for (const chart of [power, price]) {
+      const ticks = [...chart.querySelectorAll('.recharts-cartesian-axis-tick-value')];
+      expect(ticks.length).toBeGreaterThan(2);
+      expect(ticks.map((t) => t.getAttribute('fill'))).toEqual(ticks.map(() => '#FFFFFF'));
+    }
+  });
+
+  it('leaves a gap where a tick carries no price, and does not draw it as $0', () => {
+    const { price } = show(FRAMES.map((f, i) => (i === 2 ? [f[0], f[1], f[2], f[3], null] : f) as Frame));
+    expect(useTwinStore.getState().energyHistory.map((p) => p.lmp)).toEqual([44, 44, null, 38, 38]);
+    const d = drawn(price, 'LMP');
+    expect(d.match(/M/g)).toHaveLength(2);   // two pieces: before the gap, and after it
+    expect(points(d)).toHaveLength(4);
   });
 });

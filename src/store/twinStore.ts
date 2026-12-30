@@ -13,7 +13,7 @@ export interface EnergyPoint {
   bess: number;     // discharge positive
   ev: number;       // charger load
   building: number;
-  lmp: number;
+  lmp: number | null; // $/MWh, null when the frame carries no price
 }
 
 interface TwinState {
@@ -71,6 +71,7 @@ export const useTwinStore = create<TwinState>((set) => ({
         const t = Number(snapshot.run.tick_count ?? 0);
         // only append on a new tick (dedupe repeated polls of the same frame)
         if (!energyHistory.length || energyHistory[energyHistory.length - 1].t !== t) {
+          const lmp = snapshot.grid?.lmp_usd_mwh;
           const pt: EnergyPoint = {
             t,
             grid: (Number(e.grid_import_kw) || 0) - (Number(e.grid_export_kw) || 0),
@@ -78,7 +79,7 @@ export const useTwinStore = create<TwinState>((set) => ({
             bess: Number(e.bess_output_kw) || 0,
             ev: Number(e.ev_charging_kw) || 0,
             building: Number(e.building_kw) || 0,
-            lmp: Number((snapshot.grid as Record<string, number>)?.lmp_usd_mwh) || 0,
+            lmp: typeof lmp === "number" && Number.isFinite(lmp) ? lmp : null, // the price is its own row: absent is not $0
           };
           energyHistory = [...s.energyHistory.slice(-71), pt];
         }
