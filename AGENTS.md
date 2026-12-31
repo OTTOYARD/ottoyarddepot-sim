@@ -535,6 +535,14 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   evidence are text the app does not write, so they go through `publicText()`; every time is CT (`research.ctTime`).
   It is the tenth tab (key `0`), so at the panel's 420 px the tab bar wraps to a third row. Tests play the feed as it
   was served (`__fixtures__/researchFeed.served1103.json`).
+- **The Background tab says each number once, and its ledger is one card a provider, one line a role (2026-12-30).**
+  "Live facts" at its foot repeated six counts that stand higher on the tab, so it went, on the product owner's call.
+  Put a new number in the section that explains it, never in a second list. The foot of the tab keeps the sources that
+  did not answer, and the time of the last read. **`ottoq_intelligence_ledger` groups by provider AND role, so never key
+  or name a row by its provider alone** (`background.providerCards`). The battery planner has two rows: `planner`
+  proposes charge plans, and `hindsight` grades a finished day (otto-q-core 0804, 0805). A grade proposes nothing by
+  design, so that line counts days graded, never "0 proposals". Tests play the ledger as it was served
+  (`__fixtures__/ledger.2026-12-30.json`).
 - **The Robotics tab is the robots' engineering CAD, design data, not live (2026-11-07).** Chase asked for a tab that
   breaks every robot down *"to each screw or washer"*. `cad/` (Python, CadQuery) builds the charge arm, the clean arm
   and the wash machine as STEP + GLB + bill of materials into `public/cad/`; `TwinRoboticsTab` draws them
@@ -746,7 +754,7 @@ and feed lines built in `src/lib`. **Not** comments, console output, test names,
 | run | one simulation run | session, scenario run |
 | tick | one OTTO-Q decision cycle | cycle, beat |
 | agent / pass | the AI language model / one call to it | AI, LLM, model (except in "model call") |
-| planner / solver | the lexicographic, GPU, heuristic or service-priority planner (`src/lib/publicNames.ts`) | a product name (see below), optimizer engine |
+| planner / solver | the lexicographic, GPU, battery, heuristic or service-priority planner (`src/lib/publicNames.ts`) | a product name (see below), optimizer engine |
 | the decide path | the deterministic part that makes every final decision | arbiter, deterministic core, kernel |
 | safety shield | the rule layer that checks each decision | rule gate, guard ("gate" is the depot gate) |
 | propose / decide | what agents and solvers do / what the decide path does | suggest, dispose, enact |

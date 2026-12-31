@@ -1,12 +1,14 @@
 // background.test.ts — the Background tab's shaping, over the engine's own rows as read on 2026-10-02 21:11 UTC
 // (src/components/tabs/__fixtures__/background.2026-10-02.json: the calibration registry, feed plans, variability
-// catalog, intelligence ledger, rule catalog, shield posture, determinism canon, twin-depot tariff and vehicle classes).
+// catalog, intelligence ledger, rule catalog, shield posture, determinism canon, twin-depot tariff and vehicle classes),
+// and over the ledger alone as it was served on 2026-12-30 20:33 UTC (ledger.2026-12-30.json: five rows, four providers).
 import { describe, expect, it } from "vitest";
 import fx from "@/components/tabs/__fixtures__/background.2026-10-02.json";
+import ledger1230 from "@/components/tabs/__fixtures__/ledger.2026-12-30.json";
 import valueFx from "@/components/tabs/__fixtures__/valueSummary.example.json";
 import {
   canonSummary, dataSources, dayCT, feedRecipes, fleetModels, fmtInt, humanVar, measuredLines, monthYear,
-  provenanceKind, providerFacts, shieldSummary, variableGroups,
+  provenanceKind, providerCards, providerFacts, shieldSummary, variableGroups,
   type CalibrationDatasetRow, type CanonRow, type CatalogRow, type DistributionRow, type FeedPlanRow, type LedgerRow,
   type PostureRow, type RuleRow, type VehicleClassRow,
 } from "./background";
@@ -101,6 +103,32 @@ describe("the intelligence ledger", () => {
   it("reads — for a column that is missing, never 0", () => {
     const [x] = providerFacts([{ provider: "nvidia_cuopt" } as LedgerRow]);
     expect(x.line).toBe("— calls answered · — proposals returned");
+  });
+
+  // The view is one row for each provider AND role. The battery planner has two: it plans, and it grades finished days.
+  const served = ledger1230 as unknown as LedgerRow[];
+
+  it("gives a provider's two roles two names and two keys, and never calls a grade a missing proposal", () => {
+    const p = providerFacts(served);
+    expect(new Set(p.map((x) => x.key)).size).toBe(served.length);
+    expect(p.filter((x) => x.provider === "intelligence_battery_planner").map((x) => [x.card, x.name, x.line])).toEqual([
+      ["Battery planner", "Battery plans", "63 calls · 63 plans proposed"],
+      ["Battery planner", "Day grades", "33 calls · 33 run days graded"],
+    ]);
+  });
+
+  it("puts a provider's rows on one card, in one order however the view returns them", () => {
+    const cards = providerCards(served);
+    expect(cards.map((c) => [c.name, c.facts.length])).toEqual([
+      ["Agent · NVIDIA open model", 1], ["Lexicographic planner", 1], ["GPU planner · NVIDIA", 1], ["Battery planner", 2],
+    ]);
+    expect(providerCards([...served].reverse())).toEqual(cards);
+  });
+
+  it("tells two roles apart for a provider it has no words for, in the engine's own words, and adds no second name to one", () => {
+    const rows = [{ provider: "some_new_solver", role: "planner" }, { provider: "some_new_solver", role: "day_check" }] as LedgerRow[];
+    expect(providerFacts(rows).map((x) => [x.card, x.name])).toEqual([["some new solver", "planner"], ["some new solver", "day check"]]);
+    expect(providerFacts(rows.slice(0, 1)).map((x) => [x.card, x.name])).toEqual([["some new solver", "some new solver"]]);
   });
 });
 

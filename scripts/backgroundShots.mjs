@@ -2,11 +2,12 @@
 // ============================================================================
 // backgroundShots — screenshots of the OTTO-Q tab's layer "i" cards and the Background tab, in the running cockpit,
 // fed RECORDED reads. READ-ONLY by construction, like tabShots.mjs: a headless Chromium answers only the read requests
-// these tabs make, from two read-only captures, and aborts every other request to the Supabase project before it
-// leaves the browser.
+// these tabs make, from read-only captures, and aborts every other request to the Supabase project before it leaves
+// the browser.
 //
 //   src/components/tabs/__fixtures__/ottoqRun.1ccad49b.json      the OTTO-Q tab's run (cards, feed, offers, stack)
 //   src/components/tabs/__fixtures__/background.2026-10-02.json  the Background tab's ten sources, read 21:11 UTC
+//   src/components/tabs/__fixtures__/ledger.2026-12-30.json      its intelligence ledger, read later: five rows
 //   src/components/tabs/__fixtures__/valueSummary.example.json   the Value summary
 //
 //   npm run dev                                       # in another shell (PORT=8080)
@@ -36,7 +37,7 @@ const TABLES = {
   ottoq_calibration_distributions: BG.distributions,
   ottoq_feed_plans: BG.feed_plans,
   ottoq_variability_catalog: BG.catalog,
-  ottoq_intelligence_ledger: BG.ledger,
+  ottoq_intelligence_ledger: read("ledger.2026-12-30.json"),
   ottoq_rules: BG.rules,
   ottoq_determinism_canon: BG.canon,
   ottoq_depot_tariffs: BG.tariffs,
@@ -108,7 +109,7 @@ async function desktop() {
   await page.waitForTimeout(2500);
   await panel.screenshot({ path: path.join(OUT, "background-top.png") });
   shots.push("background-top.png");
-  for (const id of ["bg-boundary", "bg-data", "bg-montecarlo", "bg-agentic", "bg-safety", "bg-value", "bg-edge", "bg-distribution", "bg-agnostic", "bg-facts"]) {
+  for (const id of ["bg-boundary", "bg-data", "bg-montecarlo", "bg-agentic", "bg-safety", "bg-value", "bg-edge", "bg-distribution", "bg-agnostic"]) {
     await page.evaluate((x) => document.getElementById(x)?.scrollIntoView({ block: "start" }), id);
     await page.waitForTimeout(400);
     const nm = `background-${id.slice(3)}.png`;

@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import fx from "./__fixtures__/background.2026-10-02.json";
+import ledger1230 from "./__fixtures__/ledger.2026-12-30.json";
 import type { BackgroundFacts } from "@/hooks/useBackgroundFacts";
 
 const S: { facts: BackgroundFacts; manifest: unknown } = { facts: null as unknown as BackgroundFacts, manifest: null };
@@ -31,7 +32,7 @@ beforeEach(() => {
   };
   useTwinStore.setState({ activeSimRunId: "8a1e12ae-b64b-4b6e-a82d-370f6f58315c", snapshot: null });
 });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Background tab", () => {
   it("has every section Chase asked for, in order, with a nav to each", () => {
@@ -48,10 +49,9 @@ describe("Background tab", () => {
       "The technical edge",
       "Distribution and commercialization of AV fleets",
       "Why it is agnostic",
-      "Live facts, read from the engine",
     ]);
     const nav = screen.getByRole("navigation", { name: "Background sections" });
-    expect(within(nav).getAllByRole("button")).toHaveLength(11);
+    expect(within(nav).getAllByRole("button")).toHaveLength(10);
   });
 
   it("lists every public source with its link, and how it reached the twin", () => {
@@ -83,6 +83,28 @@ describe("Background tab", () => {
     expect(within(ag).getByText(/public\.ottoq_intelligence_ledger/)).toBeTruthy();
   });
 
+  // The ledger as this tab was served it on 2026-12-30: two of its five rows are the battery planner's. Keyed and named
+  // by provider alone, React warned of a duplicate key and the page drew "intelligence battery planner" twice.
+  it("draws the battery planner's two roles on one card, each under its own name, and gives React no key twice", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    S.facts = { ...full(), ledger: ledger1230 as never };
+    render(<TwinBackgroundTab />);
+    const ag = screen.getByRole("region", { name: "The agentic system" });
+    const card = within(ag).getByText("Battery planner").closest("li")!; // getByText: the card's name is drawn once
+    const row = (name: string) => [...within(card).getByText(name).parentElement!.children].map((el) => el.textContent);
+    expect(row("Battery plans")).toEqual([
+      "Battery plans", "63 calls · 63 plans proposed", "first Nov 7, 5:44 AM CT · most recent Nov 7, 7:30 AM CT",
+    ]);
+    expect(row("Day grades")).toEqual([
+      "Day grades", "33 calls · 33 run days graded", "first Nov 6, 1:02 PM CT · most recent Dec 22, 3:17 PM CT",
+    ]);
+    // a provider with one role keeps one name
+    expect(within(ag).getAllByText("Lexicographic planner")).toHaveLength(1);
+    // neither the engine's key nor its word for the role is copy, and a grade is not a planner that proposed nothing
+    expect(ag.textContent).not.toMatch(/intelligence battery planner|hindsight|\b0 proposals/i);
+    expect(logged.mock.calls).toEqual([]);
+  });
+
   it("reads the shield's posture from the derivation, and the canon as it stands", () => {
     render(<TwinBackgroundTab />);
     const sh = screen.getByRole("region", { name: "The safety harness" });
@@ -92,13 +114,14 @@ describe("Background tab", () => {
     expect(within(sh).getAllByText("Not yet live").length).toBe(1);
   });
 
-  it("says — where a source has not answered, never 0, and names what failed", () => {
+  it("says — where a source has not answered, never 0, and names what failed and when it last read", () => {
     S.facts = { ...full(), ledger: null, canon: null, rules: null, failed: ["ottoq_intelligence_ledger", "ottoq_determinism_canon"] };
     render(<TwinBackgroundTab />);
-    const facts = screen.getByRole("region", { name: "Live facts, read from the engine" });
-    expect(within(facts).getAllByText("—").length).toBeGreaterThanOrEqual(4);
-    expect(within(facts).getByText(/Did not answer on the last read: ottoq_intelligence_ledger, ottoq_determinism_canon/)).toBeTruthy();
     expect(screen.getByText("The intelligence ledger did not answer. —")).toBeTruthy();
+    expect(screen.getByText("The rule catalog did not answer. —")).toBeTruthy();
+    expect(screen.queryByText(/certification columns passing/)).toBeNull();
+    expect(screen.getByText("Did not answer on the last read: ottoq_intelligence_ledger, ottoq_determinism_canon.")).toBeTruthy();
+    expect(screen.getByText("Last read Oct 2, 4:11 PM CT. Refreshes every five minutes while this tab is open.")).toBeTruthy();
   });
 
   // Chase, 2026-10-12: the empty-depot line was "such a non descriptive statement ... Explain OTTOYARD and the Digital

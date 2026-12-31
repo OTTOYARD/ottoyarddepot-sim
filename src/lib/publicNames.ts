@@ -61,6 +61,7 @@ export const PUBLIC_NAME: Readonly<Record<string, PublicName>> = {
   cpsat_service: LEXICOGRAPHIC,
   nvidia_cuopt: GPU,
   nvidia_nemotron: AGENT,
+  intelligence_battery_planner: { label: "Battery planner", phrase: "the battery planner", lane: "Battery" },
   anthropic_advisor: { label: "Advisor", phrase: "the advisor", lane: "Advisor" },
   local_fallback: { label: "local fallback", phrase: "the local fallback", lane: "Fallback" },
   // decision engines (ottoq_decisions.l2_engine): the others a viewer can meet are named above

@@ -27,7 +27,7 @@
 // ============================================================================
 import { useMemo, useRef, type ReactNode } from 'react';
 import {
-  ArrowRight, BookOpen, Boxes, BrainCircuit, CircuitBoard, Database, Dices, ExternalLink, Globe2, Layers,
+  ArrowRight, BookOpen, Boxes, BrainCircuit, Database, Dices, ExternalLink, Globe2, Layers,
   ShieldCheck, Sparkles, Target, Truck,
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -40,7 +40,7 @@ import { LAYER_INFO } from '@/lib/layerInfo';
 import { PLATES } from '@/components/tabs/ottoq/stack/stackModel';
 import {
   CONTEXT_WORDS, PROVENANCE_LABEL, canonSummary, dataSources, dayCT, feedRecipes, fleetModels, fmtInt, measuredLines,
-  providerFacts, shieldSummary, variableGroups, type ProvenanceKind,
+  providerCards, shieldSummary, variableGroups, type ProvenanceKind,
 } from '@/lib/background';
 
 // ── small pieces ─────────────────────────────────────────────────────────────
@@ -66,7 +66,6 @@ const SECTIONS = [
   { id: 'bg-edge', label: 'Technical edge' },
   { id: 'bg-distribution', label: 'Distribution' },
   { id: 'bg-agnostic', label: 'Agnostic' },
-  { id: 'bg-facts', label: 'Live facts' },
 ] as const;
 
 function Section({ id, icon: Icon, title, kicker, children }: {
@@ -154,17 +153,6 @@ function Edge({ title, hard, ours, list, after, source }: {
   );
 }
 
-function Fact({ value, label, sub, source }: { value: string; label: string; sub?: string | null; source: string }) {
-  return (
-    <div className="rounded border border-white/[0.08] bg-canvas-panel/60 p-2.5">
-      <div className="font-mono text-[15px] leading-5 text-ink">{value}</div>
-      <div className="mt-0.5 text-[11px] leading-4 text-ink">{label}</div>
-      {sub && <div className="mt-0.5 text-[10.5px] leading-[15px] text-ink-dim">{sub}</div>}
-      <div className="mt-1 font-mono text-[9px] leading-3 text-ink-faint">{source}</div>
-    </div>
-  );
-}
-
 const KIND_CLASS: Record<ProvenanceKind, string> = {
   raw_records: 'border-emerald-400/30 text-emerald-300',
   computed: 'border-emerald-400/30 text-emerald-300',
@@ -193,7 +181,7 @@ export function TwinBackgroundTab() {
   const sources = useMemo(() => dataSources(facts.datasets ?? [], facts.distributions ?? []), [facts.datasets, facts.distributions]);
   const recipes = useMemo(() => feedRecipes(facts.feedPlans ?? []), [facts.feedPlans]);
   const groups = useMemo(() => variableGroups(facts.catalog ?? []), [facts.catalog]);
-  const providers = useMemo(() => providerFacts(facts.ledger ?? []), [facts.ledger]);
+  const providers = useMemo(() => providerCards(facts.ledger ?? []), [facts.ledger]);
   const shield = useMemo(() => (facts.rules ? shieldSummary(facts.rules, facts.posture) : null), [facts.rules, facts.posture]);
   const canon = useMemo(() => (facts.canon ? canonSummary(facts.canon) : null), [facts.canon]);
   const models = useMemo(() => fleetModels(facts.classes ?? []), [facts.classes]);
@@ -205,10 +193,6 @@ export function TwinBackgroundTab() {
   };
   const live = !!run && run.sim_run_id === runId && ['running', 'active', 'paused'].includes(String(run.status));
   const nVars = facts.catalog ? facts.catalog.length : null;
-  const kinds = sources.reduce<Record<ProvenanceKind, number>>((m, s) => ({ ...m, [s.kind]: (m[s.kind] ?? 0) + 1 }), {} as Record<ProvenanceKind, number>);
-  const nem = providers.find((p) => p.provider === 'nvidia_nemotron') ?? null;
-  const cps = providers.find((p) => p.provider === 'cpsat_service') ?? null;
-  const cuo = providers.find((p) => p.provider === 'nvidia_cuopt') ?? null;
   const cond = manifest?.boot_draw?.fleet_condition ?? null;
   const soh = cond?.veh_battery_soh_pct ?? null;
   const measured = useMemo(() => measuredLines(value.summary), [value.summary]);
@@ -514,10 +498,15 @@ export function TwinBackgroundTab() {
                 {providers.map((p) => (
                   <li key={p.provider} className="rounded border border-white/[0.06] p-2">
                     <div className="text-[11px] font-medium text-ink">{p.name}</div>
-                    <div className="mt-0.5 font-mono text-[10.5px] leading-[15px] text-ink-dim">{p.line}</div>
-                    <div className="mt-0.5 text-[10px] text-ink-faint">
-                      {p.first ? `first ${dayCT(p.first)}` : ''}{p.last ? ` · most recent ${dayCT(p.last)}` : ''}
-                    </div>
+                    {p.facts.map((f) => (
+                      <div key={f.key} className={f.name === p.name ? 'mt-0.5' : 'mt-1.5'}>
+                        {f.name !== p.name && <div className="text-[10.5px] leading-[15px] text-ink">{f.name}</div>}
+                        <div className="font-mono text-[10.5px] leading-[15px] text-ink-dim">{f.line}</div>
+                        <div className="mt-0.5 text-[10px] text-ink-faint">
+                          {f.first ? `first ${dayCT(f.first)}` : ''}{f.last ? ` · most recent ${dayCT(f.last)}` : ''}
+                        </div>
+                      </div>
+                    ))}
                   </li>
                 ))}
               </ul>
@@ -812,37 +801,8 @@ export function TwinBackgroundTab() {
           ]} />
         </Section>
 
-        {/* ── 11. live facts ─────────────────────────────────────── */}
-        <Section id="bg-facts" icon={CircuitBoard} title="Live facts, read from the engine"
-          kicker="Each card is read from the engine when this tab opens, and names its source. A card that shows — is a source that did not answer. It is never a zero.">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Fact
-              value={canon ? `${fmtInt(canon.passing)} / ${fmtInt(canon.columns)}` : '—'}
-              label="certification columns that replay byte for byte"
-              sub={canon?.lastCertified ? `fourteen checks per pair · last certified ${dayCT(canon.lastCertified)}` : null}
-              source="ottoq_determinism_canon" />
-            <Fact
-              value={shield ? fmtInt(shield.codes) : '—'}
-              label="safety rules, versioned as data"
-              sub={shield && facts.posture ? `${fmtInt(shield.enforced.length)} decision points refuse · ${fmtInt(shield.advisory.length)} record` : null}
-              source="ottoq_rules · ottoq_shield_probe_posture()" />
-            <Fact value={fmtInt(nem?.count)} label="agent decisions, each on the record"
-              sub={nem ? `${nem.rest}${nem.last ? ` · most recent ${dayCT(nem.last)}` : ''}` : null} source="ottoq_intelligence_ledger · agent" />
-            <Fact value={fmtInt(cps?.count)} label="lexicographic planner calls"
-              sub={cps ? `${cps.rest}${cps.last ? ` · most recent ${dayCT(cps.last)}` : ''}` : null} source="ottoq_intelligence_ledger · lexicographic planner" />
-            <Fact value={fmtInt(cuo?.count)} label="GPU planner calls answered"
-              sub={cuo ? `${cuo.rest}${cuo.last ? ` · most recent ${dayCT(cuo.last)}` : ''}` : null} source="ottoq_intelligence_ledger · GPU planner" />
-            <Fact
-              value={facts.datasets ? fmtInt(sources.length) : '—'}
-              label="public datasets calibrate the twin"
-              sub={facts.datasets ? (Object.entries(kinds) as [ProvenanceKind, number][]).map(([k, v]) => `${v} ${PROVENANCE_LABEL[k]}`).join(' · ') : null}
-              source="ottoq_calibration_datasets" />
-            <Fact
-              value={nVars != null ? fmtInt(nVars) : '—'}
-              label="variables drawn into each simulated world"
-              sub={groups.length ? `${groups.length} domains · ${fmtInt(groups.reduce((s, g) => s + g.wired, 0))} wired` : null}
-              source="ottoq_variability_catalog" />
-          </div>
+        {/* ── the read itself ────────────────────────────────────── */}
+        <div className="space-y-2.5 border-t border-white/[0.06] pt-4">
           {facts.failed.length > 0 && (
             <p className="text-[10.5px] text-amber-300">Did not answer on the last read: {facts.failed.join(', ')}.</p>
           )}
@@ -851,7 +811,7 @@ export function TwinBackgroundTab() {
           </p>
           <button type="button" onClick={() => top.current?.scrollIntoView({ behavior: 'smooth' })}
             className="text-[10.5px] text-ink-faint hover:text-ink-dim">Back to the top</button>
-        </Section>
+        </div>
       </div>
     </ScrollArea>
   );
