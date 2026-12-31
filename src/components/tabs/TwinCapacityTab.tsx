@@ -409,7 +409,7 @@ function ServiceBays({ bays, count, limit, standard }: { bays: Bays; count: numb
       note={`One day has too few service-bay jobs to judge the bays. So the lab calculated ${numText(bays.days)} days of the bays alone.`}>
       {bays.largest !== null && (
         <p className="text-[11px] leading-4 text-ink">
-          The bays meet the standard up to about {carsText(bays.largest)}. With more cars, more than {limit} of 100 jobs wait more than {standard} minutes.
+          {bays.saturday === null ? 'The' : 'On an average day, the'} bays meet the standard up to about {carsText(bays.largest)}.{bays.saturday !== null && ` On a Saturday, the limit is about ${carsText(bays.saturday)}.`} With more cars, more than {limit} of 100 jobs wait more than {standard} minutes.
         </p>
       )}
       <p className="text-[10.5px] leading-4 text-ink">Of 100 jobs, how many wait more than {standard} minutes, for each fleet size. Early upkeep is not in the count.</p>
@@ -576,7 +576,7 @@ function View({ cap }: { cap: Capacity }) {
         )}
         {cap.week !== null && cap.plan_with && cap.promise && (
           <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-promise">
-            That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. <span className="font-semibold">{carsText(cap.plan_with.fleet)}</span> is the size to plan with in mild weather. It meets the standard in {cap.plan_with.cases} of {cap.plan_with.of} cases with many inputs wrong at the same time. <span className="font-semibold">{carsText(cap.promise.fleet)}</span> is the size to promise. It meets the standard in {cap.promise.cases === cap.promise.of ? 'all' : cap.promise.cases} of these cases.
+            That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. <span className="font-semibold">{carsText(cap.plan_with.fleet)}</span> is the size to plan with in mild weather. It meets the standard in {cap.plan_with.cases} of {cap.plan_with.of} cases with many inputs wrong at the same time. <span className="font-semibold">{carsText(cap.promise.fleet)}</span> is the size to promise in mild weather. It meets the standard in {cap.promise.cases === cap.promise.of ? 'all' : cap.promise.cases} of these cases.
             {allYear && planYear && ` Over a whole year, ${carsText(allYear.fleet)} meet the standard on ${numText(allYear.days_pct)}% of the days, ${mostYear ? '' : 'and '}${carsText(planYear.fleet)} on ${numText(planYear.days_pct)}%${mostYear ? `, and ${carsText(mostYear.fleet)} on ${numText(mostYear.days_pct)}%` : ''}.`}
           </p>
         )}

@@ -75,8 +75,9 @@ export interface CapacityDay {
 }
 /** The service bays at one fleet size: `jobs` a day come by themselves, `late` percent of them wait over the standard. `jobs` null: the bays cannot keep up. */
 export interface BaySize { fleet: number; late: number; avg: number | null; jobs: number | null; busy: number | null }
-/** One day has too few service-bay jobs to judge the bays, so the lab calculates many days of the bays alone. `largest`: the fleet at which they reach the limit. */
-export interface Bays { days: number; largest: number | null; sizes: BaySize[] }
+/** One day has too few service-bay jobs to judge the bays, so the lab calculates many days of the bays alone. `largest`: the fleet at which they reach the limit on
+ *  the average day of the week, and `saturday`: the same on a Saturday alone, which has more jobs. */
+export interface Bays { days: number; largest: number | null; saturday: number | null; sizes: BaySize[] }
 /** Many cars called home in the same minute, on top of a normal day. */
 export interface SurgePoint { run: string; fleet: number; cars: number; avg: number | null; p95: number | null; max: number | null; within: number | null }
 /** One day of the full twin with a transformer that failed, and the same day without the failure. */
@@ -179,7 +180,7 @@ function readBays(v: unknown): Bays | null {
     const fleet = num(x.fleet), late = num(x.late_pct);
     return fleet === null || late === null ? [] : [{ fleet, late, avg: num(x.avg), jobs: num(x.jobs_a_day), busy: num(x.busy_pct) }];
   });
-  return days === null || !sizes.length ? null : { days, largest: num(v.largest), sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
+  return days === null || !sizes.length ? null : { days, largest: num(v.largest), saturday: isObj(v.saturday) ? num(v.saturday.largest) : null, sizes: sizes.sort((a, b) => a.fleet - b.fleet) };
 }
 
 function readChance(v: unknown): ChanceSize[] {
@@ -222,8 +223,9 @@ function readYear(v: unknown): Capacity["year"] {
 function readEdge(v: unknown, week: number | null): Capacity["edge"] {
   if (!isObj(v) || week === null) return null;
   const weeks = num(v.weeks), day = str(v.day), rows = list(v.rows).flatMap((x) => {
-    const fleet = num(x.fleet), held = num(x.held_pct);
-    return fleet === null || held === null || held >= 100 ? [] : [{ fleet, one_in: Math.round(100 / (100 - held)) }];
+    // from the counts where the table has them: the percent is rounded, and near 100 that moves the answer
+    const fleet = num(x.fleet), met = num(x.held), pct = num(x.held_pct), missed = met !== null && weeks !== null ? (weeks - met) / weeks : pct !== null ? (100 - pct) / 100 : null;
+    return fleet === null || missed === null || missed <= 0 ? [] : [{ fleet, one_in: Math.round(1 / missed) }];
   }).sort((a, b) => a.fleet - b.fleet);
   const byDay = list(v.rows).flatMap((x) => {
     const fleet = num(x.fleet), by = isObj(x.by_day) ? x.by_day : {};

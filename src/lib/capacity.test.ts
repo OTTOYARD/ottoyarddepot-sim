@@ -30,6 +30,8 @@ describe('readCapacity', () => {
 
   it('reads the long calculation of the service bays, smallest fleet first, and keeps a size at which they cannot keep up', () => {
     expect([cap.bays?.days, cap.bays?.largest]).toEqual([1500, 450]);
+    expect(cap.bays?.saturday).toBeNull();          // an older table has no Saturday of its own
+    expect(readCapacity({ ...fixture, bays: { ...fixture.bays, saturday: { largest: 405, sizes: [] } } })?.bays?.saturday).toBe(405);
     expect(cap.bays?.sizes.map((s) => [s.fleet, s.late, s.jobs])).toEqual([[310, 0.6, 7.1], [410, 3.1, 9.4], [510, 7.9, 11.8], [610, 100, null]]);
     for (const bays of [undefined, null, 3, {}, { days: 1500 }, { days: 1500, sizes: [] }, { days: 1500, sizes: [{ fleet: 310 }] }, { sizes: fixture.bays.sizes }])
       expect(readCapacity({ ...fixture, bays })?.bays).toBeNull();
@@ -77,6 +79,9 @@ describe('a table with one fleet for the whole week', () => {
     const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
     const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
     expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, week: [] });
+    // 5 of 432 missed is 1 in 86. The rounded percent, 98.8, would say 1 in 83
+    expect(edge({ rows: [{ fleet: 410, held: 410, held_pct: 94.9 }, { fleet: 385, held: 427, held_pct: 98.8 }] })).toMatchObject({ one_in: 20, under: { fleet: 385, one_in: 86 } });
+    expect(edge({ rows: [{ fleet: 410, held: 432, held_pct: 100 }] })).toBeNull();
     const by_day = { monday: 432, tuesday: 432, wednesday: 432, thursday: 432, friday: 430, saturday: 410, sunday: 431 };
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day }] })?.week.map((r) => [r.fleet, r.days.map((d) => `${d.days_pass} of ${d.days}`)[5]])).toEqual([[410, '410 of 432']]);
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day: { monday: 432 } }] })?.week).toEqual([]);
