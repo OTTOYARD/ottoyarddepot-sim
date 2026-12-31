@@ -110,7 +110,8 @@ describe("the page's sentences", () => {
     const other = made({ rules: { ...RULES, look_ahead_h: 0, charge_target_lowest_pct: 80 }, left_short: 0, left_with_work_open: 1 });
     expect(other.some((s) => /early|No car left/.test(s))).toBe(false);
     expect(other).toContain("The charge target is 80% to 100% battery.");
-    expect(made({})).toHaveLength(4);
+    expect(made({})).toHaveLength(5);
+    expect(made({})).toContain("A wait starts when the car is at the depot and is free for the job. The drive home comes before that.");
   });
 
   it("says what the riders' figure leaves out, which cars may come early for a clean, and which small faults stay open", () => {

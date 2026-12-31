@@ -216,6 +216,22 @@ describe("the recorded-day page", () => {
     expect(words()).toContain("of 2 jobs started within 30 min");
   });
 
+  it("draws all that riders ask for, also above the fleet, when the file has it", async () => {
+    // the engine's own target stops at 90% of the fleet (270 of 300); riders want up to 380
+    const riders = (k: number) => 200 + 5 * k;
+    const wide: DayFile = { ...JOBS, ticks: JOBS.ticks.map((t, k) => [t[0], Math.min(270, riders(k)), ...t.slice(2)] as DayFile["ticks"][number]), riders: FILE.ticks.map((_, k) => riders(k)) };
+    site((p) => (p === PATH ? new Response(JSON.stringify(wide), { headers: { "content-type": "application/json" } }) : new Response("", { status: 404 })));
+    await open();
+    expect(words()).toContain("the whole fleet");
+    for (const h of [0.5, 2]) {
+      seekTo(h);
+      const k = DAY.tickAt(h * 3600);
+      expect(words()).toContain(`Riders ask for${riders(k)} cars`);
+      expect(screen.getByRole("region", { name: "Out on the road" }).textContent).toContain(`(riders ask for ${riders(k)})`);
+    }
+    expect(riders(DAY.tickAt(2 * 3600))).toBeGreaterThan(300);      // more than there are cars
+  });
+
   it("leaves out a chart whose data the file does not carry", async () => {
     await open();
     expect(charts().getAllByRole("img")).toHaveLength(3);
@@ -303,6 +319,9 @@ describe("the recorded days on this site", () => {
       expect(kinds.map((_, i) => d.jobs.filter((j) => j[1] === i).length)).toEqual(kinds.map((w) => w.n));
       expect(kinds.map((_, i) => Math.max(...d.jobs.filter((j) => j[1] === i).map((j) => j[2])))).toEqual(kinds.map((w) => w.max));
       expect(f.kw).toHaveLength(d.ticks);
+      // what riders ask for in all, and the engine's own target, which is the same number up to 90% of the fleet
+      expect(f.riders).toHaveLength(d.ticks);
+      for (let k = 0; k < d.ticks; k++) expect(Math.abs(Math.min(f.riders![k], 0.9 * f.fleet) - d.asked[k]), `tick ${k}`).toBeLessThanOrEqual(1);
       const day = Object.fromEntries(results(f.score, f.fleet).map((r) => [r.label, r])), now = soFar(d.soFar(d.at[d.ticks - 1])).map((t) => t.value);
       expect(now).toEqual([day["Average wait for a charge"].of.replace(" charges", ""), day["Average wait for a charge"].value, day["Longest wait for any job"].value, day["Jobs that start within 30 min"].value]);
     }

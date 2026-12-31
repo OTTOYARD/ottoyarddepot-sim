@@ -135,6 +135,7 @@ export function howMade({ layout, score }: Pick<DayFile, "layout" | "score">): s
     "The lab ran the twin's engine on a private copy of the depot.",
     `The depot has ${siteWords(layout)}.`,
     "The lab engine has rules that the live engine does not have yet.",
+    "A wait starts when the car is at the depot and is free for the job. The drive home comes before that.",
   ];
   const r = score.rules;
   if (typeof r?.charge_target_pct === "number") {

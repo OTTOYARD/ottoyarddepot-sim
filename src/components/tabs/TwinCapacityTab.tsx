@@ -28,7 +28,7 @@ import { GROUP, WHY_HEAD, whyHome } from '@/day/dayWords';
 import { RecordedDays } from '@/day/RecordedDays';
 import { useResearchFeed } from '@/hooks/useResearchFeed';
 import {
-  HOUR_LABEL, availability, capacityFromFeed, carsText, chanceCurve, curvePoints, daysMet, fleetOf, headLevel, hourRows, levelKey, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay,
+  HOUR_LABEL, availability, capacityFromFeed, carsText, chanceCurve, curvePoints, daysMet, fleetOf, headLevel, hourRows, levelKey, longestOfAll, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay,
   weekSizes, yearFleet,
   type Bays, type Capacity, type CapacityDay, type CapacityLevel, type HourKind, type Outage, type SurgePoint,
 } from '@/lib/capacity';
@@ -84,7 +84,7 @@ const Verdict = ({ pass }: { pass: boolean }) => (
 
 /** The largest fleet of one kind of day, in sentences: how often it holds, where it stops, and what a day of it looks like. */
 function kindText(d: CapacityDay, standard: number): string {
-  const fleet = fleetOf(d), l = headLevel(d), next = d.chance.find((c) => c.fleet === d.first_that_fails && !c.pass), weak = weakestDay(next);
+  const fleet = fleetOf(d), l = headLevel(d), worst = longestOfAll(d), next = d.chance.find((c) => c.fleet === d.first_that_fails && !c.pass), weak = weakestDay(next);
   const met = daysMet(d, fleet), stops = !next ? '' : weak ? `At ${carsText(next.fleet)} it holds on ${weak.days_pass} of ${weak.days} ${weak.day}s.` : `At ${carsText(next.fleet)} it holds on ${daysMet(d, next.fleet)}.`;
   if (fleet === null) return [next?.week.length ? 'No fleet tested meets the standard on each day of the week.' : 'No fleet tested meets the standard.', stops].filter(Boolean).join(' ');
   return [
@@ -92,7 +92,8 @@ function kindText(d: CapacityDay, standard: number): string {
     d.largest === null && 'This is from the fast model alone.',
     d.first_that_fails === null ? 'No larger fleet is tested yet.' : stops || `At ${carsText(d.first_that_fails)} the depot does not meet the standard.`,
     d.few !== null && `At ${carsText(d.few)}, fewer than 1 car a day waits more than ${standard} minutes.`,
-    l && `${numText(l.visits)} visits ${l.day ? `on a ${l.day}` : 'a day'}. Average wait for a charger ${numText(l.charge?.avg, ' min')}. Longest wait for any job ${numText(longestWait(l), ' min')}.`,
+    l && `${numText(l.visits)} visits ${l.day ? `on a ${l.day}` : 'a day'}. Average wait for a charger ${numText(l.charge?.avg, ' min')}.`,
+    worst && `In the ${worst.days === 1 ? 'one day' : `${worst.days} days`} of the full twin with ${carsText(worst.fleet)}, the longest wait for any job was ${numText(worst.min, ' min')}.`,
   ].filter(Boolean).join(' ');
 }
 
@@ -148,12 +149,12 @@ function Waits({ rows, x, standard, unit, longest = 'Longest' }: { rows: { max: 
       <Legend items={series.map((s) => ({ color: s.color, label: s.name }))} />
       <div className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 40, bottom: 0, left: -18 }}>
             <CartesianGrid stroke={INK.grid} vertical={false} />
             <XAxis dataKey={x} type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} ticks={rows.map((r) => (r as unknown as Record<string, number>)[x])} padding={{ left: 14, right: 6 }} />
             <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, ticks[ticks.length - 1]]} ticks={ticks} />
             <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} ${unit}`} formatter={(v: number, name) => [`${v} min`, name]} />
-            <ReferenceLine y={standard} stroke="#fff" strokeDasharray="4 3" label={{ value: `${standard} min`, position: 'insideBottomLeft', fontSize: 10, fill: INK.axis }} />
+            <ReferenceLine y={standard} stroke="#fff" strokeDasharray="4 3" label={{ value: `${standard} min`, position: 'right', fontSize: 10, fill: INK.axis }} />
             {series.map((s) => (
               <Line key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={s.color} strokeWidth={2} dot={{ r: 4, fill: s.color, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
             ))}
@@ -194,7 +195,7 @@ function WhyHome({ level }: { level: CapacityLevel }) {
     <Panel title={`Why ${carsText(level.fleet)} come home${level.day ? ` on a ${level.day}` : ''}`} testId="capacity-why">
       {c && (
         <p className="text-[11px] leading-4 text-ink">
-          OTTO-Q called {carsText(c.n)} only to charge. Half of them had less than {numText(c.median)}% battery, and none had more than {numText(Math.ceil(c.most))}%. {numText(c.over_20)} of 100 had more than 20%.
+          OTTO-Q called {carsText(c.n)} only to charge. Half of them had less than {numText(c.median)}% battery, and none had more than {numText(Math.ceil(c.most))}%.{c.over_20 > 0 && ` ${numText(c.over_20)} of 100 had more than 20%.`}
         </p>
       )}
       {(['charge', 'service'] as const).map((main) => why[main].length > 0 && (
@@ -219,11 +220,11 @@ function WhyHome({ level }: { level: CapacityLevel }) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** The percent of a year's days on which each fleet size meets the standard: one line. And the months of the fleet that holds every day of a mild week. */
-function Year({ year, fleet, standard }: { year: NonNullable<Capacity['year']>; fleet: number | null; standard: number }) {
+function Year({ year, fleet, standard, pass }: { year: NonNullable<Capacity['year']>; fleet: number | null; standard: number; pass: number }) {
   const own = year.sizes.find((s) => s.fleet === fleet && s.months.length === 12);
   const weakest = own && Math.min(...own.months) < Math.max(...own.months) ? MONTH_NAMES[own.months.indexOf(Math.min(...own.months))] : null;
   const first = Math.max(0, year.sizes.findIndex((s) => s.days_pct < 99.5) - 1), past = year.sizes.findIndex((s) => s.days_pct === 0);
-  const rows = year.sizes.slice(first, past < 0 ? undefined : past + 1), most = yearFleet(year, 95), half = yearFleet(year, 50);
+  const rows = year.sizes.slice(first, past < 0 ? undefined : past + 1), most = yearFleet(year, pass), half = yearFleet(year, 50);
   return (
     <Panel title="One year, day by day" testId="capacity-year"
       note={`The fast model ran the ${numText(year.days)} days of ${year.years > 1 ? `${year.years} Nashville years` : 'a Nashville year'}. Each day has its own heat, cold and rain, and the riders of its day of the week.`}>
@@ -266,7 +267,7 @@ function Range({ cap, range, kind }: { cap: Capacity; range: NonNullable<Capacit
   const name = (fleet: number) => fleet === cap.promise?.fleet ? ', the size to promise' : fleet === cap.plan_with?.fleet ? ', the size to plan with' : fleet === cap.week ? ', the most' : '';
   return (
     <Panel title="If our inputs are wrong" testId="capacity-range"
-      note={`Nobody measured these ${range.inputs.length ? `${range.inputs.length} ` : ''}inputs for this depot yet. So the fast model ran ${range.sets} cases in a ${kind}. In each case, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.`}>
+      note={`Nobody measured these ${range.inputs.length ? `${range.inputs.length} ` : ''}inputs for this depot yet. So the fast model ran ${range.sets} cases in a ${kind}. In each case, all of them are different at the same time. The kinds of car and the rules stay the same. The ${cap.site ? `${cap.site.service_bays} ` : ''}service bays are not in this test.`}>
       {range.held.length > 0 && (
         <>
           <p className="text-[11px] leading-4 text-ink">In how many of the {range.sets} cases each fleet meets the standard:</p>
@@ -283,10 +284,20 @@ function Range({ cap, range, kind }: { cap: Capacity; range: NonNullable<Capacit
         </>
       )}
       <p className="text-[11px] leading-4 text-ink">
-        8 of 10 cases give between {numText(range.low)} and {carsText(range.high)}. The middle is {carsText(range.middle)}.
-        {cap.margin && cap.margin.also_if.length > 0 && ` One small error is enough to lower the most to ${carsText(cap.margin.fleet)}: if ${cap.margin.also_if.join(', or if ')}.`}
+        In {range.between === null ? '8 of 10' : `${range.between} of the ${range.sets}`} cases the most is between {numText(range.low)} and {carsText(range.high)}. The middle is {carsText(range.middle)}.
       </p>
-      {range.inputs.length > 0 && <p className="text-[10.5px] leading-4 text-ink">These inputs change the number most: {range.inputs.slice(0, 3).map((x) => x.input.replace(/, against.*$/, '')).join('; ')}.</p>}
+      {cap.margin && cap.margin.also_if.length > 0 && (
+        <div className="text-[11px] leading-4 text-ink" data-testid="capacity-margin">
+          <p>One small error is enough to lower the most to {carsText(cap.margin.fleet)}. Each of these does it:</p>
+          <ul className="list-disc pl-4">{cap.margin.also_if.map((x) => <li key={x}>{x.charAt(0).toUpperCase() + x.slice(1)}</li>)}</ul>
+        </div>
+      )}
+      {range.inputs.length > 0 && (
+        <div className="text-[11px] leading-4 text-ink" data-testid="capacity-inputs">
+          <p>These inputs change the number most:</p>
+          <ul className="list-disc pl-4">{range.inputs.slice(0, 3).map((x) => <li key={x.input}>{x.input.charAt(0).toUpperCase() + x.input.slice(1).replace(/, against.*$/, '')}</li>)}</ul>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -330,7 +341,7 @@ function DayView({ day, standard, limit }: { day: CapacityDay; standard: number;
   return (
     <>
       <Panel title={`Wait for a charger, ${day.kind}`} testId="capacity-wait"
-        note={`Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too.${model.length ? ` The average of at least ${Math.min(...day.chance.map((c) => c.days))} days for each size, from the fast model.` : ''}`}>
+        note={`Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too.${model.length ? ` The average of at least ${numText(Math.min(...day.chance.map((c) => c.days)))} days for each size, from the fast model.` : ''}`}>
         <Waits rows={model.length ? model : points} x="fleet" standard={standard} unit="cars" longest={model.length ? 'Longest of an average day' : undefined} />
         {at && at.longest !== null && (
           <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-longest">
@@ -363,11 +374,11 @@ function DayView({ day, standard, limit }: { day: CapacityDay; standard: number;
             </p>
           )}
           <p className="text-[10.5px] leading-4 text-ink">
-            Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for, up to 90% of the fleet.{level.all_riders_met !== null && ` Of all the car-hours they ask for, they get ${percentText(level.all_riders_met)}.`} When riders ask for fewer cars, up to {carsText(level.rest_night)} rest away from the depot at night, and {carsText(level.rest_day)} in the day.
+            Riders get {percentText(level.rider_hours_met)} of the car-hours they ask for, up to 90% of the fleet.{level.all_riders_met !== null && ` Of all the car-hours they ask for, they get ${percentText(level.all_riders_met)}.`} When riders ask for fewer cars, cars rest away from the depot: up to {numText(level.rest_night)} at night and {numText(level.rest_day)} in the day.
           </p>
           {day.bay && (
             <p className="text-[10.5px] leading-4 text-ink" data-testid="capacity-bay">
-              The service bays had {numText(day.bay.n)} jobs for repairs, tires and due upkeep in all these days. {percentText(day.bay.within)} started within {standard} minutes. The longest wait was {numText(day.bay.max, ' min')}.
+              The service bays had {numText(day.bay.n)} {day.bay.n === 1 ? 'job' : 'jobs'} for repairs, tires and due upkeep in all these days. {percentText(day.bay.within)} started within {standard} minutes. The longest wait was {numText(day.bay.max, ' min')}.
               {day.bay.planned ? ` OTTO-Q also did ${numText(day.bay.planned)} upkeep jobs early, in an empty bay.` : ''}
             </p>
           )}
@@ -404,13 +415,13 @@ function ServiceBays({ bays, count, limit, standard }: { bays: Bays; count: numb
       <p className="text-[10.5px] leading-4 text-ink">Of 100 jobs, how many wait more than {standard} minutes, for each fleet size. Early upkeep is not in the count.</p>
       <div className="h-[150px] w-full" role="img" aria-label={rows.map((r) => `${carsText(r.fleet)}: ${numText(r.late)} of 100`).join(', ')}>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 50, bottom: 0, left: -18 }}>
             <CartesianGrid stroke={INK.grid} vertical={false} />
             <XAxis dataKey="fleet" type="number" domain={['dataMin', 'dataMax']} tick={TICK} stroke={INK.base} tickLine={false} ticks={rows.map((r) => r.fleet)} padding={{ left: 14, right: 6 }} />
             <YAxis tick={TICK} stroke={INK.base} tickLine={false} domain={[0, top]} ticks={Array.from({ length: top / 5 + 1 }, (_, i) => i * 5)} />
             <Tooltip {...TIP} cursor={{ stroke: INK.base }} labelFormatter={(f) => `${f} cars`}
               formatter={(v: number, _n, p) => [`${numText(v)} of 100. ${numText((p.payload as Bays['sizes'][number]).jobs)} jobs a day, average wait ${numText((p.payload as Bays['sizes'][number]).avg, ' min')}`, 'Wait too long']} />
-            <ReferenceLine y={limit} stroke="#fff" strokeDasharray="4 3" label={{ value: `${limit} of 100`, position: 'insideBottomLeft', fontSize: 10, fill: INK.axis }} />
+            <ReferenceLine y={limit} stroke="#fff" strokeDasharray="4 3" label={{ value: `${limit} of 100`, position: 'right', fontSize: 10, fill: INK.axis }} />
             <Line type="linear" dataKey="late" stroke={INK.blue} strokeWidth={2} dot={{ r: 4, fill: INK.blue, stroke: '#111317', strokeWidth: 2 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
@@ -420,11 +431,12 @@ function ServiceBays({ bays, count, limit, standard }: { bays: Bays; count: numb
 }
 
 /** For each fleet size, how many cars can come home in the same minute. */
-function AtOnce({ once, standard, pass }: { once: NonNullable<Capacity['at_once']>; standard: number; pass: number }) {
+function AtOnce({ once, worst, fleet, standard, pass }: { once: NonNullable<Capacity['at_once']>; worst: Capacity['worst_hour']; fleet: number | null; standard: number; pass: number }) {
+  const mine = once.most.find((m) => m.fleet === fleet), like = mine ? once.most.filter((m) => m.cars === mine.cars) : [];
   return (
     <Panel title="How many cars can come home at once" testId="capacity-at-once"
-      note={`OTTO-Q calls the emptiest cars home in the same minute, at 5 PM Central on a mild weekday. The fast model ran ${once.days} days for each fleet size.`}>
-      <p className="text-[10.5px] leading-4 text-ink">The most cars at once, with at least {pass} of 100 of them at a charger within {standard} minutes. A large fleet keeps the chargers busy, so it has less room.</p>
+      note={`OTTO-Q calls the emptiest cars home in the same minute, at 5 PM Central on a mild weekday. The fast model ran ${numText(once.days)} days for each fleet size.`}>
+      <p className="text-[10.5px] leading-4 text-ink">The most cars at once, with at least {pass} of 100 of them at a charger within {standard} minutes.{like.length > 1 && mine && mine.cars > 0 && ` From ${like[0].fleet} to ${carsText(like[like.length - 1].fleet)}, the answer is the same: ${mine.cars} at once.`}</p>
       <table className="w-full border-collapse">
         <thead><tr className="border-b border-white/[0.06]"><th className={TH}>Cars in the fleet</th><th className={`${TH} text-right`}>Cars at once</th></tr></thead>
         <tbody>
@@ -435,6 +447,11 @@ function AtOnce({ once, standard, pass }: { once: NonNullable<Capacity['at_once'
           ))}
         </tbody>
       </table>
+      {worst && fleet !== null && (
+        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-worst-hour">
+          Other hours have less room. The fast model tried {worst.hours} hours of a day. With {carsText(fleet)}, the most at the worst hour is {worst.days.map((d) => `${d.cars ? d.cars : `fewer than ${worst.least}`} on a ${d.day}`).join(' and ')}.
+        </p>
+      )}
     </Panel>
   );
 }
@@ -444,7 +461,7 @@ function Planning({ plan }: { plan: NonNullable<Capacity['planning']> }) {
   const top = Math.max(...plan.steps.map((s) => s.largest));
   return (
     <Panel title="What the planner adds" testId="capacity-planning"
-      note={`The largest fleet that meets the standard on every day of a ${plan.kind}. Only the way to call the cars home changes. The fast model ran at least ${plan.days} days for each size near the limit.`}>
+      note={`The largest fleet that meets the standard on every day of a ${plan.kind}. Only the way to call the cars home changes. The fast model ran at least ${numText(plan.days)} days for each size near the limit.`}>
       <ol className="space-y-1.5">
         {plan.steps.map((s) => (
           <li key={s.what} className="space-y-1 text-[11px] leading-4 text-ink">
@@ -461,23 +478,27 @@ function Planning({ plan }: { plan: NonNullable<Capacity['planning']> }) {
 
 /** Failures of an evening in the fast model: the largest fleet that still meets the standard on that day. The largest size tested is not a limit, and the text does not call it one. */
 const brokenText = (b: Capacity['broken'][number]): string =>
-  b.holds === null ? `With ${b.what}, no fleet of ${carsText(b.least)} or more meets the standard.`
-    : b.holds >= b.most ? `With ${b.what}, each fleet tested still meets the standard on that day.`
-      : `With ${b.what}, a fleet of up to ${carsText(b.holds)} still meets the standard on that day.`;
+  b.holds === null ? `No fleet of ${carsText(b.least)} or more.` : b.holds >= b.most ? `Each fleet tested, up to ${carsText(b.most)}.` : `A fleet of up to ${carsText(b.holds)}.`;
 
 /** A day that lost a transformer, against the same day without the failure. */
-function Failure({ o, count, standard, broken }: { o: Outage; count: number | null; standard: number; broken: Capacity['broken'] }) {
+function Failure({ o, count, standard, broken, limit }: { o: Outage; count: number | null; standard: number; broken: Capacity['broken']; limit: number | null }) {
   const clock = (t: string) => new Date(t).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' });
   return (
     <Panel title="A transformer fails" testId="capacity-outage"
-      note={`${o.posts_stopped}${count === null ? '' : ` of ${count}`} chargers stop from ${clock(o.from)} to ${clock(o.to)} Central, with ${carsText(o.fleet)} in the fleet. This is one day of the full twin.`}>
+      note={`${o.posts_stopped}${count === null ? '' : ` of ${count}`} chargers stop from ${clock(o.from)} to ${clock(o.to)} Central, with ${carsText(o.fleet)} in the fleet. This is one day of the full twin, run ${shortRunId(o.run)}.`}>
+      {(o.older || (limit !== null && o.fleet > limit)) && (
+        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-older">
+          {[o.older && 'This day ran under older rules of the lab.', limit !== null && o.fleet > limit && `${carsText(o.fleet)} are more than the limit of ${carsText(limit)}.`].filter(Boolean).join(' ')}
+        </p>
+      )}
       <p className="text-[11px] leading-4 text-ink">
         {percentText(o.with.within)} of the charges of the day still start within {standard} minutes. Without the failure it is {percentText(o.without.within)}. The longest wait is {numText(o.with.max, ' min')}, not {numText(o.without.max, ' min')}. Riders get {percentText(o.with.rider_hours_met)} of the car-hours they ask for.
       </p>
       {broken.length > 0 && (
-        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-broken">
-          The fast model ran {broken[0].days} such days for each fleet size. {broken.map(brokenText).join(' ')}
-        </p>
+        <div className="text-[11px] leading-4 text-ink" data-testid="capacity-broken">
+          <p>The fast model ran {numText(broken[0].days)} days with a failure for each fleet size. These fleets still meet the standard on that day:</p>
+          <ul className="list-disc pl-4">{broken.map((b) => <li key={b.what}>With {b.what}: {brokenText(b).charAt(0).toLowerCase() + brokenText(b).slice(1)}</li>)}</ul>
+        </div>
       )}
     </Panel>
   );
@@ -487,7 +508,7 @@ function Surge({ rows, standard }: { rows: SurgePoint[]; standard: number }) {
   if (!rows.length) return null;
   return (
     <Panel title="Many cars at once" testId="capacity-surge"
-      note={`OTTO-Q calls this many cars home in the same minute, at 5 PM Central, with ${carsText(rows[0].fleet)} in the fleet. Minutes that they wait for a charger.`}>
+      note={`OTTO-Q calls this many cars home in the same minute, at 5 PM Central, with ${carsText(rows[0].fleet)} in the fleet. This is one Wednesday of the full twin, run ${shortRunId(rows[0].run)}. The numbers are the minutes that they wait for a charger.`}>
       {rows.length > 2 ? <Waits rows={rows} x="cars" standard={standard} unit="cars at once" /> : rows.map((r) => (
         <p key={r.cars} className="text-[11px] leading-4 text-ink">
           {carsText(r.cars)}: the average wait is {numText(r.avg, ' min')} and the longest is {numText(r.max, ' min')}. {percentText(r.within)} of them start within {standard} minutes.
@@ -502,7 +523,7 @@ function Table({ cap }: { cap: Capacity }) {
     <div className="overflow-x-auto rounded-lg border border-white/[0.06] bg-canvas-panel">
       <table data-testid="capacity-table" className="w-full border-collapse">
         <thead><tr className="border-b border-white/[0.06]">
-          {['Day', 'Cars', 'Standard', 'Rules', 'Charger wait: average, 95 of 100, longest', 'Every job within 30 min', 'Riders served', 'Can take a rider', 'Visits a car', 'Run'].map((h) => <th key={h} className={TH}>{h}</th>)}
+          {['Day', 'Cars', 'Standard', 'Rules', 'Charger wait: average, 95 of 100, longest', `Every job within ${cap.standard_min} min`, 'Riders served, up to 90% of the fleet', 'Can take a rider', 'Visits a car', 'Run'].map((h) => <th key={h} className={TH}>{h}</th>)}
         </tr></thead>
         <tbody>
           {cap.days.flatMap((d) => d.levels.map((l) => (
@@ -529,7 +550,7 @@ function View({ cap }: { cap: Capacity }) {
         {cap.week !== null && (
           <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-week">
             {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
-            {cap.edge && ` This is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
+            {cap.edge && ` ${carsText(cap.week)} is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
             {cap.edge?.under && ` With ${carsText(cap.edge.under.fleet)} it is 1 in ${cap.edge.under.one_in}.`}
             {cap.way_back !== null && ` This does not count the time of the drive back to the riders. With that time, the limit is ${carsText(cap.way_back)}.`}
           </p>
@@ -542,19 +563,19 @@ function View({ cap }: { cap: Capacity }) {
         )}
         <p className="text-[11px] leading-4 text-ink">
           {s ? `The depot as built: ${s.posts} fast chargers, ${s.wash_bays} wash bays and ${s.service_bays} service bays. ` : ''}
-          The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. The time starts when the car is at the depot and is free for the job. {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
+          The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. The time starts when the car is at the depot and is free for the job.{cap.drive_home !== null && ` The drive home comes before that. It takes ${numText(cap.drive_home)} minutes on average.`}{cap.riders_pct !== null && ` From 8 AM to 10 PM, riders must get at least ${numText(cap.riders_pct)}% of the car-hours they ask for. No car can use up its battery.`} {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
         </p>
       </div>
       <Kinds cap={cap} picked={day.kind} onPick={setKind} />
       <RecordedDays />
-      {cap.year && <Year year={cap.year} fleet={cap.week} standard={cap.standard_min} />}
+      {cap.year && <Year year={cap.year} fleet={cap.week} standard={cap.standard_min} pass={cap.pass_pct} />}
       {cap.range && <Range cap={cap} range={cap.range} kind={cap.days[0].kind} />}
       <DayView key={day.kind} day={day} standard={cap.standard_min} limit={cap.pass_pct} />
       {cap.planning && <Planning plan={cap.planning} />}
       {cap.bays && <ServiceBays bays={cap.bays} count={s?.service_bays ?? null} limit={100 - cap.pass_pct} standard={cap.standard_min} />}
-      {cap.at_once && <AtOnce once={cap.at_once} standard={cap.standard_min} pass={cap.pass_pct} />}
+      {cap.at_once && <AtOnce once={cap.at_once} worst={cap.worst_hour} fleet={cap.week} standard={cap.standard_min} pass={cap.pass_pct} />}
       <Surge rows={cap.surge} standard={cap.standard_min} />
-      {cap.outage.map((o, i) => <Failure key={o.run} o={o} count={s?.posts ?? null} standard={cap.standard_min} broken={i ? [] : cap.broken} />)}
+      {cap.outage.map((o, i) => <Failure key={o.run} o={o} count={s?.posts ?? null} standard={cap.standard_min} broken={i ? [] : cap.broken} limit={cap.week} />)}
       <Table cap={cap} />
       {cap.assumes.length > 0 && (
         <Panel title="What these days assume" testId="capacity-assumes">

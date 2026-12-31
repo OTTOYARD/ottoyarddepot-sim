@@ -2,7 +2,7 @@
 // throws, and never turns a missing number into a 0. The fixture's numbers are made up.
 import { describe, expect, it } from 'vitest';
 import {
-  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes,
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes,
 } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
@@ -79,6 +79,13 @@ describe('a table with one fleet for the whole week', () => {
     const back = (rows: unknown) => readCapacity({ ...weekFixture, easy: { rows } })?.way_back, row = (largest: unknown) => [{ what: 'as it is', largest: 410 }, { what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest }];
     expect([back(row(385)), back(row(410)), back(row(null)), back([]), back('none'), week.way_back]).toEqual([385, null, null, null, null, null]);
   });
+  it('reads the worst hour for many cars at once, for the fleet of the week only', () => {
+    const any_hour = { tried: [5, 10], rows: [{ hour: 0 }, { hour: 3 }, { hour: 0 }], least: [{ fleet: 410, day: 'saturday', within_30: 10 }, { fleet: 310, day: 'saturday', within_30: 15 }] };
+    const worst = (more: object) => readCapacity({ ...weekFixture, any_hour: { ...any_hour, ...more } })?.worst_hour;
+    expect(worst({})).toEqual({ hours: 2, least: 5, days: [{ day: 'Saturday', cars: 10 }] });
+    for (const none of [{ tried: [] }, { rows: [] }, { least: [] }, { least: [{ fleet: 310, day: 'saturday', within_30: 15 }] }]) expect(worst(none)).toBeNull();
+    expect([week.worst_hour, week.riders_pct, week.drive_home]).toEqual([null, null, null]);
+  });
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);
@@ -129,6 +136,13 @@ describe('what the tab works out', () => {
     expect(availability(l)).toBe(93);
     expect(hourRows(l).map((r) => r.kind)).toEqual(['out', 'ready', 'charging', 'home', 'work', 'waiting']);
     expect(longestWait(l)).toBe(27);      // of two days with this fleet, the one with the longer waits
+  });
+  it('takes the longest wait over every day of the full twin with that fleet, and not only over the day that stands for it', () => {
+    const more = (max: number) => ({ ...mild, levels: mild.levels.map((x) => (x.fleet === 410 && x.run !== headLevel(mild)!.run && !x.arm ? { ...x, wash: { ...x.wash!, max } } : x)) });
+    expect(longestOfAll(mild)).toEqual({ days: 2, fleet: 410, min: 27 });
+    expect(longestWait(headLevel(more(52))!)).toBe(27);
+    expect(longestOfAll(more(52))).toEqual({ days: 2, fleet: 410, min: 52 });
+    expect(longestOfAll({ ...mild, levels: [] })).toBeNull();
   });
 });
 

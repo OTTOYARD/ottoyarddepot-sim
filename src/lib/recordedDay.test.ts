@@ -57,6 +57,13 @@ describe("readDay", () => {
     expect(s.fleet.vehicles[1].visit).toBeUndefined(); // not published, which is not "no visit"
   });
 
+  it("says how many cars riders ask for: all of them where the file has that, else the engine's target", () => {
+    const d = readDay(copy()), all = readDay({ ...copy(), riders: [3, 2, 5, 6] });
+    expect([0, 1, 2, 3].map((k) => d.riders(k))).toEqual([3, 2, null, 4]);          // not read at the third tick, which is not zero
+    expect([0, 1, 2, 3].map((k) => all.riders(k))).toEqual([3, 2, 5, 6]);
+    expect([d.mostCars, all.mostCars]).toEqual([4, 6]);                              // never under the fleet
+  });
+
   it("counts the jobs that began up to a moment, and none that began later", () => {
     // [seconds, kind, minutes waited, car], not in order: a wash at 60 s, charges at 0 s and 120 s
     const d = readDay({ ...copy(), jobs: [[120, 0, 31, 1], [0, 0, 3, 0], [60, 1, 12, 2]] });

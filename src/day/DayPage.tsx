@@ -9,7 +9,7 @@
 // data available live in the twin"); a board with one mark for each car of the fleet; and the 24 hours on a strip.
 //
 // RECORDED, NOT LIVE. The banner stands above everything at every size and scroll position, and nothing here asks the
-// live twin for anything: the one request is the day's own file. No control starts, stops or changes a run. What the page
+// live twin for anything: its only request for data is the day's own file. No control starts, stops or changes a run. What the page
 // cannot show it says: a car the yard has no place for is counted, and a car away from the depot has no invented place.
 // ============================================================================
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";

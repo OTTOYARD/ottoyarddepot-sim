@@ -82,6 +82,8 @@ export interface SurgePoint { run: string; fleet: number; cars: number; avg: num
 /** One day of the full twin with a transformer that failed, and the same day without the failure. */
 export interface Outage {
   run: string; fleet: number; from: string; to: string; posts_stopped: number;
+  /** true when the day ran under an older set of the lab's rules than the days of the table */
+  older: boolean;
   with: OutageDay; without: OutageDay;
 }
 export interface SafeSize { fleet: number; cases: number; of: number }
@@ -89,6 +91,10 @@ export interface YearSize { fleet: number; days_pct: number; within: number | nu
 export interface OutageDay { avg: number | null; max: number | null; within: number | null; rider_hours_met: number | null }
 export interface Capacity {
   read_at: string; standard_min: number; pass_pct: number;
+  /** the percent of the car-hours riders ask for by day that they must get, or null in a table that does not say */
+  riders_pct: number | null;
+  /** the minutes of the average drive home, which come before the time that the standard counts */
+  drive_home: number | null;
   site: { posts: number; wash_bays: number; service_bays: number } | null;
   days: CapacityDay[]; surge: SurgePoint[]; bays: Bays | null; assumes: string[];
   /** the largest fleet that meets the standard on every kind of day of a mild week */
@@ -106,11 +112,13 @@ export interface Capacity {
   /** Nashville years in the fast model, and the percent of their days on which each fleet size meets the standard. `within`: the percent of all charges that
    *  start within the standard. `months`: the percent of the days of each month, January first; empty in a table that does not split them */
   year: { days: number; years: number; sizes: YearSize[] } | null;
-  /** the largest fleet for a mild week when every uncertain input is off at the same time: one case in ten gives fewer than `low`, one in ten more than `high`. `held`: in how
-   *  many of the cases each fleet meets the standard */
-  range: { sets: number; low: number; middle: number; high: number; held: { fleet: number; cases: number }[]; inputs: { input: string; moves: number }[] } | null;
+  /** the largest fleet for a mild week when every uncertain input is off at the same time: `between` of the cases give `low` to `high`, null in a table that does not count them.
+   *  `held`: in how many of the cases each fleet meets the standard */
+  range: { sets: number; low: number; middle: number; high: number; between: number | null; held: { fleet: number; cases: number }[]; inputs: { input: string; moves: number }[] } | null;
   /** for each fleet size, the most cars that can come home in one minute with `pass_pct` percent of them at a charger within the standard; 0 for fewer than the least tried */
   at_once: { days: number; least: number; most: { fleet: number; cars: number }[] } | null;
+  /** the same at the hour of the day that has the least room, for the fleet of `week`: `cars` 0 for fewer than `least` */
+  worst_hour: { hours: number; least: number; days: { day: string; cars: number }[] } | null;
   outage: Outage[];
   /** a failure on the evening of a mild day, in the fast model: the largest fleet that still meets the standard, null when none tested does. `least` and `most`: the sizes tested */
   broken: { what: string; days: number; holds: number | null; least: number; most: number }[];
@@ -227,7 +235,7 @@ function readRange(v: unknown): Capacity["range"] {
   const sets = num(v.sets), low = num(v.low), middle = num(v.middle), high = num(v.high);
   const inputs = list(v.inputs).flatMap((x) => { const input = str(x.input), moves = num(x.moves); return !input || moves === null ? [] : [{ input: publicText(input), moves }]; });
   const held = list(v.held).flatMap((x) => { const fleet = num(x.fleet), cases = num(x.cases); return fleet === null || cases === null ? [] : [{ fleet, cases }]; }).sort((a, b) => a.fleet - b.fleet);
-  return sets === null || low === null || middle === null || high === null ? null : { sets, low, middle, high, held, inputs: inputs.sort((a, b) => Math.abs(b.moves) - Math.abs(a.moves)) };
+  return sets === null || low === null || middle === null || high === null ? null : { sets, low, middle, high, between: num(v.between), held, inputs: inputs.sort((a, b) => Math.abs(b.moves) - Math.abs(a.moves)) };
 }
 
 function readAtOnce(v: unknown): Capacity["at_once"] {
@@ -239,11 +247,19 @@ function readAtOnce(v: unknown): Capacity["at_once"] {
   return days === null || !most.length || !tried.length ? null : { days, least: Math.min(...tried), most: most.sort((a, b) => a.fleet - b.fleet) };
 }
 
-function readOutage(v: unknown): Outage[] {
+function readWorstHour(v: unknown, week: number | null): Capacity["worst_hour"] {
+  if (!isObj(v) || week === null) return null;
+  const hours = new Set(list(v.rows).flatMap((x) => num(x.hour) ?? [])).size, tried = (Array.isArray(v.tried) ? v.tried : []).flatMap((x) => num(x) ?? []);
+  const days = list(v.least).flatMap((x) => { const day = str(x.day), cars = num(x.within_30); return num(x.fleet) !== week || !day || cars === null ? [] : [{ day: publicText(day.charAt(0).toUpperCase() + day.slice(1)), cars }]; });
+  return !hours || !tried.length || !days.length ? null : { hours, least: Math.min(...tried), days };
+}
+
+function readOutage(v: unknown, rules: number | null): Outage[] {
   const side = (x: unknown): OutageDay | null => (isObj(x) ? { avg: num(x.avg), max: num(x.max), within: num(x.within), rider_hours_met: num(x.rider_hours_met) } : null);
   return list(v).flatMap((x) => {
     const run = str(x.run), fleet = num(x.fleet), from = str(x.from), to = str(x.to), posts_stopped = num(x.posts_stopped), a = side(x.with), b = side(x.without);
-    return !run || fleet === null || !from || !to || posts_stopped === null || !a || !b ? [] : [{ run, fleet, from, to, posts_stopped, with: a, without: b }];
+    const own = num(x.rules);
+    return !run || fleet === null || !from || !to || posts_stopped === null || !a || !b ? [] : [{ run, fleet, from, to, posts_stopped, older: own !== null && rules !== null && own < rules, with: a, without: b }];
   });
 }
 
@@ -280,10 +296,11 @@ export function readCapacity(v: unknown): Capacity | null {
   const read_at = str(v.read_at), days = list(v.days).map(readDay).filter((d): d is CapacityDay => d !== null);
   if (!read_at || !days.length) return null;
   const s = isObj(v.site) ? v.site : {}, posts = num(s.posts), wash_bays = num(s.wash_bays), service_bays = num(s.service_bays);
-  const week = isObj(v.week) ? num(v.week.largest) : null;
+  const week = isObj(v.week) ? num(v.week.largest) : null, home = isObj(v.home) ? num(v.home.avg) : null;
   return {
-    read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, assumes: strs(v.assumes), bays: readBays(v.bays),
-    week, edge: readEdge(v.all_weeks, week), way_back: readWayBack(v.easy, week), plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), outage: readOutage(v.outage),
+    read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, riders_pct: num(v.riders_pct), drive_home: home === null ? null : Math.round(home), assumes: strs(v.assumes), bays: readBays(v.bays),
+    week, edge: readEdge(v.all_weeks, week), way_back: readWayBack(v.easy, week), plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), worst_hour: readWorstHour(v.any_hour, week),
+    outage: readOutage(v.outage, num(v.rules)),
     broken: readBroken(v.when_broken), planning: readPlanning(v.planning),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
@@ -324,6 +341,11 @@ export const longestWait = (l: CapacityLevel): number | null => {
   return m.length ? Math.max(...m) : null;
 };
 
+/** The longest wait for any job over every day of the full twin with the fleet that stands for the kind, and how many days those are. */
+export function longestOfAll(d: CapacityDay): { days: number; fleet: number; min: number } | null {
+  const head = headLevel(d), all = usualLevels(d).filter((l) => l.fleet === head?.fleet), m = all.flatMap((l) => longestWait(l) ?? []);
+  return head && m.length ? { days: all.length, fleet: head.fleet, min: Math.max(...m) } : null;
+}
 /** The days under the usual rules, smallest fleet first. */
 export const usualLevels = (d: CapacityDay): CapacityLevel[] => d.levels.filter((l) => !l.arm).sort((a, b) => a.fleet - b.fleet);
 /** The day whose numbers stand for the kind: of the days with the largest fleet that met the standard, the one with the longest average wait. Else the smallest fleet tested. */

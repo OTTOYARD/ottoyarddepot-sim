@@ -118,7 +118,7 @@ function LineChart({ day, f, k, curves, mark, top }: { day: RecordedDay; f: Fram
   );
 }
 
-/** Each job at the minute it began, as high as the minutes it had waited. The line is the 30 minutes that no job may pass. */
+/** Each job at the minute it began, as high as the minutes it had waited. The line is the standard: at least 95 of 100 jobs start within 30 minutes. */
 function WaitChart({ day, f }: { day: RecordedDay; f: Frame }) {
   const top = useMemo(() => Math.max(40, Math.ceil(Math.max(0, ...day.jobs.map((j) => j[2])) / 10) * 10), [day]);
   const [near, setNear] = useState<number | null>(null);
@@ -163,10 +163,10 @@ export function DayCharts({ day, sec }: { day: RecordedDay; sec: number }) {
   const posts = useMemo(() => day.file.layout.stalls.filter((s) => s.type === "dcfc").length, [day]);
   // the curves are made once a day, so the paths are too: a tick only moves the cover
   const riders = useMemo<Curve[]>(() => {
-    const asked = (i: number) => (day.asked[i] < 0 ? null : Math.min(day.asked[i], day.fleet));
     const out: Curve = { key: "out", label: "Cars out", color: FLEET, at: (i) => day.count(i, "out"), say: (i) => `${day.count(i, "out")} of ${day.fleet}`, fill: true };
-    return day.asked.some((n) => n >= 0) ? [{ key: "asked", label: "Riders ask for", color: ASKED, at: asked, say: (i) => (asked(i) === null ? "not read" : `${asked(i)} cars`) }, out] : [out];
+    return day.asked.some((n) => n >= 0) ? [{ key: "asked", label: "Riders ask for", color: ASKED, at: (i) => day.riders(i), say: (i) => (day.riders(i) === null ? "not read" : `${day.riders(i)} cars`) }, out] : [out];
   }, [day]);
+  const most = useMemo(() => day.mostCars, [day]);
   const depot = useMemo<Curve[]>(() => [
     { key: "charging", label: "Fast chargers in use", color: GROUP.charging.color, at: (i) => day.count(i, "charging"), say: (i) => `${day.count(i, "charging")} of ${posts}`, fill: true },
     { key: "waiting", label: "Cars that wait", color: GROUP.waiting.color, at: (i) => day.count(i, "waiting"), say: (i) => String(day.count(i, "waiting")) },
@@ -198,7 +198,7 @@ export function DayCharts({ day, sec }: { day: RecordedDay; sec: number }) {
           ))}
         </dl>
       )}
-      <LineChart day={day} f={f} k={k} curves={riders} mark={{ value: day.fleet }} top={day.fleet * 1.04} />
+      <LineChart day={day} f={f} k={k} curves={riders} mark={{ value: day.fleet, words: most > day.fleet ? "the whole fleet" : undefined }} top={most * 1.04} />
       {day.jobs.length > 0 && <WaitChart day={day} f={f} />}
       <LineChart day={day} f={f} k={k} curves={depot} mark={{ value: posts }} top={tops.cars} />
       {!!day.file.kw?.length && <LineChart day={day} f={f} k={k} curves={kw} mark={{ value: tops.kw, words: power(tops.kw) }} top={tops.kw} />}

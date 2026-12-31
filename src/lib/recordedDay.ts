@@ -70,6 +70,8 @@ export interface DayFile {
   /** Every job's start and wait; the jobs that still waited when the day ended, with their minutes so far; and the power of all
    *  chargers each minute, in kW, from their own meters. Absent in a file from before the lab kept them. */
   jobs?: JobRow[]; still_waiting?: [number, number][]; kw?: number[];
+  /** how many cars riders would take each minute if the fleet had no end. A tick's own number is the engine's target, and that one stops at 90% of the fleet */
+  riders?: number[];
 }
 
 /** The jobs that began up to a moment of the day. */
@@ -114,7 +116,7 @@ export class RecordedDay {
   readonly at: Float64Array;
   /** Cars in each group, a tick: counts[tick * 6 + group]. */
   readonly counts: Uint16Array;
-  /** Cars riders ask for, a tick; -1 where the recording does not say. */
+  /** The engine's target for cars out, a tick, which counts riders up to 90% of the fleet; -1 where the recording does not say. */
   readonly asked: Int16Array;
   /** The mean battery of the cars that the recording has one for, in percent, a tick; NaN with none. */
   readonly battery: Float32Array;
@@ -194,6 +196,13 @@ export class RecordedDay {
   soFar(sec: number): SoFar { return this.run[this.jobsBy(sec)]; }
   /** The power of all chargers at this tick in kW, or null where the file has none. */
   kwAt(k: number): number | null { return this.file.kw?.[Math.round(this.at[k] / (this.file.step_s || 60))] ?? null; }
+  /** The cars that riders ask for at this tick: all of them, where the file has that, else the engine's target. Null where the recording has neither. */
+  riders(k: number): number | null {
+    const all = this.file.riders?.[Math.round(this.at[k] / (this.file.step_s || 60))];
+    return typeof all === "number" ? all : this.asked[k] < 0 ? null : this.asked[k];
+  }
+  /** The most cars that riders ask for at one time, and never less than the fleet: the height of a chart that shows both. */
+  get mostCars(): number { let n = this.fleet; for (let k = 0; k < this.ticks; k++) n = Math.max(n, this.riders(k) ?? 0); return n; }
   /** The last tick at or before this many seconds from the start. */
   tickAt(sec: number): number {
     let lo = 0, hi = this.ticks - 1;

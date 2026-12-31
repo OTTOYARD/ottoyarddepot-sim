@@ -57,7 +57,7 @@ export const FleetBoard = memo(function FleetBoard({ day, tick }: { day: Recorde
     for (const k of BOARD_ORDER) g[k].sort((a, b) => (day.batteryAt(tick, a) ?? 0) - (day.batteryAt(tick, b) ?? 0) || a - b);
     return g;
   }, [day, tick]);
-  const asked = day.asked[tick];
+  const asked = day.riders(tick);
   return (
     <div className="flex flex-col gap-2.5">
       {BOARD_ORDER.map((k) => (
@@ -66,7 +66,7 @@ export const FleetBoard = memo(function FleetBoard({ day, tick }: { day: Recorde
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden className="h-2.5 w-1 shrink-0 rounded-[1px]" style={{ background: GROUP[k].color }} />
               {GROUP[k].label}
-              {k === "out" && asked >= 0 && <span>(riders ask for {Math.min(asked, day.fleet)})</span>}
+              {k === "out" && asked !== null && <span>(riders ask for {asked})</span>}
             </span>
             <span className="font-mono text-[13px] tabular-nums">{groups[k].length}</span>
           </div>

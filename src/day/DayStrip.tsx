@@ -19,9 +19,9 @@ function shapes(day: RecordedDay): Shapes {
     for (let k = 0; k < T; k++) { up += `${k ? "L" : "M"}${x(k)} ${hi(k).toFixed(1)}`; back = `L${x(k)} ${lo(k).toFixed(1)}${back}`; }
     return `${up}${back}z`;
   };
-  const yOut = (n: number) => TOP - (n / day.fleet) * TOP;
+  const height = day.mostCars, yOut = (n: number) => TOP - (n / height) * TOP;
   let asked = "";
-  for (let k = 0; k < T; k++) if (day.asked[k] >= 0) asked += `${asked && day.asked[k - 1] >= 0 ? "L" : "M"}${x(k)} ${yOut(Math.min(day.asked[k], day.fleet)).toFixed(1)}`;
+  for (let k = 0; k < T; k++) { const n = day.riders(k); if (n !== null) asked += `${asked && day.riders(k - 1) !== null ? "L" : "M"}${x(k)} ${yOut(n).toFixed(1)}`; }
   const base = new Float64Array(T);
   const stack = DEPOT_STACK.map((g) => {
     const lo = Float64Array.from(base);
@@ -66,9 +66,9 @@ export function DayStrip({ day, sec, onSeek }: { day: RecordedDay; sec: number; 
   }, [day, s.end]);
   const tip = over === null ? null : day.tickAt(over);
   const words = (k: number) => {
-    const asked = day.asked[k];
+    const asked = day.riders(k);
     return [
-      `${day.count(k, "out")} ${SAYS.out}${asked >= 0 ? `, riders ask for ${Math.min(asked, day.fleet)}` : ""}`,
+      `${day.count(k, "out")} ${SAYS.out}${asked === null ? "" : `, riders ask for ${asked}`}`,
       `${day.count(k, "home")} ${SAYS.home}`,
       ...[...DEPOT_STACK].reverse().map((g) => `${day.count(k, g)} ${SAYS[g]}`),
     ];

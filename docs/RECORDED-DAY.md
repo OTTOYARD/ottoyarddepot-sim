@@ -18,7 +18,8 @@ And on 2026-12-30:
 So charts of the day stand beside the yard and grow with its clock.
 
 It is a recording and not live. The banner says so at every size and scroll position. The page asks the live twin for
-nothing: its one request is the day's own file, from this site. No control on it starts, stops or changes a run.
+nothing: its only request for data is the day's own file, from this site. The fonts come from Google. No control on it starts,
+stops or changes a run.
 
 ## Where it lives
 
@@ -45,29 +46,37 @@ With `score_day.py --clock` the score also carries what the charts need, and `pa
 | `jobs` | Each job of the day: when it began (seconds from the start), its kind (0 a charge, 1 a wash, 2 work in a service bay), the minutes it had waited, and the car. The scorer writes the same list that it scores, and stops if the two differ. |
 | `still_waiting` | The jobs that had not begun when the day ended, with their minutes so far. |
 | `kw` | The power of all chargers for each minute, in kW, from the meters the engine keeps. |
+| `riders` | How many cars riders would take each minute if the fleet had no end. The number that each tick carries is the engine's own target, and the lab stops that one at 90% of the fleet. |
 
 A file without them opens as before, and the page leaves those charts out.
 
-A day fit to show is a finished run from committed files, with its score, in which no car left short or with work open
+A day fit to show is a finished day of a run from committed files, with its score, in which no car left short or with work open
 (CLAUDE.md rule 9). `DayPage.test.tsx` holds every file in `days.ts` to that. A day that was changed while it ran is for
 tests only (`src/day/__fixtures__/`).
 
-To add one, in otto-q-core:
+To add one, in otto-q-core, folder `lab/research/p4_max_throughput`, on the computer that has the lab's databases:
 
 ```bash
-python -I record_day.py follow <database> --out day.jsonl      # while the day runs
-python -I score_day.py <database> --clock --out scores.jsonl
-python -I record_day.py pack day.jsonl --name <name> --score scores.jsonl --out <name>.json
+/var/tmp/ottoq_lab_venv/bin/python -I record_day.py follow <database> --out day.jsonl      # while the day runs
+/var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --out clock.jsonl
+python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --out <name>.json
 ```
 
-For one day of a longer run (a weekend), give `pack` that day's 6 AM and its length: `--from 2026-09-19T11:00:00+00:00 --hours 24`.
-It takes the score of the same run whose day starts then.
+`score_day.py` scores the last 24 hours of a run. For one day of a longer run (a weekend), give it the end of that day, and give
+`pack` its 6 AM and its length:
+
+```bash
+/var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --until 2026-09-20T11:00:00+00:00 --out clock.jsonl
+python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from 2026-09-19T11:00:00+00:00 --hours 24 --out <name>.json
+```
+
+`pack` takes the score of the same run whose day starts then.
 
 ## What it shows
 
 - **The yard.** Every car at the depot, in the stall the engine gave it. If the yard cannot draw a car, the page says how
   many it draws of how many are there.
-- **The day so far.** Five charts on one clock: the cars riders ask for against the cars out, the wait of each job against the
+- **The day so far.** Five charts on one clock: the cars riders ask for (all of them, also above the fleet) against the cars out, the wait of each job against the
   30 minutes, the fast chargers in use and the cars that wait, the power of all chargers, and the average battery of the
   fleet. They hold nothing that the clock has not reached. The four numbers above them count the same way as the results of
   the whole day, so at the end of the day they are equal (`DayPage.test.tsx`). Point at a chart to read an earlier time in all

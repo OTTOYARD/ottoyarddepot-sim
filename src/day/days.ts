@@ -2,7 +2,7 @@
 // lab/research/p4_max_throughput/record_day.py. The first one opens by default (/day.html), any other by its
 // button on the page or by ?day=<name>.
 //
-// A day fit to show is a finished run from committed files, with its score. A day that was patched while it ran is for
+// A day fit to show is a finished day of a run from committed files, with its score. A day that was patched while it ran is for
 // tests only (__fixtures__).
 export interface DayEntry { name: string; words: string }
 
