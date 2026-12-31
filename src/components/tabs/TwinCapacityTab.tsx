@@ -497,12 +497,18 @@ function Planning({ plan, pass }: { plan: NonNullable<Capacity['planning']>; pas
 /** The owner of a car decides at which battery it comes home for a charge: what the depot looks after if every car used one window. The rule of this page is in bold. */
 function Returns({ of, pass }: { of: NonNullable<Capacity['returns']>; pass: number }) {
   const rule = of.rows.find((r) => r.rule)!, exact = of.rows.some((r) => r.latest === r.earliest);
+  const cars = (r: (typeof of.rows)[number]) => r.largest[0] ?? 0, plain = of.rows.filter((r) => !r.works_on);      // the first season, which is the mild one
+  const wider = plain.filter((r) => r.latest === rule.latest && r.earliest > rule.earliest && cars(r) > cars(rule)).sort((a, b) => a.earliest - b.earliest);
+  const higher = plain.filter((r) => r.latest > rule.latest && r.earliest - r.latest === rule.earliest - rule.latest).sort((a, b) => a.latest - b.latest);
+  const stop = higher.findIndex((r) => cars(r) !== cars(rule)), same = (stop < 0 ? higher : higher.slice(0, stop)).at(-1);      // the highest window as wide as the rule, before the first that holds another number
   return (
     <Panel title="What a return percentage costs" testId="capacity-returns"
       note={`The largest fleet, if each car comes home for a charge in the same battery window. Each day of the week meets the standard at least ${pass} times in 100. These numbers come from the fast model.`}>
       <p className="text-[11px] leading-4 text-ink">
         The owner of a car decides at which battery it comes home for a charge. The rule on this page is {rule.latest} to {rule.earliest}%. At {rule.latest}%, OTTO-Q calls the car at once. From {rule.earliest}% down, it can call the car early.
-        A car that comes home with more battery comes home more often.{exact && ' An owner can also name one number. OTTO-Q then calls the car at that number, and never early.'}
+        A car that comes home with more battery comes home more often.
+        {wider.length > 0 && ` A wider window holds more cars. In a ${of.kinds[0]}, ${wider.map((r) => `${r.latest} to ${r.earliest}% holds ${carsText(cars(r))}`).join(', and ')}.${same ? ` In that week, a higher window of the same width holds the same number, up to ${same.earliest}%.` : ''}`}
+        {exact && ' An owner can also name one number. OTTO-Q then calls the car at that number, and never early.'}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">

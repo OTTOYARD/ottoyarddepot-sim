@@ -405,6 +405,21 @@ describe('what a return percentage costs', () => {
     expect(screen.getByTestId('capacity-returns')).not.toHaveTextContent('one number');
   });
 
+  it('says that a wider window holds more cars, and how high the same width holds the same number, from the table alone', async () => {
+    const row = (latest: number, earliest: number, n: number) => ({ latest, earliest, also: '', seasons: { 'mild week': at(n, 1.1), 'January week': at(85) } });
+    const say = async (rows: object[]) => {
+      researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, returns: { rows } } } }] });
+      const { unmount } = render(<TwinCapacityTab />);
+      await screen.findByText(/from the research feed/);
+      const text = screen.getByTestId('capacity-returns').textContent!; unmount(); return text;
+    };
+    const wide = [row(15, 30, 460), ...returns.rows, row(15, 25, 435), row(20, 25, 410)];
+    expect(await say(wide)).toContain('A wider window holds more cars. In a mild week, 15 to 25% holds 435 cars, and 15 to 30% holds 460 cars. In that week, a higher window of the same width holds the same number, up to 25%.');
+    expect(await say([...wide.filter((r) => r !== wide[1]), row(25, 30, 410), row(30, 35, 410)])).toContain('holds the same number, up to 35%.');      // each window of that width holds it
+    const none = await say(returns.rows);      // no wider window in the table
+    expect(none).not.toContain('wider window'); expect(none).not.toContain('higher window');
+  });
+
   it('is left out when the table has none', async () => {
     researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: week } }] });
     render(<TwinCapacityTab />);
