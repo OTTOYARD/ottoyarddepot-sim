@@ -8,7 +8,7 @@ vi.mock('@/lib/ottoTwin', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/ottoTwin')>();
   return { ...actual, twin: { ...actual.twin, kpis: vi.fn(() => new Promise(() => {})), kpiBoard: (...a: unknown[]) => kpiBoard(...(a as [])) } };
 });
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useTwinStore } from '@/store/twinStore';
 import type { TwinSnapshot } from '@/lib/ottoTwin';
 import { TwinKpisTab } from './TwinKpisTab';
@@ -69,8 +69,8 @@ describe('the KPI board', () => {
 });
 
 // ── site power, and the price under it ──────────────────────────────────────
-// Export and LMP were in the title and never on screen: both were <Line>s in an <AreaChart>, and recharts draws only
-// the children its chart type registers (an AreaChart registers <Area> alone). So these tests look for the drawn mark.
+// Export and LMP were never on screen: both were <Line>s in an <AreaChart>, and recharts draws only the marks its chart
+// type registers (an AreaChart registers <Area> alone). So these tests look for the drawn mark.
 describe('the site power chart and the price chart', () => {
   type Frame = [solar: number, charging: number, gridImport: number, gridExport: number, lmp: number | null];
   /** Sample ticks: solar rises past the load, so the depot starts to export, and the price steps down with it. */
@@ -79,15 +79,18 @@ describe('the site power chart and the price chart', () => {
   ];
 
   // jsdom has no layout, and recharts draws nothing without a size: give each chart one, and each label its own.
-  let layout: MockInstance;
+  let layout: MockInstance[];
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const isChart = this.classList.contains('recharts-responsive-container');
-      return { width: isChart ? 372 : 20, height: isChart ? 150 : 10 } as DOMRect;
-    });
+    layout = [
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const isChart = this.matches('.recharts-responsive-container, .recharts-wrapper');
+        return { left: 0, top: 0, width: isChart ? 372 : 20, height: isChart ? 150 : 10 } as DOMRect;
+      }),
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(372),
+    ];
   });
-  afterEach(() => { layout.mockRestore(); vi.unstubAllGlobals(); });
+  afterEach(() => { layout.forEach((l) => l.mockRestore()); vi.unstubAllGlobals(); });
 
   /** Send the ticks through the store, as the live feed does, and draw the tab. */
   function show(frames: Frame[]) {
@@ -134,6 +137,8 @@ describe('the site power chart and the price chart', () => {
 
   it('keeps the price off the kW scale, on the same time axis', () => {
     const { power, price } = show(FRAMES);
+    // three lines on the kW scale, and no name for a fourth
+    expect(power.querySelectorAll('path.recharts-curve:not([stroke="none"])')).toHaveLength(3);
     expect(within(power).queryByText('LMP')).toBeNull();
     const lmp = points(drawn(price, 'LMP'));
     // $44 to $38 is a step a viewer can see. On the 1,200 kW axis it would be under 1 px.
@@ -142,13 +147,32 @@ describe('the site power chart and the price chart', () => {
     expect(lmp.map((p) => p.x)).toEqual(points(drawn(power, 'Export')).map((p) => p.x));
   });
 
-  it('writes the names and the axes in white', () => {
+  it('writes the titles, the names and the axes in white', () => {
     const { power, price } = show(FRAMES);
-    for (const name of ['Solar', 'Charging', 'Export']) expect(within(power).getByText(name)).toHaveClass('text-ink');
+    const words = [...['Site power', 'Solar', 'Charging', 'Export'].map((w) => within(power).getByText(w)), within(price).getByText('LMP')];
+    for (const word of words) {
+      expect(word.closest('.text-ink, .text-ink-dim'), word.textContent ?? '').not.toBeNull();   // both are #FFFFFF in tailwind.config.ts
+      expect(word.style.color).toBe('');
+    }
     for (const chart of [power, price]) {
       const ticks = [...chart.querySelectorAll('.recharts-cartesian-axis-tick-value')];
       expect(ticks.length).toBeGreaterThan(2);
       expect(ticks.map((t) => t.getAttribute('fill'))).toEqual(ticks.map(() => '#FFFFFF'));
+    }
+  });
+
+  it('reads both charts at one tick with one hover, in white and with units', () => {
+    const { power, price } = show(FRAMES);
+    const plot = power.querySelector('.recharts-wrapper') as HTMLElement;
+    const move = createEvent.mouseMove(plot);
+    Object.defineProperties(move, { pageX: { value: points(drawn(power, 'Export'))[3].x }, pageY: { value: 60 } });   // jsdom gives an event no page position
+    fireEvent(plot, move);
+    const tip = (chart: HTMLElement) => chart.querySelector('.recharts-default-tooltip') as HTMLElement;
+    const lines = (chart: HTMLElement) => [...tip(chart).querySelectorAll('p, li')].map((e) => e.textContent);
+    expect(lines(power)).toEqual(['t13', 'Solar : 420 kW', 'Charging : 60 kW', 'Export : 260 kW']);
+    expect(lines(price)).toEqual(['t13', 'LMP : 38 $/MWh']);
+    for (const box of [tip(power), tip(price)]) {
+      for (const e of [box, ...box.querySelectorAll<HTMLElement>('li')]) expect(e.style.color).toBe('rgb(255, 255, 255)');
     }
   });
 

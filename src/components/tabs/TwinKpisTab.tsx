@@ -35,7 +35,7 @@ const num = (v: unknown, d = 0): number => (typeof v === "number" && isFinite(v)
 /** A reading the snapshot actually carries, or null. An absent reading renders as unavailable, never as 0 (PR #109). */
 const measured = (v: unknown): number | null => typeof v === "number" && Number.isFinite(v) ? v : null;
 
-/** The marks and their keys read one table, so a name and its line cannot drift apart. */
+/** Each line and its key read one table, so a name and its line cannot drift apart. */
 const SERIES = { Solar: "#F59E0B", Charging: "#C8102E", Export: "#2aa9a0", LMP: "#9085e9" } as const;
 /** Both charts take the same margins and axes, so a tick sits at the same x in each and one hover reads both. */
 const chartFrame = { margin: { top: 4, right: 6, bottom: 0, left: -10 }, syncId: "kpi-site-power" };
@@ -50,9 +50,9 @@ const chartTip = {
 /**
  * Site power in kW, and under it the price in $/MWh on the same time axis.
  *
- * recharts draws only the children its chart type registers. An AreaChart registers <Area> alone, so the <Line>s for
- * Export and LMP were in the title and never on screen. A ComposedChart takes both. The price keeps its own chart: on
- * the kW axis $44 is a flat line at zero, and a second y-axis would invite a comparison the units do not support.
+ * recharts draws only the marks its chart type registers. An AreaChart registers <Area> alone, so the <Line>s for
+ * Export and LMP were never on screen. A ComposedChart takes both. The price keeps its own chart: on a 1,200 kW axis a
+ * step from $44 to $38 is under 1 px, and a second y-axis would invite a comparison the units do not support.
  */
 const EnergyChart = React.memo(function EnergyChart() {
   const history = useTwinStore((s) => s.energyHistory);
@@ -67,7 +67,7 @@ const EnergyChart = React.memo(function EnergyChart() {
   if (data.length < 2) {
     return (
       <div className="h-[160px] bg-canvas-panel rounded-lg border border-white/[0.06] flex items-center justify-center text-ink-faint text-xs">
-        The energy curve grows with each tick…
+        The power and price charts grow with each tick…
       </div>
     );
   }
@@ -88,7 +88,7 @@ const EnergyChart = React.memo(function EnergyChart() {
             <ComposedChart data={data} {...chartFrame}>
               <defs>
                 <linearGradient id="gSolar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FFEBC9" stopOpacity={0.5} /><stop offset="100%" stopColor="#FFEBC9" stopOpacity={0.05} /></linearGradient>
-                <linearGradient id="gChg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#C8102E" stopOpacity={0.5} /><stop offset="100%" stopColor="#C8102E" stopOpacity={0.05} /></linearGradient>
+                <linearGradient id="gChg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={SERIES.Charging} stopOpacity={0.5} /><stop offset="100%" stopColor={SERIES.Charging} stopOpacity={0.05} /></linearGradient>
               </defs>
               <XAxis {...timeAxis} />
               <YAxis {...valueAxis} />
