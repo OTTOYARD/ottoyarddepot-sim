@@ -78,16 +78,30 @@ describe('a table with one fleet for the whole week', () => {
   it('reads how near the limit the size for the week is, and says nothing when no day was missed or the size was not played', () => {
     const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
     const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
-    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, week: [] });
+    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, over: { fleet: 435, one_in: 8 }, week: [] });
     // 5 of 432 missed is 1 in 86. The rounded percent, 98.8, would say 1 in 83
     expect(edge({ rows: [{ fleet: 410, held: 410, held_pct: 94.9 }, { fleet: 385, held: 427, held_pct: 98.8 }] })).toMatchObject({ one_in: 20, under: { fleet: 385, one_in: 86 } });
     expect(edge({ rows: [{ fleet: 410, held: 432, held_pct: 100 }] })).toBeNull();
     const by_day = { monday: 432, tuesday: 432, wednesday: 432, thursday: 432, friday: 430, saturday: 410, sunday: 431 };
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day }] })?.week.map((r) => [r.fleet, r.days.map((d) => `${d.days_pass} of ${d.days}`)[5]])).toEqual([[410, '410 of 432']]);
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day: { monday: 432 } }] })?.week).toEqual([]);
-    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })?.under).toBeNull();
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })).toMatchObject({ under: null, over: null });
     for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
     expect([week.edge, cap.edge]).toEqual([null, null]);
+  });
+  it('reads what a return percentage costs, lowest battery first, and says nothing without the rule of the table or with nothing beside it', () => {
+    const at = (largest: number | null, visits: number | null = null) => ({ largest, visits }), kinds = (a: number | null, b: number | null, v = 1) => ({ 'mild week': at(a, v), 'January week': at(b) });
+    const rows = [{ latest: 20, earliest: 25, also: '', seasons: kinds(300, 90) }, { latest: 15, earliest: 20, also: 'works on', seasons: kinds(435, 110) },
+      { latest: 15, earliest: 20, also: '', rule: true, seasons: kinds(410, 110, 1.05) }, { latest: 40, earliest: 45, also: '', seasons: kinds(210, null) }];
+    const read = (r: unknown) => readCapacity({ ...weekFixture, returns: { rows: r } })?.returns;
+    expect(read(rows)?.kinds).toEqual(['mild week', 'January week']);
+    expect(read(rows)?.rows.map((r) => [r.latest, r.earliest, r.works_on, r.rule, ...r.largest])).toEqual([
+      [15, 20, false, true, 410, 110], [15, 20, true, false, 435, 110], [20, 25, false, false, 300, 90], [40, 45, false, false, 210, null]]);
+    expect(read(rows)?.rows[0].visits).toBe(1.05);
+    // a window with no size at all is left out, and a season that a row does not have stays empty
+    expect(read([rows[2], { latest: 50, earliest: 55, seasons: kinds(null, null) }, { latest: 10, earliest: 20, seasons: { 'mild week': at(435, 1) } }])?.rows.map((r) => r.largest)).toEqual([[435, null], [410, 110]]);
+    for (const none of [undefined, null, 'x', [], [rows[2]], [rows[0], rows[1]], [{ latest: 15 }, { rule: true }]]) expect(read(none)).toBeNull();
+    expect([week.returns, cap.returns]).toEqual([null, null]);
   });
   it('reads the size with the drive back to the riders counted, and only when it is smaller', () => {
     const back = (rows: unknown) => readCapacity({ ...weekFixture, easy: { rows } })?.way_back, row = (largest: unknown) => [{ what: 'as it is', largest: 410 }, { what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest }];

@@ -304,7 +304,7 @@ describe('a table with one fleet for the whole week', () => {
     const w = screen.getByTestId('capacity-why');
     expect(w).toHaveTextContent('OTTO-Q called 350 cars only to charge. Half of them had less than 16.4% battery, and none had more than 25%. 21 of 100 had more than 20%.');
     expect(within(w).getAllByRole('table').map((t) => within(t).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent)))).toEqual([
-      [['A rush comes, and the battery is low', '300', '17%'], ['The battery is near empty', '50', '10%']],
+      [['A rush comes, and the battery is low', '300', '17%'], ['The battery is low', '50', '10%']],
       [['A sensor is dirty', '12', '54%'], ['A fault', '7', '55%']]]);
   });
 
@@ -359,13 +359,57 @@ describe('a table whose sizes at the edge have more weeks than the others', () =
     researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks } } }] });
     render(<TwinCapacityTab />);
     await screen.findByText(/from the research feed/);
-    expect(screen.getByTestId('capacity-week')).toHaveTextContent('410 cars is the limit: about 1 Saturday in 23 does not meet the standard.');
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent('410 cars is the limit: about 1 Saturday in 23 does not meet the standard. With 435 cars it is 1 in 7, and that is too many.');
     const t = screen.getByTestId('capacity-days');
     expect(t).toHaveTextContent('The fast model ran at least 48 weeks for each fleet size, and 672 weeks for the sizes at the limit.');
     expect(within(t).getAllByRole('row').slice(1, 4).map((r) => r.textContent)).toEqual([
       '385100%100%100%100%100%100%100%Meets it', '410100%100%100%100%99%95%99%Meets it', '435100%100%100%100%95%85%93%Does not']);
     fireEvent.click(kind('July week'));       // the many weeks are weeks of the mild season only
     expect(screen.getByTestId('capacity-days')).not.toHaveTextContent('672');
+  });
+});
+
+describe('what a return percentage costs', () => {
+  const at = (largest: number | null, visits: number | null = null) => ({ largest, visits });
+  const returns = { rows: [
+    { latest: 25, earliest: 30, also: '', seasons: { 'mild week': at(310, 1.2), 'January week': at(null) } },
+    { latest: 15, earliest: 20, also: '', rule: true, seasons: { 'mild week': at(410, 1.05), 'January week': at(110) } },
+    { latest: 15, earliest: 20, also: 'works on', seasons: { 'mild week': at(435, 1.04), 'January week': at(110) } }] };
+  const one = { rows: [...returns.rows, { latest: 20, earliest: 20, also: '', seasons: { 'mild week': at(235, 1.1), 'January week': at(85) } }] };
+
+  it('gives the largest fleet for each battery window, with the rule of the table first, and says who decides', async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, returns } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    const p = screen.getByTestId('capacity-returns');
+    expect(p).toHaveTextContent('The owner of a car decides at which battery it comes home for a charge. The rule on this page is 15 to 20%. At 15%, OTTO-Q calls the car at once. From 20% down, it can call the car early.');
+    expect(within(p).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Battery at the call', 'Mild week', 'January week', 'Visits a car a day']);
+    expect(within(p).getAllByTestId('capacity-return-row').map((r) => r.textContent)).toEqual([
+      '15 to 20% (the rule on this page)410 cars110 cars1.05',
+      '15 to 20%. At 15%, the car works until a charger is almost free435 cars110 cars1.04',
+      '25 to 30%310 carsNo size tested1.20']);
+    expect(within(p).getAllByTestId('capacity-return-row').map((r) => /font-semibold/.test(r.className))).toEqual([true, false, false]);
+  });
+
+  it('says what one exact number of an owner means, and only when the table has such a row', async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, returns: one } } }] });
+    const { unmount } = render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    const p = screen.getByTestId('capacity-returns');
+    expect(p).toHaveTextContent('An owner can also name one number. OTTO-Q then calls the car at that number, and never early.');
+    expect(within(p).getAllByTestId('capacity-return-row')[2]).toHaveTextContent('20%, one number235 cars85 cars1.10');
+    unmount();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, returns } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-returns')).not.toHaveTextContent('one number');
+  });
+
+  it('is left out when the table has none', async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: week } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.queryByTestId('capacity-returns')).toBeNull();
   });
 });
 

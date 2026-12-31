@@ -494,6 +494,40 @@ function Planning({ plan, pass }: { plan: NonNullable<Capacity['planning']>; pas
   );
 }
 
+/** The owner of a car decides at which battery it comes home for a charge: what the depot looks after if every car used one window. The rule of this page is in bold. */
+function Returns({ of, pass }: { of: NonNullable<Capacity['returns']>; pass: number }) {
+  const rule = of.rows.find((r) => r.rule)!, exact = of.rows.some((r) => r.latest === r.earliest);
+  return (
+    <Panel title="What a return percentage costs" testId="capacity-returns"
+      note={`The largest fleet, if each car comes home for a charge in the same battery window. Each day of the week meets the standard at least ${pass} times in 100. These numbers come from the fast model.`}>
+      <p className="text-[11px] leading-4 text-ink">
+        The owner of a car decides at which battery it comes home for a charge. The rule on this page is {rule.latest} to {rule.earliest}%. At {rule.latest}%, OTTO-Q calls the car at once. From {rule.earliest}% down, it can call the car early.
+        A car that comes home with more battery comes home more often.{exact && ' An owner can also name one number. OTTO-Q then calls the car at that number, and never early.'}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-white/[0.06]">
+              <th className={TH}>Battery at the call</th>
+              {of.kinds.map((k) => <th key={k} className={`${TH} text-right`}>{k.charAt(0).toUpperCase() + k.slice(1)}</th>)}
+              <th className={`${TH} text-right`}>Visits a car a day</th>
+            </tr>
+          </thead>
+          <tbody>
+            {of.rows.map((r) => (
+              <tr key={`${r.latest} ${r.earliest} ${r.works_on}`} data-testid="capacity-return-row" className={`border-b border-white/[0.04] last:border-0 ${r.rule ? 'font-semibold' : ''}`}>
+                <td className="px-1.5 py-1 text-[10.5px] text-ink">{r.latest === r.earliest ? `${r.latest}%, one number` : `${r.latest} to ${r.earliest}%`}{r.works_on && `. At ${r.latest}%, the car works until a charger is almost free`}{r.rule && ' (the rule on this page)'}</td>
+                {r.largest.map((n, i) => <td key={of.kinds[i]} className={`${TD} text-right`}>{n === null ? 'No size tested' : carsText(n)}</td>)}
+                <td className={`${TD} text-right`}>{r.visits === null ? numText(null) : r.visits.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
 /** Failures of an evening in the fast model: the largest fleet that still meets the standard on that day. The largest size tested is not a limit, and the text does not call it one. */
 const brokenText = (b: Capacity['broken'][number]): string =>
   b.holds === null ? `No fleet of ${carsText(b.least)} or more.` : b.holds >= b.most ? `Each fleet tested, up to ${carsText(b.most)}.` : `A fleet of up to ${carsText(b.holds)}.`;
@@ -571,6 +605,7 @@ function View({ cap }: { cap: Capacity }) {
             {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
             {cap.edge && ` ${carsText(cap.week)} is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
             {cap.edge?.under && ` With ${carsText(cap.edge.under.fleet)} it is 1 in ${cap.edge.under.one_in}.`}
+            {cap.edge?.over && ` With ${carsText(cap.edge.over.fleet)} it is 1 in ${cap.edge.over.one_in}, and that is too many.`}
             {cap.way_back !== null && ` This does not count the time of the drive back to the riders. With that time, the limit is ${carsText(cap.way_back)}.`}
           </p>
         )}
@@ -592,6 +627,7 @@ function View({ cap }: { cap: Capacity }) {
       {cap.range && <Range cap={cap} range={cap.range} kind={cap.days[0].kind} />}
       <DayView key={day.kind} day={day} standard={cap.standard_min} limit={cap.pass_pct} edge={cap.edge} />
       {cap.planning && <Planning plan={cap.planning} pass={cap.pass_pct} />}
+      {cap.returns && <Returns of={cap.returns} pass={cap.pass_pct} />}
       {cap.bays && <ServiceBays bays={cap.bays} count={s?.service_bays ?? null} limit={100 - cap.pass_pct} standard={cap.standard_min} />}
       {cap.at_once && <AtOnce once={cap.at_once} worst={cap.worst_hour} fleet={cap.week} standard={cap.standard_min} pass={cap.pass_pct} />}
       <Surge rows={cap.surge} standard={cap.standard_min} />

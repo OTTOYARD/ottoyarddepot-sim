@@ -75,7 +75,7 @@ describe("why the cars came home", () => {
     });
     expect(w.charge).toEqual([
       { label: "A rush comes, and the battery is low", visits: 236, battery: 14 },
-      { label: "The battery is near empty", visits: 109, battery: 9 }, // two engine keys, one meaning, weighted by visits
+      { label: "The battery is low", visits: 109, battery: 9 }, // two engine keys, one meaning, weighted by visits
     ]);
     expect(w.service).toEqual([
       { label: "A sensor is dirty", visits: 43, battery: 38 },
@@ -153,6 +153,17 @@ describe("the page's sentences", () => {
     expect(without).toContain(line);
     expect(without.some((s) => /early/.test(s))).toBe(false);
     expect(made(NEW)).not.toContain(line);
+  });
+
+  it("says the battery at which a car comes home for a charge, on a day that ran under that rule", () => {
+    const at15 = { ...RULES, rules: 12, ahead_max_pct: 20, return_by_pct: 15 };
+    const all = made({ rules: at15 });
+    expect(all).toContain("At 15% battery, OTTO-Q calls a car home for a charge at once.");
+    expect(all).toContain("OTTO-Q can call a car early, at 20% battery or less, if the chargers will be full later.");
+    expect(made({ rules: { ...at15, look_ahead_h: 0, whatif_no_planning: 1 } })).toContain("On this day OTTO-Q does not plan the chargers. Each car comes home at 15% battery, at any hour.");
+    // an older day, whose cars worked on to about 10%
+    for (const rules of [RULES, { ...RULES, return_by_pct: 0 }]) expect(made({ rules }).some((s) => /for a charge at once/.test(s))).toBe(false);
+    for (const s of all) for (const one of s.split(/(?<=\.)\s/)) expect(one.split(/\s+/).length, one).toBeLessThanOrEqual(20);
   });
 
   it("holds a sentence to 20 words, and names no product", () => {

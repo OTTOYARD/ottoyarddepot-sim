@@ -92,6 +92,10 @@ export interface HardDay { run: string; day: string; fleet: number; air_c: numbe
 export interface SafeSize { fleet: number; cases: number; of: number }
 export interface YearSize { fleet: number; days_pct: number; within: number | null; months: number[] }
 export interface OutageDay { avg: number | null; max: number | null; within: number | null; rider_hours_met: number | null }
+/** OTTO-Q can call a car for a charge from `earliest` percent down, and calls it at once at `latest`; with `works_on` the car then works until a charger is about to open.
+ *  `rule`: the window that the rest of the table uses. `largest`: one for each kind, null when no size played met the standard. `visits`: a car a day, in the first kind */
+export interface ReturnWindow { latest: number; earliest: number; works_on: boolean; rule: boolean; largest: (number | null)[]; visits: number | null }
+
 export interface Capacity {
   read_at: string; standard_min: number; pass_pct: number;
   /** the percent of the car-hours riders ask for by day that they must get, or null in a table that does not say */
@@ -103,8 +107,8 @@ export interface Capacity {
   /** the largest fleet that meets the standard on every kind of day of a mild week */
   week: number | null;
   /** how near the limit `week` is, on all the weeks that the fast model ran to judge the sizes there: on the hardest day of the week, 1 in `one_in` does not meet the standard.
-   *  `under`: the next smaller size, null when it met the standard on each of those days */
-  edge: { weeks: number; day: string; one_in: number; under: { fleet: number; one_in: number } | null; week: { fleet: number; days: WeekDay[] }[] } | null;
+   *  `under`: the next smaller size, null when it met the standard on each of those days. `over`: the next larger one that was played on all those weeks */
+  edge: { weeks: number; day: string; one_in: number; under: { fleet: number; one_in: number } | null; over: { fleet: number; one_in: number } | null; week: { fleet: number; days: WeekDay[] }[] } | null;
   /** The largest fleet for the week when the minutes of the drive back to the riders count too, or null when that is not smaller or was not played. */
   way_back: number | null;
   /** while nobody has measured the inputs at a real depot: the size to plan with meets the standard in at least half of the cases of `range`, the size to promise in at least 9 of 10 */
@@ -129,6 +133,8 @@ export interface Capacity {
   broken: { what: string; days: number; holds: number | null; least: number; most: number }[];
   /** the largest fleet that meets the standard for each way of calling a car home, on one kind of day; the depot, the cars and the riders are the same */
   planning: { kind: string; days: number; steps: { what: string; largest: number }[] } | null;
+  /** the battery at which cars come home for a charge: the largest fleet in each of `kinds` if every car used one window. The owner of a car decides */
+  returns: { kinds: string[]; rows: ReturnWindow[] } | null;
 }
 
 // ── reading ──────────────────────────────────────────────────────────────────
@@ -233,7 +239,8 @@ function readEdge(v: unknown, week: number | null): Capacity["edge"] {
     return fleet === null || days.length !== 7 ? [] : [{ fleet, days }];
   });
   const at = rows.find((r) => r.fleet === week);
-  return weeks === null || !day || !at ? null : { weeks, day: day.charAt(0).toUpperCase() + day.slice(1), one_in: at.one_in, under: rows.filter((r) => r.fleet < week).pop() ?? null, week: byDay };
+  return weeks === null || !day || !at ? null
+    : { weeks, day: day.charAt(0).toUpperCase() + day.slice(1), one_in: at.one_in, under: rows.filter((r) => r.fleet < week).pop() ?? null, over: rows.find((r) => r.fleet > week) ?? null, week: byDay };
 }
 
 function readWayBack(v: unknown, week: number | null): number | null {
@@ -299,6 +306,17 @@ function readPlanning(v: unknown): Capacity["planning"] {
   return !kind || !steps.length ? null : { kind: publicText(kind), days: Math.min(...rows.map((x) => num(x.days) ?? 0)), steps };
 }
 
+function readReturns(v: unknown): Capacity["returns"] {
+  const all = isObj(v) ? list(v.rows) : [], kinds = isObj(all[0]?.seasons) ? Object.keys(all[0].seasons) : [];
+  const rows = all.flatMap((x) => {
+    const latest = num(x.latest), earliest = num(x.earliest), by = isObj(x.seasons) ? x.seasons : {}, of = kinds.map((k) => (isObj(by[k]) ? (by[k] as Obj) : {}));
+    const largest = of.map((s) => num(s.largest));
+    return latest === null || earliest === null || largest.every((n) => n === null) ? [] : [{ latest, earliest, works_on: !!str(x.also), rule: x.rule === true, largest, visits: num(of[0]?.visits) }];
+  });
+  // the rule of the table is in it, and there is something to compare it with
+  return rows.length < 2 || !rows.some((r) => r.rule) ? null : { kinds: kinds.map(publicText), rows: rows.sort((a, b) => a.latest - b.latest || a.earliest - b.earliest || Number(a.works_on) - Number(b.works_on)) };
+}
+
 function readDay(v: Obj): CapacityDay | null {
   const kind = str(v.kind), levels = list(v.levels).map(readLevel).filter((x): x is CapacityLevel => x !== null), chance = readChance(v.chance);
   if (!kind || !(levels.length + chance.length)) return null;
@@ -321,7 +339,7 @@ export function readCapacity(v: unknown): Capacity | null {
     read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, riders_pct: num(v.riders_pct), drive_home: home === null ? null : Math.round(home), assumes: strs(v.assumes), bays: readBays(v.bays),
     week, edge: readEdge(v.all_weeks, week), way_back: readWayBack(v.easy, week), plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), worst_hour: readWorstHour(v.any_hour, week),
     outage: readOutage(v.outage, num(v.rules)), hard: readHard(v.other_air),
-    broken: readBroken(v.when_broken), planning: readPlanning(v.planning),
+    broken: readBroken(v.when_broken), planning: readPlanning(v.planning), returns: readReturns(v.returns),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
       const fleet = num(x.fleet), cars = num(x.cars), run = str(x.run);

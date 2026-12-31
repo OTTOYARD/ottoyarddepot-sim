@@ -88,8 +88,8 @@ export function soFar(s: SoFar): { label: string; value: string }[] {
 // as such: it never counts as a charge.
 type Main = "charge" | "service";
 const WHY: Record<string, { main: Main; label: string }> = {
-  low_soc_reserve: { main: "charge", label: "The battery is near empty" },
-  critical_reserve: { main: "charge", label: "The battery is near empty" },
+  low_soc_reserve: { main: "charge", label: "The battery is low" },
+  critical_reserve: { main: "charge", label: "The battery is low" },
   ahead_of_rush: { main: "charge", label: "A rush comes, and the battery is low" },
   surplus_to_demand: { main: "charge", label: "No rider needs the car at night" },
   sensor_soil: { main: "service", label: "A sensor is dirty" },
@@ -146,11 +146,12 @@ export function howMade({ layout, score }: Pick<DayFile, "layout" | "score">): s
     const low = r.charge_target_lowest_pct ?? r.charge_target_pct;
     out.push(low < r.charge_target_pct ? `The charge target is ${percent(low)} to ${percent(r.charge_target_pct)} battery.` : `The charge target is ${percent(low)} battery.`);
   }
-  if ((r?.look_ahead_h ?? 0) > 0 && typeof r?.ahead_max_pct === "number") {
-    out.push(`OTTO-Q can call a car early, at ${percent(r.ahead_max_pct)} battery or less, if the chargers will be full later.`);
-  }
+  const by = r?.return_by_pct ?? 0, plans = (r?.look_ahead_h ?? 0) > 0 && typeof r?.ahead_max_pct === "number";
+  // Chase, 2026-12-31: a car that only needs a charge comes home between 15 and 20% battery
+  if (by > 0) out.push(`At ${percent(by)} battery, OTTO-Q calls a car home for a charge at once.`);
+  if (plans) out.push(`OTTO-Q can call a car early, at ${percent(r!.ahead_max_pct!)} battery or less, if the chargers will be full later.`);
   if ((r?.look_ahead_h ?? 0) > 0 && (r?.sensor_early ?? 0) > 0) out.push("Before a rush, OTTO-Q can also call a car for an early sensor clean.");
-  if ((r?.whatif_no_planning ?? 0) > 0) out.push("On this day OTTO-Q does not plan the chargers. Each car comes home near 10% battery, at any hour.");
+  if ((r?.whatif_no_planning ?? 0) > 0) out.push(`On this day OTTO-Q does not plan the chargers. Each car comes home ${by > 0 ? `at ${percent(by)}` : "near 10%"} battery, at any hour.`);
   if (r?.battery_cooled_while_charging) out.push("The lab assumes that a car cools its battery while it charges.");
   if (typeof score.met_of_all_riders_pct === "number") out.push(`At some hours riders ask for more than 90% of the fleet. Of all their car-hours, they get ${percent(score.met_of_all_riders_pct)}.`);
   const parked = score.most_parked_in_the_city_day ?? score.most_resting_elsewhere_day;
