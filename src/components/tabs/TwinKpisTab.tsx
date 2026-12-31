@@ -17,7 +17,7 @@
 // ready means staged to depart.
 // ============================================================================
 import React, { useEffect, useMemo, useState } from "react";
-import { AreaChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { Area, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { StatCard } from "./StatCard";
@@ -35,44 +35,88 @@ const num = (v: unknown, d = 0): number => (typeof v === "number" && isFinite(v)
 /** A reading the snapshot actually carries, or null. An absent reading renders as unavailable, never as 0 (PR #109). */
 const measured = (v: unknown): number | null => typeof v === "number" && Number.isFinite(v) ? v : null;
 
+/** Each line and its key read one table, so a name and its line cannot drift apart. */
+const SERIES = { Solar: "#F59E0B", Charging: "#C8102E", Export: "#2aa9a0", LMP: "#9085e9" } as const;
+/** Both charts take the same margins and axes, so a tick sits at the same x in each and one hover reads both. */
+const chartFrame = { margin: { top: 4, right: 6, bottom: 0, left: -10 }, syncId: "kpi-site-power" };
+const chartAxis = { tick: { fill: "#FFFFFF", fontSize: 9 }, axisLine: false, tickLine: false };
+const timeAxis = { ...chartAxis, dataKey: "t", height: 18, interval: "preserveStartEnd" } as const;
+const valueAxis = { ...chartAxis, width: 40 };
+const chartTip = {
+  contentStyle: { background: "#14161A", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11, color: "#FFFFFF" },
+  itemStyle: { color: "#FFFFFF" },
+};
+
+/**
+ * Site power in kW, and under it the price in $/MWh on the same time axis.
+ *
+ * recharts draws only the marks its chart type registers. An AreaChart registers <Area> alone, so the <Line>s for
+ * Export and LMP were never on screen. A ComposedChart takes both. The price keeps its own chart: on a 1,200 kW axis a
+ * step from $44 to $38 is under 1 px, and a second y-axis would invite a comparison the units do not support.
+ */
 const EnergyChart = React.memo(function EnergyChart() {
   const history = useTwinStore((s) => s.energyHistory);
   const data = useMemo(
     () => history.map((p) => ({
       t: `t${p.t}`, Solar: Math.round(p.solar), Charging: Math.round(p.ev),
       Building: Math.round(p.building), Import: Math.round(Math.max(0, p.grid)),
-      Export: Math.round(Math.max(0, -p.grid)), LMP: Math.round(p.lmp),
+      Export: Math.round(Math.max(0, -p.grid)), LMP: p.lmp === null ? null : Math.round(p.lmp),
     })),
     [history]
   );
   if (data.length < 2) {
     return (
       <div className="h-[160px] bg-canvas-panel rounded-lg border border-white/[0.06] flex items-center justify-center text-ink-faint text-xs">
-        The energy curve grows with each tick…
+        The power and price charts grow with each tick…
       </div>
     );
   }
   return (
-    <div className="bg-canvas-panel rounded-lg border border-white/[0.06] p-3">
-      <span className="font-display text-[10px] text-ink-dim uppercase tracking-wider">Site energy (kW) · LMP ($/MWh)</span>
-      <div className="h-[150px] mt-2">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 4, right: 6, bottom: 0, left: -10 }}>
-            <defs>
-              <linearGradient id="gSolar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FFEBC9" stopOpacity={0.5} /><stop offset="100%" stopColor="#FFEBC9" stopOpacity={0.05} /></linearGradient>
-              <linearGradient id="gChg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#C8102E" stopOpacity={0.5} /><stop offset="100%" stopColor="#C8102E" stopOpacity={0.05} /></linearGradient>
-            </defs>
-            <XAxis dataKey="t" tick={{ fill: "#FFFFFF", fontSize: 9 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-            <YAxis tick={{ fill: "#FFFFFF", fontSize: 9 }} axisLine={false} tickLine={false} width={40} />
-            <Tooltip contentStyle={{ background: "#14161A", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11, color: "#E7EAF0" }} />
-            <Area type="monotone" dataKey="Solar" stroke="#F59E0B" fill="url(#gSolar)" isAnimationActive={false} />
-            <Area type="monotone" dataKey="Charging" stroke="#C8102E" fill="url(#gChg)" isAnimationActive={false} />
-            <Line type="monotone" dataKey="Export" stroke="#C9E0D4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-            <Line type="monotone" dataKey="LMP" stroke="#D8DDFF" strokeWidth={1} strokeDasharray="4 2" dot={false} isAnimationActive={false} />
-          </AreaChart>
-        </ResponsiveContainer>
+    <section aria-label="Site power and price" className={card}>
+      <div data-testid="kpi-power-chart">
+        <div className={sectionTitle}>Site power <span className="normal-case">(kW)</span></div>
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5" aria-label="Legend">
+          {(["Solar", "Charging", "Export"] as const).map((name) => (
+            <li key={name} className="flex items-center gap-1.5 text-[11px]">
+              <span className={`shrink-0 ${name === "Export" ? "h-0.5 w-3" : "h-2.5 w-2.5 rounded-sm"}`} style={{ background: SERIES[name] }} />
+              <span className="text-ink">{name}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-1 h-[150px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} {...chartFrame}>
+              <defs>
+                <linearGradient id="gSolar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#FFEBC9" stopOpacity={0.5} /><stop offset="100%" stopColor="#FFEBC9" stopOpacity={0.05} /></linearGradient>
+                <linearGradient id="gChg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={SERIES.Charging} stopOpacity={0.5} /><stop offset="100%" stopColor={SERIES.Charging} stopOpacity={0.05} /></linearGradient>
+              </defs>
+              <XAxis {...timeAxis} />
+              <YAxis {...valueAxis} />
+              <Tooltip {...chartTip} />
+              <Area type="monotone" dataKey="Solar" unit=" kW" stroke={SERIES.Solar} fill="url(#gSolar)" isAnimationActive={false} />
+              <Area type="monotone" dataKey="Charging" unit=" kW" stroke={SERIES.Charging} fill="url(#gChg)" isAnimationActive={false} />
+              <Line type="monotone" dataKey="Export" unit=" kW" stroke={SERIES.Export} strokeWidth={2} dot={false} isAnimationActive={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
       </div>
-    </div>
+      <div data-testid="kpi-lmp-chart" className="mt-2">
+        <div className={`${sectionTitle} flex items-center`}>
+          <span className="mr-1.5 h-0.5 w-3 shrink-0" style={{ background: SERIES.LMP }} />
+          <span>LMP</span>&nbsp;<span className="normal-case">($/MWh)</span>
+        </div>
+        <div className="mt-1 h-[76px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} {...chartFrame}>
+              <XAxis {...timeAxis} />
+              <YAxis {...valueAxis} tickCount={3} allowDecimals={false} />
+              <Tooltip {...chartTip} />
+              <Line type="monotone" dataKey="LMP" unit=" $/MWh" stroke={SERIES.LMP} strokeWidth={2} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </section>
   );
 });
 
