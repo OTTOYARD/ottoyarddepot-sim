@@ -21,6 +21,9 @@ export const BOARD_ORDER: readonly CarGroup[] = ["charging", "waiting", "bay", "
 /** The strip's stack, from the baseline up. Neighbours pass the colour checks in this order. */
 export const DEPOT_STACK: readonly CarGroup[] = ["waiting", "charging", "bay", "ready"];
 
+/** Where a label stands over a chart, at a percent of its width: it moves left with the pointer, so it never leaves the chart, on a phone too. */
+export const insideAt = (percent: number) => ({ left: `${percent}%`, transform: `translateX(-${percent}%)` });
+
 export const cars = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "car" : "cars"}`;
 
 /** The sim clock in Central time: "2:05 PM CT". */

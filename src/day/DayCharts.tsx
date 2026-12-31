@@ -10,7 +10,7 @@
 import { memo, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { publicText } from "@/lib/publicNames";
 import type { RecordedDay } from "@/lib/recordedDay";
-import { GROUP, JOB, clockCT, hourCT, jobWords, power, soFar } from "./dayWords";
+import { GROUP, JOB, clockCT, hourCT, insideAt, jobWords, power, soFar } from "./dayWords";
 
 const W = 1000, LOW = 56, TALL = 88, PAD = 5;
 const GRID = "#303030", ASKED = "#ffffff", FLEET = "#aab4c4", SURFACE = "#0A0B0E";
@@ -143,7 +143,7 @@ function WaitChart({ day, f }: { day: RecordedDay; f: Frame }) {
           <>
             <span aria-hidden className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white" style={{ left: `${left}%`, top: yOf(job[2], top, TALL), background: JOB[job[1] ? 1 : 0].color }} />
             <div role="tooltip" className="pointer-events-none absolute bottom-full z-20 mb-1 whitespace-nowrap rounded border border-white/15 bg-canvas-elev px-2 py-1 text-[11px] leading-4 text-white shadow-lg"
-              style={left > 50 ? { right: `${100 - left}%` } : { left: `${left}%` }}>
+              style={insideAt(left)}>
               <b className="font-semibold">{jobWords(job)}</b>
               <div>sim {clockCT(day.startMs + job[0] * 1000)}{car && ` · ${publicText([car[2], car[3]].filter(Boolean).join(" "))}`}</div>
             </div>

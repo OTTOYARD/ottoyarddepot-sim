@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { publicText } from "@/lib/publicNames";
 import type { DayFile, DayScore } from "@/lib/recordedDay";
-import { BOARD_ORDER, DEPOT_STACK, GROUP, JOB, WHY_HEAD, clockCT, hourCT, howMade, jobWords, minutes, percent, power, results, siteWords, soFar, whyHome, yardWords } from "./dayWords";
+import { BOARD_ORDER, DEPOT_STACK, GROUP, JOB, WHY_HEAD, clockCT, hourCT, howMade, insideAt, jobWords, minutes, percent, power, results, siteWords, soFar, whyHome, yardWords } from "./dayWords";
 
 const wait = (n: number, mean: number | null, max: number | null) => ({ n, mean, p50: mean, p95: max, max, within_30_pct: 100 });
 const SCORE = {
@@ -51,6 +51,12 @@ describe("the day's numbers", () => {
     expect(minutes(0.4)).toBe("under 1 min");
     expect(minutes(0)).toBe("0 min");
     expect(minutes(null)).toBe("not measured");
+  });
+
+  it("keeps a label inside its chart: at the left edge it starts there, at the right edge it ends there", () => {
+    expect(insideAt(0)).toEqual({ left: "0%", transform: "translateX(-0%)" });
+    expect(insideAt(54)).toEqual({ left: "54%", transform: "translateX(-54%)" });
+    expect(insideAt(100)).toEqual({ left: "100%", transform: "translateX(-100%)" });
   });
 
   it("tells the time in Central time, in summer and in winter", () => {

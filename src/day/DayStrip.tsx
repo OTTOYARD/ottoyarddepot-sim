@@ -2,7 +2,7 @@
 // what the cars at the depot do. Two charts, each with its own scale, on one clock. Drag anywhere to go to that time.
 import { memo, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { RecordedDay } from "@/lib/recordedDay";
-import { DEPOT_STACK, GROUP, SAYS, cars, clockCT, hourCT } from "./dayWords";
+import { DEPOT_STACK, GROUP, SAYS, cars, clockCT, hourCT, insideAt } from "./dayWords";
 
 const W = 1000, TOP = 40, MID = 12, LOW = 76, H = TOP + MID + LOW;
 const GRID = "#303030", ASKED = "#ffffff";
@@ -99,7 +99,7 @@ export function DayStrip({ day, sec, onSeek }: { day: RecordedDay; sec: number; 
           <>
             <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-white/60" style={{ left: `${(over / s.end) * 100}%` }} />
             <div role="tooltip" className="pointer-events-none absolute bottom-full z-20 mb-1 whitespace-nowrap rounded border border-white/15 bg-canvas-elev px-2 py-1.5 text-[11px] leading-4 text-white shadow-lg"
-              style={over / s.end > 0.5 ? { right: `${100 - (over / s.end) * 100}%` } : { left: `${(over / s.end) * 100}%` }}>
+              style={insideAt((over / s.end) * 100)}>
               <b className="font-semibold">sim {clockCT(day.clockMs(tip))}</b>
               {words(tip).map((w) => <div key={w}>{w}</div>)}
             </div>
