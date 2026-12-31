@@ -39,8 +39,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          // the app shell only: the live view (view.html) is a different page and must never stand in for "/"
-          if (res.ok && url.pathname !== "/view.html") { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("/", copy)); }
+          // the app shell only: the live view and the recorded day are other pages and must never stand in for "/"
+          if (res.ok && url.pathname !== "/view.html" && url.pathname !== "/day.html") { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("/", copy)); }
           return res;
         })
         .catch(() => caches.match("/").then((r) => r || Response.error())),

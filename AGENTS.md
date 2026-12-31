@@ -517,8 +517,16 @@ fed straight from its transformer, and each feed's length is measured in `src/li
   `cdaaf24`). Two things that look dead and are not: **nothing in the twin imports `src/lib/eventFeed.ts`**, and the
   cockpits carry it byte for byte, so it and its test stay; and `src/lib/intelligenceStack.ts` is types only, because
   the hook and both tabs read the stack through them. To find code the app cannot reach, walk the imports from the
-  five entry points (`index.html`, `view.html`, the three `*-check.html` pages), not a search for the file's name: a
-  name in a comment reads as a use.
+  six entry points (`index.html`, `view.html`, `day.html`, the three `*-check.html` pages), not a search for the file's
+  name: a name in a comment reads as a use.
+- **The recorded day is a recording, not live (2026-12-30, `docs/RECORDED-DAY.md`).** `day.html` plays one lab day with
+  several hundred cars through the twin's own scene and motion driver. Its banner stands above everything and is never
+  dropped, it asks the live twin for nothing (`useTwinSceneBridge(layoutOf)` takes the recording's own layout), and it
+  says so when the yard draws fewer cars than the depot holds. Its charts (`src/day/DayCharts.tsx`) stop at the
+  recorded clock and read only the file: a chart whose data the file does not carry is not drawn. The Capacity and Runs
+  tabs link to it (`src/day/RecordedDays.tsx`): links only, with the flask, and no finding. It turns on one driver rule
+  that the live twin does not use (`waitForOwnStall`: each car in the stall the twin gave it). A file in `public/days` is a
+  finished run from committed lab files with its score.
 - **The Research tab is research, not live (2026-11-03).** Chase asked for the research lab's results *"into a
   'Research' tab in the twin"*. `TwinResearchTab` reads one thing, otto-q-core 0793's `ottoq_research_feed`
   (`twin.researchFeed`, anon, read-only), when it opens and every minute while open. Nothing in the engine reads those

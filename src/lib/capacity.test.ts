@@ -1,0 +1,170 @@
+// capacity.test.ts: the Capacity tab's reader and words. The lab's table is read from whatever JSON carried it, never
+// throws, and never turns a missing number into a 0. The fixture's numbers are made up.
+import { describe, expect, it } from 'vitest';
+import {
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes, wholePercent,
+} from '@/lib/capacity';
+import type { ResearchFeed } from '@/lib/ottoTwin';
+import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
+import weekFixture from '@/components/tabs/__fixtures__/capacity.week.json';
+
+const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
+
+describe('wholePercent', () => {
+  it('never calls a share 100% when some days missed', () => {
+    expect([100, 99.96, 99.6, 99.4, 85.6, 0].map(wholePercent)).toEqual(['100%', '99%', '99%', '99%', '86%', '0%']);
+  });
+});
+
+describe('readCapacity', () => {
+  it('reads the site, the standard, the days and the many cars at once', () => {
+    expect(cap.site).toEqual({ posts: 30, wash_bays: 3, service_bays: 2 });
+    expect([cap.standard_min, cap.pass_pct]).toEqual([30, 95]);
+    expect(cap.days.map((d) => [d.kind, d.largest, d.first_that_fails, d.few])).toEqual([['mild weekday', 410, 510, 310], ['January Saturday', null, 210, null]]);
+    expect([mild.bay, cold.bay]).toEqual([{ n: 38, within: 92.1, max: 64, planned: 12 }, null]);
+    expect(usualLevels(mild).map((l) => l.fleet)).toEqual([310, 410, 410, 510]);
+    expect(cap.surge.map((s) => s.cars)).toEqual([31, 62]);
+    expect(usualLevels(mild).map((l) => [l.mwh_a_day, l.peak_kw])[0]).toEqual([20.5, 2440]);
+    expect(cap.assumes).toHaveLength(2);
+  });
+
+  it('reads the long calculation of the service bays, smallest fleet first, and keeps a size at which they cannot keep up', () => {
+    expect([cap.bays?.days, cap.bays?.largest]).toEqual([1500, 450]);
+    expect(cap.bays?.saturday).toBeNull();          // an older table has no Saturday of its own
+    expect(readCapacity({ ...fixture, bays: { ...fixture.bays, saturday: { largest: 405, sizes: [] } } })?.bays?.saturday).toBe(405);
+    expect(cap.bays?.sizes.map((s) => [s.fleet, s.late, s.jobs])).toEqual([[310, 0.6, 7.1], [410, 3.1, 9.4], [510, 7.9, 11.8], [610, 100, null]]);
+    for (const bays of [undefined, null, 3, {}, { days: 1500 }, { days: 1500, sizes: [] }, { days: 1500, sizes: [{ fleet: 310 }] }, { sizes: fixture.bays.sizes }])
+      expect(readCapacity({ ...fixture, bays })?.bays).toBeNull();
+  });
+
+  it('answers null for anything that holds no day to draw, and never throws', () => {
+    const day = { kind: 'mild weekday', levels: [{ fleet: 'many', run: 'x', pass: true }] };
+    for (const v of [null, undefined, 3, 'x', [], {}, { days: [] }, { read_at: 'x', days: [] }, { read_at: 'x', days: [day] }, { days: mild }]) expect(readCapacity(v)).toBeNull();
+  });
+
+  it('keeps a missing number missing', () => {
+    const c = readCapacity({ read_at: '2026-12-30T03:00:00Z', days: [{ kind: 'mild weekday', levels: [{ fleet: 150, run: 'r', pass: true }] }] })!;
+    const d = c.days[0], l = d.levels[0];
+    expect([d.few, d.bay, d.largest, d.air_c, l.charge, l.visits, l.rider_hours_met, l.mwh_a_day, l.peak_kw, c.site, c.bays]).toEqual(Array(11).fill(null));
+    expect(l.hours).toEqual({});
+    expect([availability(l), longestWait(l)]).toEqual([null, null]);
+    expect(hourRows(l)).toEqual([]);
+    expect(curvePoints(d)).toEqual([{ fleet: 150, pass: true, avg: null, p95: null, max: null }]);
+  });
+});
+
+describe('a table with one fleet for the whole week', () => {
+  const week = readCapacity(weekFixture)!, [m, july, jan] = week.days;
+  it('keeps a season that the full twin has not played, with the fast model\'s answer', () => {
+    expect(week.days.map((d) => [d.kind, d.largest, d.fast, fleetOf(d), d.levels.length])).toEqual([['mild week', 410, 410, 410, 3], ['July week', null, 360, 360, 0], ['January week', null, null, null, 0]]);
+    expect(readCapacity({ ...weekFixture, days: [{ kind: 'July week', levels: [] }] })).toBeNull();
+  });
+  it('names each day of a run of several days apart, and stands on the one with the longest waits', () => {
+    expect(new Set(m.levels.map(levelKey)).size).toBe(3);
+    expect(headLevel(m)).toMatchObject({ day: 'Saturday', run: m.levels[1].run });
+  });
+  it('reads the days of the week of each size, and finds the one that fails first', () => {
+    expect(m.chance[2].week.map((w) => [w.day, w.days_pass])).toEqual([['Monday', 48], ['Tuesday', 48], ['Wednesday', 48], ['Thursday', 48], ['Friday', 48], ['Saturday', 47], ['Sunday', 48]]);
+    expect(weakestDay(m.chance[3])).toMatchObject({ day: 'Saturday', days: 48, days_pass: 41 });
+    expect([weakestDay(m.chance[0]), weakestDay(undefined)]).toEqual([null, null]);
+    expect(weekSizes(m).map((c) => c.fleet)).toEqual([385, 410, 435, 460]);
+    expect([weekSizes(july), weekSizes(jan), weekSizes(mild)].map((r) => r.map((c) => c.fleet))).toEqual([[360, 385], [110, 160], []]);
+  });
+  it('reads the reasons for the visits, and the battery of the cars that came only to charge', () => {
+    expect(m.levels[0].why.low_soc_reserve).toEqual({ visits: 50, battery_at_call: 9.8 });
+    expect(m.levels[0].to_charge).toEqual({ n: 350, median: 16.4, most: 24.9, over_20: 21 });
+    expect([mild.levels[0].why, mild.levels[0].to_charge]).toEqual([{}, null]);
+  });
+  it('reads how near the limit the size for the week is, and says nothing when no day was missed or the size was not played', () => {
+    const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
+    const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
+    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, week: [] });
+    // 5 of 432 missed is 1 in 86. The rounded percent, 98.8, would say 1 in 83
+    expect(edge({ rows: [{ fleet: 410, held: 410, held_pct: 94.9 }, { fleet: 385, held: 427, held_pct: 98.8 }] })).toMatchObject({ one_in: 20, under: { fleet: 385, one_in: 86 } });
+    expect(edge({ rows: [{ fleet: 410, held: 432, held_pct: 100 }] })).toBeNull();
+    const by_day = { monday: 432, tuesday: 432, wednesday: 432, thursday: 432, friday: 430, saturday: 410, sunday: 431 };
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day }] })?.week.map((r) => [r.fleet, r.days.map((d) => `${d.days_pass} of ${d.days}`)[5]])).toEqual([[410, '410 of 432']]);
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day: { monday: 432 } }] })?.week).toEqual([]);
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })?.under).toBeNull();
+    for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
+    expect([week.edge, cap.edge]).toEqual([null, null]);
+  });
+  it('reads the size with the drive back to the riders counted, and only when it is smaller', () => {
+    const back = (rows: unknown) => readCapacity({ ...weekFixture, easy: { rows } })?.way_back, row = (largest: unknown) => [{ what: 'as it is', largest: 410 }, { what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest }];
+    expect([back(row(385)), back(row(410)), back(row(null)), back([]), back('none'), week.way_back]).toEqual([385, null, null, null, null, null]);
+  });
+  it('reads the worst hour for many cars at once, for the fleet of the week only', () => {
+    const any_hour = { tried: [5, 10], rows: [{ hour: 0 }, { hour: 3 }, { hour: 0 }], least: [{ fleet: 410, day: 'saturday', within_30: 10 }, { fleet: 310, day: 'saturday', within_30: 15 }] };
+    const worst = (more: object) => readCapacity({ ...weekFixture, any_hour: { ...any_hour, ...more } })?.worst_hour;
+    expect(worst({})).toEqual({ hours: 2, least: 5, days: [{ day: 'Saturday', cars: 10 }] });
+    for (const none of [{ tried: [] }, { rows: [] }, { least: [] }, { least: [{ fleet: 310, day: 'saturday', within_30: 15 }] }]) expect(worst(none)).toBeNull();
+    expect([week.worst_hour, week.riders_pct, week.drive_home]).toEqual([null, null, null]);
+  });
+  it('reads three years, their months, and the range when every input is off', () => {
+    expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
+    expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);
+    expect(week.range).toMatchObject({ sets: 32, low: 310, middle: 360, high: 435 });
+    expect(week.range?.held).toHaveLength(10);
+    expect([week.plan_with, week.promise, week.margin?.fleet, week.margin?.also_if.length]).toEqual([{ fleet: 360, cases: 19, of: 32 }, { fleet: 310, cases: 29, of: 32 }, 385, 2]);
+    expect([cap.plan_with, cap.promise, cap.margin]).toEqual([null, null, null]);
+    expect(week.range?.inputs.map((x) => x.moves)).toEqual([-0.62, -0.55, -0.21]);      // the strongest first
+    expect(cap.range).toBeNull();
+  });
+});
+
+describe('capacityFromFeed', () => {
+  const feed = (metrics: Record<string, unknown>, slug = CAPACITY_SLUG): ResearchFeed => ({
+    depot_id: 'd', read_at: '2026-12-30T03:00:00Z',
+    findings: [{ slug, phase: 'P4', item: 'P4.1', kind: 'measurement', status: 'measured', title: 't', summary: 's', metrics,
+      evidence: null, run_ids: [], measured_at: null, updated_at: '2026-12-30T03:00:00Z' }],
+  });
+  it('finds the table in the capacity finding, and only there', () => {
+    expect(capacityFromFeed(feed({ capacity: fixture }))?.days).toHaveLength(2);
+    expect(capacityFromFeed(feed({ capacity: fixture }, 'p2-capacity'))).toBeNull();
+    expect(capacityFromFeed(feed({}))).toBeNull();
+    expect(capacityFromFeed(null)).toBeNull();
+  });
+});
+
+describe('what the tab works out', () => {
+  it('stands on the largest fleet that meets the standard, or the smallest tested when none does', () => {
+    expect(headLevel(mild)?.fleet).toBe(410);
+    expect(headLevel(cold)?.fleet).toBe(210);
+  });
+  it('draws one point for each fleet size, the worse of two seeds, and no other rules', () => {
+    expect(curvePoints(mild)).toEqual([
+      { fleet: 310, pass: true, avg: 0.4, p95: 2, max: 11 }, { fleet: 410, pass: true, avg: 2.2, p95: 10, max: 27 }, { fleet: 510, pass: false, avg: 14.2, p95: 48, max: 71 },
+    ]);
+  });
+  it('takes the verdict of a size from the lab, which judges all its days together', () => {
+    const one = mild.levels.map((l) => (l.fleet === 410 && l.run === usualLevels(mild)[1].run ? { ...l, pass: false } : l));
+    expect(curvePoints({ ...mild, levels: one }).map((p) => p.pass)).toEqual([true, true, false]);
+    expect(curvePoints({ ...mild, levels: one, sizes: [] }).map((p) => p.pass)).toEqual([true, false, false]);
+  });
+  it('gives each other rule its largest fleet that meets the standard, or the size that does not', () => {
+    expect(otherRules(mild)).toEqual([{ arm: 'charged to 90%', largest: 510, failed: null }, { arm: 'battery only', largest: null, failed: 310 }]);
+    expect(otherRules(cold)).toEqual([]);
+  });
+  it('counts a car that is out or ready as one that can take a rider, and leaves out what rounds to 0', () => {
+    const l = headLevel(mild)!;
+    expect(availability(l)).toBe(93);
+    expect(hourRows(l).map((r) => r.kind)).toEqual(['out', 'ready', 'charging', 'home', 'work', 'waiting']);
+    expect(longestWait(l)).toBe(27);      // of two days with this fleet, the one with the longer waits
+  });
+  it('takes the longest wait over every day of the full twin with that fleet, and not only over the day that stands for it', () => {
+    const more = (max: number) => ({ ...mild, levels: mild.levels.map((x) => (x.fleet === 410 && x.run !== headLevel(mild)!.run && !x.arm ? { ...x, wash: { ...x.wash!, max } } : x)) });
+    expect(longestOfAll(mild)).toEqual({ days: 2, fleet: 410, min: 27 });
+    expect(longestWait(headLevel(more(52))!)).toBe(27);
+    expect(longestOfAll(more(52))).toEqual({ days: 2, fleet: 410, min: 52 });
+    expect(longestOfAll({ ...mild, levels: [] })).toBeNull();
+  });
+});
+
+describe('words', () => {
+  it('writes a dash for nothing, and thousands with a comma', () => {
+    expect([numText(null, ' min'), numText(1008), numText(2.04, ' min'), carsText(null), carsText(1), carsText(1200)]).toEqual(['—', '1,008', '2 min', '—', '1 car', '1,200 cars']);
+  });
+  it('does not call a day with a miss 100%', () => {
+    expect([percentText(100), percentText(99.97), percentText(99.6), percentText(null)]).toEqual(['100%', 'over 99.9%', '99.6%', '—']);
+  });
+});

@@ -12,6 +12,7 @@ import { TwinValueTab } from '@/components/tabs/TwinValueTab';
 import { TwinBackgroundTab } from '@/components/tabs/TwinBackgroundTab';
 import { TwinResearchTab } from '@/components/tabs/TwinResearchTab';
 import { TwinRoboticsTab } from '@/components/tabs/TwinRoboticsTab';
+import { TwinCapacityTab } from '@/components/tabs/TwinCapacityTab';
 import { TwinPowerTab } from '@/components/tabs/TwinPowerTab';
 import { settleSheet, sheetHeights } from './phoneLayout';
 import { usePhoneSheet } from './phoneStore';
@@ -46,6 +47,7 @@ const TAB_LABEL: Record<CockpitTab, string> = {
   value: 'Value',
   research: 'Research',
   power: 'Power',
+  capacity: 'Capacity',
 };
 const TABS = (Object.keys(TAB_LABEL) as CockpitTab[]).map((id) => ({ id, label: TAB_LABEL[id] }));
 const TAB_COMPONENTS: Record<CockpitTab, () => JSX.Element> = {
@@ -61,6 +63,7 @@ const TAB_COMPONENTS: Record<CockpitTab, () => JSX.Element> = {
   research: TwinResearchTab,
   robotics: TwinRoboticsTab,
   power: TwinPowerTab,
+  capacity: TwinCapacityTab,
 };
 
 
@@ -178,7 +181,7 @@ export function PhoneSheet({ mode, topInset }: { mode: 'floating' | 'inline'; to
               className={`shrink-0 h-9 px-3 rounded-md inline-flex items-center gap-1.5 font-display text-[11px] uppercase tracking-[0.06em] ${
                 activeTab === t.id ? 'bg-white/10 text-ink' : 'text-ink-faint active:bg-white/5'}`}>
               {t.id === 'ottoq' && <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />}
-              {t.id === 'research' && <FlaskConical size={12} aria-hidden className="text-amber-300" />}
+              {(t.id === 'research' || t.id === 'capacity') && <FlaskConical size={12} aria-hidden className="text-amber-300" />}
               {t.id === 'robotics' && <Wrench size={12} aria-hidden className="text-sky-300" />}
               {t.label}
             </button>

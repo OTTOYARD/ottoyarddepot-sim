@@ -13,7 +13,7 @@
 //   3. No number is invented: before 0810 answers the tab says so and draws no diagram.
 //   4. A tripped transformer reads open, its five posts read down, and the card says the cars were re-queued.
 //   5. The trip is two presses, only while a run is live, and goes through the control door as kind power_zone.
-//   6. Power is the last tab in the bar; the number keys 1-0 belong to the ten before the last two.
+//   6. Power follows the ten the number keys open (only Capacity, the research lab's curve, comes after it); the number keys 1-0 belong to the ten before the last two.
 // ============================================================================
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -189,10 +189,10 @@ describe('tripping one', () => {
 });
 
 describe('where it sits', () => {
-  it('Power is the last tab, after the ten the number keys open', () => {
+  it('Power follows the ten tabs the number keys open and Research; only Capacity comes after it', () => {
     render(<TabBar />);
     const labels = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(labels[labels.length - 1]).toBe('Power');
+    expect(labels.slice(-2)).toEqual(['Power', 'Capacity']);
     expect(labels.slice(0, 10)).toEqual(['Background', 'Control', 'OTTO-Q', 'Robotics', 'Agent', 'KPIs', 'Runs', 'Diagnostics', 'Copilot', 'Value']);
   });
 });

@@ -1,0 +1,459 @@
+// ============================================================================
+// TwinCapacityTab.test.tsx: the Capacity tab draws the research lab's capacity table, and says it is simulated.
+//
+// The table is a fixture in the shape of otto-q-core lab/research/p4_max_throughput/capacity.json, with made-up numbers: one fleet for
+// the whole week (__fixtures__/capacity.week.json), and the older shape with two kinds of day (capacity.twoKinds.json). No network.
+//
+// What is asserted, and why:
+//   1. The banner heads the tab whatever the feed says.
+//   2. A table in the research feed wins over the bundled reading, and the tab says which it drew and when, in CT.
+//   3. Each kind of day gives its largest fleet, on how many of the fast model's days it holds, the size at which fewer than 1 car
+//      a day waits over the standard, and the size at which it no longer holds. A kind with none says so. A mild week and a whole year
+//      have their own size and curve. A table from before the fast model's days reads as it did.
+//      In a table with one fleet for the week, a season with no day in the full twin says so, each day of the week has its count, and a
+//      run of three days is three rows and three buttons.
+//   4. A row is one lab day with its run, and says in words whether it meets the standard (never colour alone).
+//   5. With the feed down or empty it draws the bundled reading when there is one, and otherwise says there is no
+//      reading yet: it never shows a withdrawn number.
+//   6. It is reachable: the last tab in the bar, marked with the flask; the side panel draws it.
+// ============================================================================
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+
+const { researchFeed } = vi.hoisted(() => ({ researchFeed: vi.fn() }));
+vi.mock('@/lib/ottoTwin', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ottoTwin')>();
+  return { ...actual, twin: { ...actual.twin, researchFeed } };
+});
+vi.mock('@/components/cockpit/OperatorConsole', () => ({ OperatorConsole: () => <div data-testid="tab-controls" /> }));
+vi.mock('@/components/tabs/TwinKpisTab', () => ({ TwinKpisTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinHistoryTab', () => ({ TwinHistoryTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinCopilotTab', () => ({ TwinCopilotTab: () => <div /> }));
+vi.mock('@/components/tabs/WorldContractTab', () => ({ WorldContractTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinOttoQTab', () => ({ TwinOttoQTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinAgentTab', () => ({ TwinAgentTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinValueTab', () => ({ TwinValueTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinBackgroundTab', () => ({ TwinBackgroundTab: () => <div data-testid="tab-background" /> }));
+vi.mock('@/components/tabs/TwinRoboticsTab', () => ({ TwinRoboticsTab: () => <div /> }));
+vi.mock('@/components/tabs/TwinPowerTab', () => ({ TwinPowerTab: () => <div /> }));
+
+import fixture from './__fixtures__/capacity.twoKinds.json';
+import week from './__fixtures__/capacity.week.json';
+import bundled from '@/data/capacity.json';
+import { BUNDLED, TwinCapacityTab } from './TwinCapacityTab';
+import { TabBar } from '@/components/layout/TabBar';
+import { SidePanel } from '@/components/layout/SidePanel';
+import { DAYS } from '@/day/days';
+import { CAPACITY_SLUG, chanceCurve, readCapacity } from '@/lib/capacity';
+import type { ResearchFeed } from '@/lib/ottoTwin';
+import { useSimulationStore } from '@/store/simulationStore';
+
+const FEED: ResearchFeed = {
+  depot_id: '11111111-1111-1111-1111-111111111111',
+  read_at: '2026-12-30T04:00:00Z',
+  findings: [{
+    slug: CAPACITY_SLUG, phase: 'P4', item: 'P4.1', kind: 'measurement', status: 'measured', title: 'Capacity', summary: 's',
+    metrics: { capacity: fixture }, evidence: null, run_ids: [], measured_at: '2026-12-30T03:00:00Z', updated_at: '2026-12-30T03:00:00Z',
+  }],
+};
+const BANNER = 'Research. Simulated. Not live. The lab ran these days on a private copy of the engine, with more cars than the live depot has. Nothing here changes the depot.';
+const kind = (k: string) => screen.getAllByTestId('capacity-kind').find((b) => b.dataset.kind === k)!;
+const row = (run: string) => screen.getAllByTestId('capacity-row').find((r) => r.dataset.run!.startsWith(run))!;
+
+// jsdom has no ResizeObserver, which the charts' containers ask for. The charts themselves are not asserted here.
+class NoResize { observe() {} unobserve() {} disconnect() {} }
+vi.stubGlobal('ResizeObserver', NoResize);
+
+beforeEach(() => {
+  researchFeed.mockReset();
+  useSimulationStore.setState({ isPanelOpen: true, isPanelExpanded: false, activeTab: 'background' });
+});
+afterEach(cleanup);
+
+describe('the table from the research feed', () => {
+  beforeEach(async () => {
+    researchFeed.mockResolvedValue(FEED);
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+  });
+
+  it('draws the banner, says where the reading came from, and names the depot and the standard', () => {
+    expect(screen.getByTestId('capacity-banner')).toHaveTextContent(BANNER);
+    expect(screen.getByTestId('capacity-read')).toHaveTextContent('8 simulated days of 24 hours in the full twin, and 3,160 in the lab\'s fast model. Read Dec 29, 9:00 PM CT, from the research feed.');
+    expect(screen.getByTestId('capacity-view')).toHaveTextContent('30 fast chargers, 3 wash bays and 2 service bays. The standard: at least 95 of 100 jobs start within 30 minutes. The time starts when the car is at the depot and is free for the job. Each day of the week must meet it at least 95 times in 100. Each number is the largest fleet tested that meets it.');
+  });
+
+  it('gives each kind of day its largest fleet, and says when no fleet tested meets the standard', () => {
+    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageThe standard holds on 47 of 48 days. At 510 cars it holds on 31 of 48 days. At 310 cars, fewer than 1 car a day waits more than 30 minutes. 451 visits a day. Average wait for a charger 2.2 min. In the 2 days of the full twin with 410 cars, the longest wait for any job was 27 min.410 cars');
+    expect(kind('January Saturday')).toHaveTextContent('No fleet tested meets the standard.—');
+  });
+
+  it('draws the wait from the fast model, up to just past the size that fails, and says whose days they are', () => {
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('Minutes from the gate until the car has its charger, for each fleet size. If a car first waits in the city for a charger, those minutes count too. The average of at least 48 days for each size, from the fast model.');
+    expect(chanceCurve(readCapacity(fixture)!.days[0]).map((c) => c.fleet)).toEqual([110, 310, 410, 510]);
+    fireEvent.click(kind('January Saturday'));       // no fast-model days for this kind: the full twin's own
+    expect(screen.getByTestId('capacity-wait')).not.toHaveTextContent('fast model');
+  });
+
+  it('gives the fleet for every day of a mild week, and the share of a year that each size holds', () => {
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent('310 cars on every day of a mild week.');
+    const y = screen.getByTestId('capacity-year');
+    expect(y).toHaveTextContent('The fast model ran the 365 days of a Nashville year.');
+    expect(y).toHaveTextContent('Rain makes the drives home later. It does not send a car home for a sensor clean.');
+    expect(y).toHaveTextContent('310 cars is the largest fleet in this test that meets the standard on at least 95 of 100 days (96.2%). 410 cars meet it on 58.9% of the days.');
+    // from the last size that holds each day to the first that holds none
+    expect(within(y).getByRole('img').getAttribute('aria-label')).toBe('260 cars: 99.7%, 310 cars: 96.2%, 360 cars: 84.1%, 410 cars: 58.9%, 460 cars: 22.2%, 510 cars: 0%');
+  });
+
+  it('shows what the cars do in the day, for the fleet picked', () => {
+    expect(screen.getByText('What 410 cars do in 24 hours')).toBeTruthy();
+    expect(screen.getByTestId('capacity-hours')).toHaveTextContent('Out, for riders76%');
+    expect(screen.getByTestId('capacity-hours')).toHaveTextContent('Waits for a job0.5%');
+    expect(screen.getByText(/A car can take a rider 93% of the day/)).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Fleet size' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['310', '410', '410, other day', '510']);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Fleet size' })).getByRole('button', { name: '510' }));
+    expect(screen.getByText('What 510 cars do in 24 hours')).toBeTruthy();
+  });
+
+  it('gives the service bays their own line, over all days of the kind', () => {
+    expect(screen.getByTestId('capacity-bay')).toHaveTextContent('The service bays had 38 jobs for repairs, tires and due upkeep in all these days. 92.1% started within 30 minutes. The longest wait was 64 min. OTTO-Q also did 12 upkeep jobs early, in an empty bay.');
+    fireEvent.click(kind('January Saturday'));
+    expect(screen.queryByTestId('capacity-bay')).toBeNull();
+  });
+
+  it('gives the long calculation of the service bays, and says where they reach the limit', () => {
+    const b = screen.getByTestId('capacity-bays');
+    expect(b).toHaveTextContent('The 2 service bays');
+    expect(b).toHaveTextContent('So the lab calculated 1,500 days of the bays alone.');
+    expect(b).toHaveTextContent('The bays meet the standard up to about 450 cars. With more cars, more than 5 of 100 jobs wait more than 30 minutes.');
+    // a size at which the bays cannot keep up has no share to draw
+    expect(within(b).getByRole('img').getAttribute('aria-label')).toBe('310 cars: 0.6 of 100, 410 cars: 3.1 of 100, 510 cars: 7.9 of 100');
+  });
+
+  it('gives the energy of the day and the power of its highest quarter hour', () => {
+    expect(screen.getByTestId('capacity-energy')).toHaveTextContent('The chargers give the cars 27.1 MWh in the day. In their highest quarter hour they give 2.4 MW.');
+  });
+
+  it('shows the kind of day picked', () => {
+    fireEvent.click(kind('January Saturday'));
+    expect(screen.getByText('Wait for a charger, January Saturday')).toBeTruthy();
+    expect(screen.getByText('What 210 cars do in 24 hours')).toBeTruthy();
+    expect(screen.queryByTestId('capacity-others')).toBeNull();
+  });
+
+  it('gives other rules, many cars at once, and what the days assume', () => {
+    expect(screen.getByTestId('capacity-others')).toHaveTextContent('Charged to 90%510 cars: meets it');
+    expect(screen.getByTestId('capacity-others')).toHaveTextContent('Battery only310 cars: does not meet it');
+    expect(screen.getByTestId('capacity-surge')).toHaveTextContent('with 410 cars in the fleet');
+    // two bursts are not a line: each is a sentence
+    expect(screen.getByTestId('capacity-surge')).toHaveTextContent('31 cars: the average wait is 4 min and the longest is 28 min. 100% of them start within 30 minutes.');
+    expect(screen.getByTestId('capacity-assumes')).toHaveTextContent('Each car drives 145 miles a day.');
+  });
+
+  it('gives the most cars that can come home at once, for each fleet size', () => {
+    const o = screen.getByTestId('capacity-at-once');
+    expect(o).toHaveTextContent('The fast model ran 24 days for each fleet size.');
+    expect(within(o).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([['210', '30'], ['310', '20'], ['410', 'fewer than 10']]);
+  });
+
+  it('says where the answer is the same for many fleets, and how few can come at the worst hour', async () => {
+    expect(screen.queryByTestId('capacity-worst-hour')).toBeNull();
+    cleanup();
+    const at_once = { ...fixture.at_once, most: [{ fleet: 210, cars: 20 }, { fleet: 310, cars: 20 }, { fleet: 410, cars: 10 }] };
+    const any_hour = { tried: [5, 10, 15], rows: [0, 3, 6].map((hour) => ({ hour })), least: [{ fleet: 310, day: 'wednesday', within_30: 15 }, { fleet: 310, day: 'saturday', within_30: 0 }, { fleet: 410, day: 'wednesday', within_30: 5 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...fixture, at_once, any_hour } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-at-once')).toHaveTextContent('From 210 to 310 cars, the answer is the same: 20 at once.');
+    expect(screen.getByTestId('capacity-worst-hour')).toHaveTextContent('Other hours have less room. The fast model tried 3 hours of a day. With 310 cars, the most at the worst hour is 15 on a Wednesday and fewer than 5 on a Saturday.');
+  });
+
+  it('gives the day with a transformer that failed, beside the same day without the failure', async () => {
+    const o = screen.getByTestId('capacity-outage');
+    expect(o).toHaveTextContent('4 of 30 chargers stop from 4:59 PM to 8:59 PM Central, with 410 cars in the fleet. This is one day of the full twin, run 000000d1.');
+    expect(o).toHaveTextContent('94.2% of the charges of the day still start within 30 minutes. Without the failure it is 99.7%. The longest wait is 77 min, not 40 min.');
+    // a day of an older set of rules says so, and so does a fleet above the limit (310 cars in this table)
+    expect(screen.getByTestId('capacity-older').textContent).toBe('410 cars are more than the limit of 310 cars.');
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...fixture, rules: 10, outage: [{ ...fixture.outage[0], rules: 5 }] } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-older').textContent).toBe('This day ran under older rules of the lab. 410 cars are more than the limit of 310 cars.');
+  });
+
+  it('says which fleets a failure leaves within the standard, from the fast model', () => {
+    expect(screen.getByTestId('capacity-broken')).toHaveTextContent('The fast model ran 24 days with a failure for each fleet size. These fleets still meet the standard on that day:With one transformer out for 4 hours: a fleet of up to 310 cars.With every charger out for 1 hour: no fleet of 210 cars or more.');
+    expect(readCapacity({ ...fixture, when_broken: [{ ...fixture.when_broken[0], holds: 410 }] })!.broken).toEqual([{ what: 'one transformer out for 4 hours', days: 24, holds: 410, least: 210, most: 410 }]);
+  });
+
+  it('gives what each way of calling the cars home can hold, and leaves out a way with no size', () => {
+    const p = screen.getByTestId('capacity-planning');
+    expect(p).toHaveTextContent('The largest fleet that meets the standard in a mild weekday. Only the way to call the cars home changes. The fast model ran at least 24 days for each size near the limit.');
+    expect(within(p).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['The software today110 cars', 'A car comes home near 10% battery310 cars', 'OTTO-Q also calls cars early410 cars']);
+  });
+
+  it('lists every day with its run and its verdict in words', () => {
+    expect(screen.getAllByTestId('capacity-row')).toHaveLength(8);
+    expect(within(row('000000a2')).getByTestId('capacity-verdict')).toHaveTextContent('Meets it');
+    expect(row('000000a2')).toHaveTextContent('over 99.9%');      // one late job in 3,000 is not 100%
+    expect(within(row('000000a4')).getByTestId('capacity-verdict')).toHaveTextContent('Does not');
+    expect(row('000000a5')).toHaveTextContent('charged to 90%');
+  });
+
+  it('links to each recorded day, and says that they are not live', () => {
+    const days = within(screen.getByRole('navigation', { name: 'Recorded lab days' }));
+    expect(DAYS.length).toBeGreaterThan(0);
+    expect(days.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(DAYS.map((d) => `/day.html?day=${d.name}`));
+    expect(days.getAllByRole('link').map((a) => a.textContent?.trim())).toEqual(DAYS.map((d) => d.words));
+    expect(days.getByText(/Simulated\. Not live\./)).toBeTruthy();
+  });
+});
+
+describe('a table with one fleet for the whole week', () => {
+  beforeEach(async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: week } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+  });
+
+  it('gives each season its fleet and the day that stops it, and says when only the fast model has played it', () => {
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent('410 cars on every day of a mild week. Riders ask for the most cars on Friday and Saturday.');
+    expect(kind('mild week')).toHaveTextContent('Mild week, 20 °C averageThe standard holds on 335 of 336 days. At 435 cars it holds on 41 of 48 Saturdays. At 410 cars, fewer than 1 car a day waits more than 30 minutes. 402 visits on a Saturday. Average wait for a charger 3.4 min. In the 3 days of the full twin with 410 cars, the longest wait for any job was 44 min.410 cars');
+    expect(kind('July week')).toHaveTextContent('The standard holds on 336 of 336 days. This is from the fast model alone. At 385 cars it holds on 44 of 48 Fridays.360 cars');
+    expect(kind('January week')).toHaveTextContent('No fleet tested meets the standard on each day of the week. At 110 cars it holds on 43 of 48 Mondays.—');
+  });
+
+  it('says how near the limit the size for the week is, and from when the minutes count', async () => {
+    cleanup();
+    const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 385, held_pct: 97.7 }, { fleet: 410, held_pct: 94.9 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks, easy: { rows: [{ what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest: 385 }] } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent(
+      'About 410 cars in a mild week. Riders ask for the most cars on Friday and Saturday. 410 cars is the limit: about 1 Saturday in 20 does not meet the standard. With 385 cars it is 1 in 43. This does not count the time of the drive back to the riders. With that time, the limit is 385 cars.');
+    expect(screen.getByTestId('capacity-view')).toHaveTextContent('at least 95 of 100 jobs start within 30 minutes. The time starts when the car is at the depot and is free for the job. Each day of the week must meet it at least 95 times in 100.');
+  });
+
+  it('says what else the standard asks, and what comes before the 30 minutes, when the table has it', async () => {
+    expect(screen.getByTestId('capacity-view')).not.toHaveTextContent('The drive home');
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, riders_pct: 97, home: { trips: 900, avg: 24.7 }, range: { ...week.range, between: 28 } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-view')).toHaveTextContent('free for the job. The drive home comes before that. It takes 25 minutes on average. From 8 AM to 10 PM, riders must get at least 97% of the car-hours they ask for. No car can use up its battery.');
+    expect(screen.getByTestId('capacity-range')).toHaveTextContent('In 28 of the 32 cases the most is between 310 and 435 cars.');
+  });
+
+  it('gives the size to plan with and the size to promise beside the most, each with its cases', () => {
+    expect(screen.getByTestId('capacity-promise')).toHaveTextContent(
+      'That is the most, if each input is correct. Nobody measured the inputs at a real depot yet. 360 cars is the size to plan with in mild weather. It meets the standard in 19 of 32 cases with many inputs wrong at the same time. 310 cars is the size to promise in mild weather. It meets the standard in 29 of these cases.');
+    expect(screen.getByTestId('capacity-promise')).not.toHaveTextContent('Over a whole year');
+  });
+
+  it('says what the two smaller sizes do over a whole year, when the year has both of them', async () => {
+    cleanup();
+    const year = { ...week.year, sizes: [...week.year.sizes, { ...week.year.sizes[1], fleet: 360, days_pct: 86.4 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, year } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-promise')).toHaveTextContent('Over a whole year, 310 cars meet the standard on 91% of the days, 360 cars on 86.4%, and 410 cars on 80.4%.');
+  });
+
+  it('says where the service bays reach the limit on a Saturday, when the table has it', async () => {
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...fixture, bays: { ...fixture.bays, saturday: { largest: 405 } } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-bays')).toHaveTextContent('On an average day, the bays meet the standard up to about 450 cars. On a Saturday, the limit is about 405 cars. With more cars, more than 5 of 100 jobs wait more than 30 minutes.');
+  });
+
+  it('says "all of these cases" when the size to promise meets the standard in each of them', async () => {
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, promise: { fleet: 285, cases: 32, of: 32 } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-promise')).toHaveTextContent('285 cars is the size to promise in mild weather. It meets the standard in all of these cases.');
+  });
+
+  it('says which longest wait the chart draws, and gives the longest of all days', () => {
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('Longest of an average day');
+    expect(screen.getByTestId('capacity-longest')).toHaveTextContent('With 410 cars, the longest wait of an average day is 13 min. The longest wait in all 336 days is 55 min.');
+  });
+
+  it('gives the share of each day of the week that holds, for the sizes around the limit', () => {
+    const t = screen.getByTestId('capacity-days');
+    expect(t).toHaveTextContent('Each day of the week, mild week');
+    expect(within(t).getAllByRole('row').map((r) => r.textContent)).toEqual([
+      'CarsMonTueWedThuFriSatSunResult', '385100%100%100%100%100%100%100%Meets it', '410100%100%100%100%100%97%100%Meets it', '435100%100%100%100%95%85%93%Does not', '460100%100%97%93%75%62%68%Does not']);
+    // the shares under the limit are marked in weight as well as in colour
+    expect(within(t).getAllByRole('row')[3].querySelectorAll('.font-semibold')).toHaveLength(2);
+  });
+
+  it('gives each day of one run its own button and its own row', () => {
+    const buttons = within(screen.getByRole('group', { name: 'Fleet size' })).getAllByRole('button');
+    expect(buttons.map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['410 Friday', 'false'], ['410 Saturday', 'true'], ['410 Saturday, other week', 'false']]);
+    expect(screen.getByText('What 410 cars do on a Saturday')).toBeTruthy();
+    expect(screen.getByTestId('capacity-in-city')).toHaveTextContent('4 cars first waited in the city, parked, for a charger to open. The longest of these waits was 21 min.');
+    fireEvent.click(buttons[0]);
+    expect(screen.getByText('What 410 cars do on a Friday')).toBeTruthy();
+    expect(screen.queryByTestId('capacity-in-city')).toBeNull();
+    expect(screen.getAllByTestId('capacity-row').map((r) => within(r).getAllByRole('cell')[0].textContent)).toEqual(['mild week, Friday', 'mild week, Saturday', 'mild week, Saturday']);
+  });
+
+  it('keeps a visit for a charge apart from a visit for other work', () => {
+    const w = screen.getByTestId('capacity-why');
+    expect(w).toHaveTextContent('OTTO-Q called 350 cars only to charge. Half of them had less than 16.4% battery, and none had more than 25%. 21 of 100 had more than 20%.');
+    expect(within(w).getAllByRole('table').map((t) => within(t).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent)))).toEqual([
+      [['A rush comes, and the battery is low', '300', '17%'], ['The battery is near empty', '50', '10%']],
+      [['A sensor is dirty', '12', '54%'], ['A fault', '7', '55%']]]);
+  });
+
+  it('gives the months of the year for that fleet, and the range when every input is off', () => {
+    const m = screen.getByTestId('capacity-months');
+    expect(screen.getByTestId('capacity-year')).toHaveTextContent('The fast model ran the 1,095 days of 3 Nashville years.');
+    expect(m).toHaveTextContent('410 cars: the percent of the days of each month that meet the standard. January is the weakest month. Over the whole year, 91.6% of the charges start within 30 minutes.');
+    expect(screen.getByTestId('capacity-year')).toHaveTextContent('210 cars is the largest fleet in this test that meets the standard on at least 95 of 100 days (97.1%). 410 cars meet it on 80.4% of the days.');
+    expect(m).toHaveTextContent('Jan 10%Feb 31%Mar 84%');
+    expect(m).toHaveTextContent('Dec 40%');
+    const r = screen.getByTestId('capacity-range');
+    expect(r).toHaveTextContent('Nobody measured these 3 inputs for this depot yet. So the fast model ran 32 cases in a mild week. In each case, all of them are different at the same time. The kinds of car and the rules stay the same. The 2 service bays are not in this test.');
+    expect(r).toHaveTextContent('In 8 of 10 cases the most is between 310 and 435 cars. The middle is 360 cars.');
+    expect(within(screen.getByTestId('capacity-held')).getAllByRole('listitem').map((x) => x.textContent)).toEqual([
+      '285 cars32 of 32', '310 cars, the size to promise29 of 32', '335 cars24 of 32', '360 cars, the size to plan with19 of 32', '385 cars13 of 32', '410 cars, the most7 of 32', '435 cars4 of 32', '460 cars2 of 32', '485 cars1 of 32', '510 cars0 of 32']);
+    const list = (id: string) => within(screen.getByTestId(id)).getAllByRole('listitem').map((x) => x.textContent);
+    expect(screen.getByTestId('capacity-margin')).toHaveTextContent('One small error is enough to lower the most to 385 cars. Each of these does it:');
+    expect(list('capacity-margin')).toEqual(['Every charge takes 3% longer', 'Each battery holds 4% less than a new one']);
+    expect(list('capacity-inputs')).toEqual(['Minutes of a charge', 'Miles a car a day, midweek', 'Broken chargers at a time']);
+  });
+
+  it('draws a season with no day in the full twin from the fast model alone', () => {
+    fireEvent.click(kind('January week'));
+    expect(screen.getByText('Wait for a charger, January week')).toBeTruthy();
+    expect(within(screen.getByTestId('capacity-days')).getAllByRole('row')).toHaveLength(3);
+    expect(screen.queryByTestId('capacity-hours')).toBeNull();
+    expect(screen.queryByTestId('capacity-why')).toBeNull();
+  });
+});
+
+describe('a table whose sizes at the edge have more weeks than the others', () => {
+  it('gives shares and the least number of days, so that no size looks better for its extra weeks', async () => {
+    const more = structuredClone(week), edge = more.days[0].chance.find((c) => c.fleet === 410)!;
+    edge.days = 1008; edge.days_pass = 1003;
+    for (const w of Object.values(edge.week)) { w.days = 144; w.days_pass = 144; }
+    edge.week.saturday.days_pass = 139;
+    more.planning.steps[1].days = 672;
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: more } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    const t = screen.getByTestId('capacity-days');
+    expect(t).toHaveTextContent('The fast model ran at least 48 weeks for each fleet size, and 144 weeks for the sizes at the limit.');
+    expect(within(t).getAllByRole('row')[2].textContent).toBe('410100%100%100%100%100%96%100%Meets it');      // 139 of 144 is 96.5
+    expect(screen.getByTestId('capacity-wait')).toHaveTextContent('The average of at least 336 days for each size, from the fast model.');
+    expect(screen.getByTestId('capacity-planning')).toHaveTextContent('The fast model ran at least 168 days for each size near the limit.');
+    expect(kind('mild week')).toHaveTextContent('The standard holds on 1,003 of 1,008 days.');
+  });
+
+  it('puts all the weeks of a size at the limit in the table, so that it says the same as the sentence at the top', async () => {
+    const by = { monday: 672, tuesday: 672, wednesday: 672, thursday: 672, friday: 666, saturday: 643, sunday: 669 };
+    const all_weeks = { weeks: 672, day: 'saturday', rows: [{ fleet: 410, held_pct: 95.7, by_day: by }, { fleet: 435, held_pct: 86 }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent('410 cars is the limit: about 1 Saturday in 23 does not meet the standard.');
+    const t = screen.getByTestId('capacity-days');
+    expect(t).toHaveTextContent('The fast model ran at least 48 weeks for each fleet size, and 672 weeks for the sizes at the limit.');
+    expect(within(t).getAllByRole('row').slice(1, 4).map((r) => r.textContent)).toEqual([
+      '385100%100%100%100%100%100%100%Meets it', '410100%100%100%100%99%95%99%Meets it', '435100%100%100%100%95%85%93%Does not']);
+    fireEvent.click(kind('July week'));       // the many weeks are weeks of the mild season only
+    expect(screen.getByTestId('capacity-days')).not.toHaveTextContent('672');
+  });
+});
+
+describe('the hard days of the full twin', () => {
+  const at = (x: object) => ({ run: '666e6c5a-3ec9', day: 'Saturday', fleet: 110, air_c: -8, arm: '', pass: false, holds: true, charge: { avg: 0, p95: 0, max: 4, within: 100, n: 268 }, drives_home: { n: 266, late_pct: 25.2, rain_mm: 0 }, ...x });
+  const cool = at({ run: '229c00de-26b4', fleet: 410, air_c: 14, holds: false, charge: { avg: 20.8, p95: 105, max: 186.4, within: 79.6, n: 589 }, drives_home: { n: 570, late_pct: 27.4, rain_mm: 11.4 } });
+
+  it('shows the day that meets the standard and the day that does not, by the written standard, and counts both days', async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, other_air: [cool, at({})] } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    const h = screen.getByTestId('capacity-hard');
+    expect(h).toHaveTextContent('These days count for no fleet size.');
+    expect(within(h).getAllByRole('listitem').map((l) => l.textContent)).toEqual([
+      'Saturday, -8 °C, 110 carsMeets it100% of the 268 charges started within 30 minutes. The longest wait was 4 min. Run 666e6c5a.',
+      'Saturday, 14 °C and 11 mm of rain, 410 carsDoes not79.6% of the 589 charges started within 30 minutes. The longest wait was 186 min. Run 229c00de.']);
+    expect(screen.getByTestId('capacity-read')).toHaveTextContent(`${week.days.reduce((a, d) => a + d.levels.length, 0) + 2} simulated days`);
+  });
+
+  it('is left out when the table has none, and a day under other rules is not one of them', async () => {
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, other_air: [at({ arm: 'no planner' }), { run: 'x' }] } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.queryByTestId('capacity-hard')).toBeNull();
+  });
+});
+
+describe('a table from before the fast model had its days in it', () => {
+  it('reads as it did, with no word of a fast model, a week or a year', async () => {
+    const { week: _w, year: _y, at_once: _a, outage: _o, planning: _p, when_broken: _b, ...old } = fixture;
+    const table = { ...old, days: old.days.map(({ chance: _c, fails_because: _f, ...d }) => d) };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: table } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-read')).toHaveTextContent('8 simulated days of 24 hours. Read Dec 29, 9:00 PM CT, from the research feed.');
+    expect(kind('mild weekday')).toHaveTextContent('Mild weekday, 19.8 °C averageAt 510 cars the depot does not meet the standard. At 310 cars, fewer than 1 car a day waits more than 30 minutes.');
+    expect(screen.getByTestId('capacity-tab')).not.toHaveTextContent('fast model');
+    expect(screen.queryByTestId('capacity-week')).toBeNull();
+    expect(screen.queryByTestId('capacity-year')).toBeNull();
+    expect(screen.queryByTestId('capacity-at-once')).toBeNull();
+    expect(screen.queryByTestId('capacity-outage')).toBeNull();
+    expect(screen.queryByTestId('capacity-planning')).toBeNull();
+  });
+});
+
+describe('without the feed', () => {
+  // the tab with another file in the place of the app's own reading
+  const withFile = async (file: unknown) => {
+    vi.resetModules();
+    vi.doMock('@/data/capacity.json', () => ({ default: file }));
+    researchFeed.mockRejectedValue(new Error('network down'));
+    const { TwinCapacityTab: Tab } = await import('./TwinCapacityTab');
+    render(<Tab />);
+  };
+  afterEach(() => { vi.doUnmock('@/data/capacity.json'); vi.resetModules(); });
+
+  it('can draw the file that the app carries, unless that file says it is empty', () => {
+    expect(BUNDLED === null).toBe(bundled.read_at === null);
+  });
+
+  it('draws the reading bundled with the app, and says so', async () => {
+    await withFile(fixture);
+    expect(await screen.findByTestId('capacity-read')).toHaveTextContent('Read Dec 29, 9:00 PM CT, bundled with this app.');
+    expect(screen.getAllByTestId('capacity-kind')).toHaveLength(2);
+  });
+
+  it('says there is no reading yet when neither the feed nor the app carries one, and shows no number', async () => {
+    await withFile({ v: 4, read_at: null, days: [] });
+    expect(await screen.findByTestId('capacity-empty')).toHaveTextContent('No capacity reading yet.');
+    expect(screen.getByTestId('capacity-banner')).toHaveTextContent(BANNER);
+    expect(screen.queryAllByTestId('capacity-row')).toHaveLength(0);
+    expect(screen.queryAllByTestId('capacity-kind')).toHaveLength(0);
+  });
+});
+
+describe('navigation', () => {
+  it('is the last tab, marked with the flask, and the side panel draws it', async () => {
+    researchFeed.mockResolvedValue(FEED);
+    const { unmount } = render(<TabBar />);
+    const tabs = screen.getAllByRole('button');
+    expect(tabs[tabs.length - 1].textContent).toBe('Capacity');
+    expect(tabs[tabs.length - 1].querySelector('svg')).not.toBeNull();
+    unmount();
+
+    render(<SidePanel />);
+    expect(screen.queryByTestId('capacity-banner')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Capacity' }));
+    expect(useSimulationStore.getState().activeTab).toBe('capacity');
+    expect(await screen.findByTestId('capacity-banner')).toBeTruthy();
+  });
+});

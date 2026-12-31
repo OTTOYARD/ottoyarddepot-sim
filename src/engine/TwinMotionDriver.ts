@@ -667,6 +667,8 @@ interface Entry {
   dest: { kind: "stall"; lane: Lane; x: number; y: number; heading: number } | { kind: "egress" } | null;
   lane: Lane | "gate" | null;
   stallId: string | null;
+  /** this driver chose the stall: the twin named none, or named one that stayed taken (read with ownStall only) */
+  guessed?: boolean;
   stallHeading: number;
   vstatus: VehicleStatus;
   oem: string;
@@ -749,6 +751,11 @@ class TwinMotionDriver {
    *  renderer park each car in the twin's EXACT assigned stall, so OTTO-Q's
    *  spatial decisions (nearest-wash, cuOpt picks) are literally what you see. */
   private twinStall = new Map<string, string>();
+  /** A RECORDED DAY (src/day) turns this on: a car waits for the stall the twin names, and never keeps a guess in its place.
+   *  Off for the live twin, whose motion budgets were measured without it (docs/RECORDED-DAY.md, "Each car in its own stall"). */
+  private ownStall = false;
+  /** the cars that wait for the stall the twin names: the tick each one is at, and how many ticks it has waited */
+  private stallWaits = new Map<string, { clock: number; ticks: number }>();
   /** Renderer stall ids whose OTTO-CHARGE ARM is still mated, per the latest snapshot. */
   private twinTethered = new Set<string>();
   /** Renderer stall ids whose charger the twin reports Faulted, per the latest snapshot (stallDownOf kind 'fault').
@@ -1776,6 +1783,7 @@ class TwinMotionDriver {
     // old map only creates the chance of resolving a stall id against a layout
     // that is no longer on screen.
     this.twinStall.clear();
+    this.stallWaits.clear();
     this.layoutSettled = true;
     this.pendingSnap = null;
     this.runId = null;
@@ -2069,6 +2077,12 @@ class TwinMotionDriver {
    *  (STAGE-09 … STAGE-113) — mirrors sitePlan's own id generation. */
   private pad(n: number): string {
     return String(n).padStart(2, "0");
+  }
+
+  /** Whether a car waits for its own stall (see ownStall). The page that wants it turns it on, and off again when it leaves. */
+  waitForOwnStall(on: boolean) {
+    this.ownStall = on;
+    this.stallWaits.clear();
   }
 
   /** Bridge calls this when a run activates: buffer snapshots until the layout
@@ -3143,6 +3157,18 @@ class TwinMotionDriver {
       if (te.tracker && te.car.y > 195 && te.vstatus !== "departing") enteringActive++;
       if (isServiceLane(te.lane) && te.playback === "enroute" && te.vstatus !== "departing") serviceApproaching++;
     }
+    // The twin's own seating, this frame (ownStall only): renderer stall -> the car the twin has in it, or holds it for.
+    const seated = new Map<string, string>();
+    if (this.ownStall) {
+      const onSnapshot = new Set<string>();
+      for (const [vid, sid] of reservedFor) seated.set(sid, vid);
+      for (const bv of snap.fleet?.vehicles ?? []) {
+        onSnapshot.add(bv.id);
+        const sid = bv.stall_id ? this.twinStall.get(bv.stall_id) : undefined;
+        if (sid) seated.set(sid, bv.id);
+      }
+      for (const id of [...this.stallWaits.keys()]) if (!onSnapshot.has(id)) this.stallWaits.delete(id);
+    }
 
     for (const bv of snap.fleet?.vehicles ?? []) {
       // Incident: a tow-requested vehicle CANNOT drive. If it's on-map, freeze it
@@ -3307,7 +3333,11 @@ class TwinMotionDriver {
       // reshuffles (everyone backing out at once). Reassignment happens ONLY on
       // a lane change (a real new service step) — or when the stall it holds has
       // gone down (claimDown): a stall that is out of use is not a stall to keep.
-      if (e && e.lane === lane && e.stallId && !claimDown) {
+      const namedStall = bv.stall_id ? this.twinStall.get(bv.stall_id) : undefined;
+      // One exception (ownStall only): a parking stall this driver chose for itself is not a place the twin gave the car.
+      const guessEnds = this.ownStall && !!e?.guessed && lane === "staging" && !!namedStall && namedStall !== e.stallId
+        && !e.reverse && !this.ledger.isHeld(namedStall);
+      if (e && e.lane === lane && e.stallId && !claimDown && !guessEnds) {
         desiredStatus.set(e.stallId, m.sstatus);
         e.vstatus = m.vstatus;
         e.oem = oem;
@@ -3398,6 +3428,37 @@ class TwinMotionDriver {
         this.entries.set(bv.id, e);
         continue; // retry next poll; the demate is bounded (armGate HOLD_CAP_S)
       }
+      // WAIT FOR THE TWIN'S STALL (ownStall only). The twin moves a chain of cars in one tick: A leaves X, B takes X. Here A
+      // still stands in X when B is read, or the twin holds A with no stall for a tick. The pools below then give the car the
+      // first free stall, and the stability bias above keeps it there: after 45 minutes of a 600-car evening 11% of the
+      // parked cars stood in a stall the twin had not given them, and each one kept the next car out of its own. So the car
+      // stays where it is (at the gate: not drawn yet) until its stall is free. The wait is bounded: after two more ticks
+      // the pools take over, as they do for the live twin.
+      if (this.ownStall) {
+        const holder = namedStall ? this.ledger.holderOf(namedStall) : undefined;
+        const taken = !!namedStall && !twinFaulted.has(namedStall) && !!holder && holder !== bv.id;
+        const placeGone = !!e?.stallId && (seated.get(e.stallId) ?? bv.id) !== bv.id;
+        const waits = !this.commanded.has(bv.id) && !claimDown && (e ? !!e.stallId && lane !== e.lane : true)
+          && (namedStall ? taken : !!e && lane === "staging" && !reservedStall && !placeGone);
+        if (!waits) this.stallWaits.delete(bv.id);
+        else {
+          const w = this.stallWaits.get(bv.id) ?? { clock: snapClockMs, ticks: 0 };
+          if (w.clock !== snapClockMs) { w.clock = snapClockMs; w.ticks++; }
+          this.stallWaits.set(bv.id, w);
+          if (w.ticks < 2) {
+            if (e) {
+              e.vstatus = e.lane === "staging" && isServiceLane(lane) ? "staging" : m.vstatus;
+              e.oem = oem;
+              e.soc = soc;
+              if (bv.av_id) e.avId = bv.av_id;
+              if (bv.make) e.make = bv.make;
+              if (e.stallId) desiredStatus.set(e.stallId, "occupied");
+              this.entries.set(bv.id, e);
+            }
+            continue;
+          }
+        }
+      }
       // THREE POOLS, NOT ONE LIST. Previously this named only two states and let
       // EVERYTHING else fall through to the raw ingress-sorted list, whose
       // nearest-to-INGRESS entries are the SOUTH PERIMETER CARPORT rows. Every
@@ -3452,6 +3513,8 @@ class TwinMotionDriver {
       }
       const exact = bv.stall_id ? this.twinStall.get(bv.stall_id) : undefined;
       if (!stallId && exact && cands.includes(exact) && this.ledger.claim(bv.id, exact)) stallId = exact;
+      // ownStall only: a stall that the twin names for another car is the last one to take
+      if (!stallId && this.ownStall) stallId = this.ledger.claimFirstFree(bv.id, cands.filter((sid) => (seated.get(sid) ?? bv.id) === bv.id));
       if (!stallId) stallId = this.ledger.claimFirstFree(bv.id, cands);
       if (!stallId) {
         // overflow (no free stall in the target lane): a NEW car stays off-map
@@ -3602,6 +3665,7 @@ class TwinMotionDriver {
         if (isServiceLane(lane)) serviceApproaching++;
       }
       e.lane = lane;
+      e.guessed = stallId !== namedStall;
       e.vstatus = m.vstatus;
       desiredStatus.set(stallId, m.sstatus);
       e.oem = oem;

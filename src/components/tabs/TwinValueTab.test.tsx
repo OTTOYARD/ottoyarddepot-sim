@@ -241,11 +241,11 @@ describe('not measured yet', () => {
 });
 
 describe('the tab bar', () => {
-  it('opens with Background, Control, OTTO-Q and Robotics, and ends with Value, Research and Power', () => {
+  it('opens with Background, Control, OTTO-Q and Robotics, and ends with Value, Research, Power and Capacity', () => {
     render(<TabBar />);
     const tabs = screen.getAllByRole('button').map((b) => b.textContent);
     expect(tabs.slice(0, 4)).toEqual(['Background', 'Control', 'OTTO-Q', 'Robotics']);
-    expect(tabs.slice(-3)).toEqual(['Value', 'Research', 'Power']);
+    expect(tabs.slice(-4)).toEqual(['Value', 'Research', 'Power', 'Capacity']);
   });
 });
 

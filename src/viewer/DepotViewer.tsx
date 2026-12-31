@@ -20,21 +20,13 @@ import {
 } from "./protocol";
 import { VIEWER_CAMS } from "./viewerCams";
 import { stateWords } from "./viewWords";
+import { hasWebGL } from "./webgl";
 import { useViewerFeed } from "./useViewerFeed";
 
 const DepotScene3D = lazy(() => import("@/components/canvas/DepotScene3D"));
 
 /** Extra origins allowed to steer the view, comma-separated (VITE_VIEW_PARENT_ORIGINS), beside the built-in list. */
 const EXTRA_ORIGINS = String(import.meta.env.VITE_VIEW_PARENT_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return !!gl;
-  } catch { return false; }
-}
 
 const BTN = "inline-flex h-7 min-w-7 items-center justify-center rounded border border-white/15 bg-black/55 px-2 font-mono text-[10.5px] text-ink-dim backdrop-blur transition-colors hover:border-white/30 hover:text-white [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:min-w-9";
 

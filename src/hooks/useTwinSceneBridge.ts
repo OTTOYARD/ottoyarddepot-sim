@@ -22,17 +22,21 @@
 // charger build (TwinMotionDriver.adoptChargerBuild). The build used to be read only
 // with a run: from 0763 (10:11 PM CT, 2026-10-22) the idle twin drew canopies B and C as standard
 // chargers, with no charge arm and no cleaning arm, until someone started a run.
+//
+// A RECORDED DAY (src/day) carries its own layout, and must ask the live twin for nothing: it passes `layoutOf`.
 // ============================================================================
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTwinStore } from "@/store/twinStore";
 import { useSimulationStore } from "@/store/simulationStore";
 import { twinMotionDriver } from "@/engine/TwinMotionDriver";
-import { twin } from "@/lib/ottoTwin";
+import { twin, type TwinLayout } from "@/lib/ottoTwin";
 
 /** With no run, a layout read that failed (offline, a slow edge function) is asked again this often. */
 export const IDLE_LAYOUT_RETRY_MS = 15000;
 
-export function useTwinSceneBridge() {
+export function useTwinSceneBridge(layoutOf: () => Promise<TwinLayout | null> = twin.layout) {
+  const readLayout = useRef(layoutOf);
+  readLayout.current = layoutOf;
   const snapshot = useTwinStore((s) => s.snapshot);
   const activeSimRunId = useTwinStore((s) => s.activeSimRunId);
   const paused = useTwinStore((s) => s.paused);
@@ -70,7 +74,7 @@ export function useTwinSceneBridge() {
       let cancelled = false;
       let retry: ReturnType<typeof setTimeout> | undefined;
       const read = () => {
-        twin.layout()
+        readLayout.current()
           .then((l) => {
             if (cancelled) return;
             if (l?.stalls?.length) twinMotionDriver.adoptChargerBuild(l.stalls);
@@ -89,7 +93,7 @@ export function useTwinSceneBridge() {
     twinMotionDriver.expectLayout(); // buffer snapshots until the layout settles
     twinMotionDriver.start();
     let cancelled = false;
-    twin.layout()
+    readLayout.current()
       .then((l) => {
         if (cancelled) return;
         if (l?.stalls?.length) twinMotionDriver.setTwinStallMap(l.stalls);
