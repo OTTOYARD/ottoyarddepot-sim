@@ -71,6 +71,7 @@ describe("why the cars came home", () => {
     const w = whyHome({
       low_soc_reserve: { visits: 105, battery_at_call: 9.6 }, critical_reserve: { visits: 4, battery_at_call: 6.7 }, ahead_of_rush: { visits: 236, battery_at_call: 14.4 },
       sensor_soil: { visits: 43, battery_at_call: 37.6 }, rider_flag_cleaning: { visits: 15, battery_at_call: 64.7 }, fault_major: { visits: 1, battery_at_call: null },
+      fault_at_post: { visits: 12, battery_at_call: 69.4 },
     });
     expect(w.charge).toEqual([
       { label: "A rush comes, and the battery is low", visits: 236, battery: 14 },
@@ -78,7 +79,8 @@ describe("why the cars came home", () => {
     ]);
     expect(w.service).toEqual([
       { label: "A sensor is dirty", visits: 43, battery: 38 },
-      { label: "A rider reports a dirty cabin", visits: 15, battery: 65 },
+      { label: "A rider or the camera reports a dirty cabin", visits: 15, battery: 65 },
+      { label: "A fault that needs no service bay", visits: 12, battery: 69 },
       { label: "A fault", visits: 1, battery: null },
     ]);
   });
@@ -130,6 +132,19 @@ describe("the page's sentences", () => {
     expect(results({ ...SCORE, most_resting_elsewhere_night: 256, most_parked_in_the_city_night: 270 }, 475).at(-1)).toMatchObject({ value: "270" });
     // a day under the older rule calls no car early for a clean
     expect(made({ ...NEW, rules: { ...RULES, sensor_early: 0 } }).some((s) => /sensor clean/.test(s))).toBe(false);
+  });
+
+  it("says the rules on faults and dirty cars, and what the day's own faults did, on a day that ran under them", () => {
+    const FAULTS = { came_up: 22, called: { n: 22, mean: 1, p50: 1, p95: 1, max: 1, within_30_pct: 100 }, not_called: 0 };
+    const all = made({ rules: { ...RULES, rules: 11 }, faults: FAULTS, left_with_a_fault_open: 0 });
+    expect(all).toContain("A car with a fault comes home at once. It works again when the fault is gone.");
+    expect(all).toContain("On this day 22 faults came up. The slowest call home came after 1 min.");
+    expect(all).toContain("No car left the depot with an open fault.");
+    expect(all).toContain("A scheduled wash waits for the next visit. A report of a dirty cabin calls the car home at once.");
+    // a car that left with a fault, or a day under the older rules: the sentence does not stand
+    expect(made({ rules: { ...RULES, rules: 11 }, faults: FAULTS, left_with_a_fault_open: 1 })).not.toContain("No car left the depot with an open fault.");
+    expect(made({ ...NEW, faults: FAULTS, left_with_a_fault_open: 0 }).some((s) => /fault|dirty/.test(s))).toBe(false);
+    for (const s of all) for (const one of s.split(/(?<=\.)\s/)) expect(one.split(/\s+/).length, one).toBeLessThanOrEqual(20);
   });
 
   it("says it when a day runs without the planner, and never on another day", () => {

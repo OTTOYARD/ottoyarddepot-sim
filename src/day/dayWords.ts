@@ -94,13 +94,14 @@ const WHY: Record<string, { main: Main; label: string }> = {
   surplus_to_demand: { main: "charge", label: "No rider needs the car at night" },
   sensor_soil: { main: "service", label: "A sensor is dirty" },
   sensor_clean_ahead: { main: "service", label: "A rush comes, and a sensor is almost dirty" },
-  rider_flag_cleaning: { main: "service", label: "A rider reports a dirty cabin" },
+  rider_flag_cleaning: { main: "service", label: "A rider or the camera reports a dirty cabin" },
   daily_check_in: { main: "service", label: "The daily check is due" },
   timer_backstop: { main: "service", label: "The car was away too long" },
   wash_cadence: { main: "service", label: "A wash is due" },
   service_interval_due: { main: "service", label: "Planned service is due" },
   fault_major: { main: "service", label: "A fault" },
   fault_safety_critical: { main: "service", label: "A fault" },
+  fault_at_post: { main: "service", label: "A fault that needs no service bay" },
   comms_stale: { main: "service", label: "The car sends no signal" },
 };
 export const WHY_HEAD: Record<Main, string> = {
@@ -156,6 +157,15 @@ export function howMade({ layout, score }: Pick<DayFile, "layout" | "score">): s
   if (parked) out.push(`In the day, up to ${cars(parked)} rest away from the depot.`);
   if (typeof score.longest_out_h === "number") out.push(`The longest time a car stayed away from the depot is ${Math.round(score.longest_out_h)} hours.`);
   if (score.left_short === 0 && score.left_with_work_open === 0) out.push("No car left before its charge and its booked work were done.");
+  // Chase, 2026-12-30: no car works with an open fault, a scheduled wash waits for the next visit, and a car known to be dirty comes home
+  if ((r?.rules ?? 0) >= 11) {
+    out.push("A car with a fault comes home at once. It works again when the fault is gone.");
+    if (score.faults?.came_up && typeof score.faults.called?.max === "number") {
+      out.push(`On this day ${count(score.faults.came_up)} faults came up. The slowest call home came after ${minutes(score.faults.called.max)}.`);
+    }
+    if (score.left_with_a_fault_open === 0) out.push("No car left the depot with an open fault.");
+    out.push("A scheduled wash waits for the next visit. A report of a dirty cabin calls the car home at once.");
+  }
   if (score.left_with_one_or_two_small_codes_open && score.departures) out.push(`In ${count(score.left_with_one_or_two_small_codes_open)} of ${count(score.departures)} departures the car had 1 or 2 small trouble codes. A third code calls it to a service bay.`);
   out.push("This page shows one simulated day. Other days give other results.");
   return out;
