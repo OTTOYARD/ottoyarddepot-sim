@@ -72,16 +72,14 @@ python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from
 
 `pack` takes the score of the same run whose day starts then.
 
-The days in the list are of the final rules of the lab, each with 450 cars. Chase settled three of these rules on 2026-12-30 (otto-q-core `CLAUDE.md`,
-rule 9): no car works with an open fault, a scheduled wash waits for the next visit, and a car that is known to be dirty comes home.
+The days in the list are of the final rules of the lab, each with 375 cars. Chase settled four of these rules (otto-q-core `CLAUDE.md`, rule 9). On 2026-12-30:
+no car works with an open fault, a scheduled wash waits for the next visit, and a car that is known to be dirty comes home. On 2026-12-31: a car that only
+needs a charge comes home between 15 and 20% battery.
 
 | name | the day | what it shows |
 |---|---|---|
-| `friday-450` | a mild Friday, run 03fa9600 | the standard holds: no charge waits over 13 minutes |
-| `saturday-450` | the Saturday after it, the same run | the busiest day of the week |
-| `friday-450-no-plan` | the same Friday with the same cars, run ab689f59, but OTTO-Q does not plan the chargers | the standard does not hold: 62 of 527 charges wait over 30 minutes, the longest 100 |
-
-The last one is there to be played beside the first. The depot, the cars and the riders are the same. Only the call home differs.
+| `friday-375` | a mild Friday, run 37eb6f9b | the standard holds: no charge waits over 14 minutes |
+| `saturday-375` | the Saturday after it, the same run | the busiest day of the week: no charge waits over 16 minutes |
 
 ## What it shows
 

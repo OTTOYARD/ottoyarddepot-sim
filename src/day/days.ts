@@ -7,9 +7,8 @@
 export interface DayEntry { name: string; words: string }
 
 export const DAYS: readonly DayEntry[] = [
-  { name: "friday-450", words: "Mild Friday, 450 cars" },
-  { name: "saturday-450", words: "Mild Saturday, 450 cars" },
-  { name: "friday-450-no-plan", words: "The same Friday, 450 cars, without the planner" },
+  { name: "friday-375", words: "Mild Friday, 375 cars" },
+  { name: "saturday-375", words: "Mild Saturday, 375 cars" },
 ];
 
 export const dayFromSearch = (search: string): string | null => new URLSearchParams(search).get("day");
