@@ -132,9 +132,18 @@ describe("the page's sentences", () => {
     expect(made({ ...NEW, rules: { ...RULES, sensor_early: 0 } }).some((s) => /sensor clean/.test(s))).toBe(false);
   });
 
+  it("says it when a day runs without the planner, and never on another day", () => {
+    const line = "On this day OTTO-Q does not plan the chargers. Each car comes home near 10% battery, at any hour.";
+    const without = made({ ...NEW, rules: { ...RULES, look_ahead_h: 0, ahead_max_pct: 20, sensor_early: 0, whatif_no_planning: 1 } });
+    expect(without).toContain(line);
+    expect(without.some((s) => /early/.test(s))).toBe(false);
+    expect(made(NEW)).not.toContain(line);
+  });
+
   it("holds a sentence to 20 words, and names no product", () => {
     const said = [...BOARD_ORDER.flatMap((g) => [GROUP[g].label, GROUP[g].hint]), ...Object.values(WHY_HEAD), yardWords(129, 126),
-      ...made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 }), ...made(NEW)];
+      ...made({ rules: RULES, most_resting_elsewhere_day: 214, longest_out_h: 35.1, left_short: 0, left_with_work_open: 0 }), ...made(NEW),
+      ...made({ rules: { ...RULES, look_ahead_h: 0, whatif_no_planning: 1 } })];
     for (const s of said) {
       for (const one of s.split(/(?<=\.)\s/)) expect(one.split(/\s+/).length, one).toBeLessThanOrEqual(20);
       expect(publicText(s)).toBe(s);

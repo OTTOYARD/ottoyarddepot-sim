@@ -149,6 +149,7 @@ export function howMade({ layout, score }: Pick<DayFile, "layout" | "score">): s
     out.push(`OTTO-Q can call a car early, at ${percent(r.ahead_max_pct)} battery or less, if the chargers will be full later.`);
   }
   if ((r?.look_ahead_h ?? 0) > 0 && (r?.sensor_early ?? 0) > 0) out.push("Before a rush, OTTO-Q can also call a car for an early sensor clean.");
+  if ((r?.whatif_no_planning ?? 0) > 0) out.push("On this day OTTO-Q does not plan the chargers. Each car comes home near 10% battery, at any hour.");
   if (r?.battery_cooled_while_charging) out.push("The lab assumes that a car cools its battery while it charges.");
   if (typeof score.met_of_all_riders_pct === "number") out.push(`At some hours riders ask for more than 90% of the fleet. Of all their car-hours, they get ${percent(score.met_of_all_riders_pct)}.`);
   const parked = score.most_parked_in_the_city_day ?? score.most_resting_elsewhere_day;

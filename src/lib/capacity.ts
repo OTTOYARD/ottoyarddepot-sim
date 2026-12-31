@@ -86,6 +86,8 @@ export interface Outage {
   older: boolean;
   with: OutageDay; without: OutageDay;
 }
+/** `meets` is the lab's written standard: on a very cold day the riders' mark is 97% of what the same cars could give them with a charger each. `rain_mm`: null on a dry day. */
+export interface HardDay { run: string; day: string; fleet: number; air_c: number; rain_mm: number | null; meets: boolean; n: number | null; within: number | null; max: number | null }
 export interface SafeSize { fleet: number; cases: number; of: number }
 export interface YearSize { fleet: number; days_pct: number; within: number | null; months: number[] }
 export interface OutageDay { avg: number | null; max: number | null; within: number | null; rider_hours_met: number | null }
@@ -101,7 +103,7 @@ export interface Capacity {
   week: number | null;
   /** how near the limit `week` is, on all the weeks that the fast model ran to judge the sizes there: on the hardest day of the week, 1 in `one_in` does not meet the standard.
    *  `under`: the next smaller size, null when it met the standard on each of those days */
-  edge: { weeks: number; day: string; one_in: number; under: { fleet: number; one_in: number } | null } | null;
+  edge: { weeks: number; day: string; one_in: number; under: { fleet: number; one_in: number } | null; week: { fleet: number; days: WeekDay[] }[] } | null;
   /** The largest fleet for the week when the minutes of the drive back to the riders count too, or null when that is not smaller or was not played. */
   way_back: number | null;
   /** while nobody has measured the inputs at a real depot: the size to plan with meets the standard in at least half of the cases of `range`, the size to promise in at least 9 of 10 */
@@ -119,6 +121,8 @@ export interface Capacity {
   at_once: { days: number; least: number; most: { fleet: number; cars: number }[] } | null;
   /** the same at the hour of the day that has the least room, for the fleet of `week`: `cars` 0 for fewer than `least` */
   worst_hour: { hours: number; least: number; days: { day: string; cars: number }[] } | null;
+  /** days of the full twin in air far from the usual air of their season. They count for no size */
+  hard: HardDay[];
   outage: Outage[];
   /** a failure on the evening of a mild day, in the fast model: the largest fleet that still meets the standard, null when none tested does. `least` and `most`: the sizes tested */
   broken: { what: string; days: number; holds: number | null; least: number; most: number }[];
@@ -221,8 +225,13 @@ function readEdge(v: unknown, week: number | null): Capacity["edge"] {
     const fleet = num(x.fleet), held = num(x.held_pct);
     return fleet === null || held === null || held >= 100 ? [] : [{ fleet, one_in: Math.round(100 / (100 - held)) }];
   }).sort((a, b) => a.fleet - b.fleet);
+  const byDay = list(v.rows).flatMap((x) => {
+    const fleet = num(x.fleet), by = isObj(x.by_day) ? x.by_day : {};
+    const days = WEEK.flatMap((d) => { const met = num(by[d.toLowerCase()]); return met === null || weeks === null ? [] : [{ day: d, days: weeks, days_pass: met, avg: null, within: null }]; });
+    return fleet === null || days.length !== 7 ? [] : [{ fleet, days }];
+  });
   const at = rows.find((r) => r.fleet === week);
-  return weeks === null || !day || !at ? null : { weeks, day: day.charAt(0).toUpperCase() + day.slice(1), one_in: at.one_in, under: rows.filter((r) => r.fleet < week).pop() ?? null };
+  return weeks === null || !day || !at ? null : { weeks, day: day.charAt(0).toUpperCase() + day.slice(1), one_in: at.one_in, under: rows.filter((r) => r.fleet < week).pop() ?? null, week: byDay };
 }
 
 function readWayBack(v: unknown, week: number | null): number | null {
@@ -263,6 +272,15 @@ function readOutage(v: unknown, rules: number | null): Outage[] {
   });
 }
 
+function readHard(v: unknown): HardDay[] {
+  return list(v).flatMap((x) => {
+    const run = str(x.run), day = str(x.day), fleet = num(x.fleet), air_c = num(x.air_c), charge = readWait(x.charge), rain = isObj(x.drives_home) ? num(x.drives_home.rain_mm) : null;
+    const meets = typeof x.holds === "boolean" ? x.holds : x.pass;
+    return !run || !day || fleet === null || air_c === null || typeof meets !== "boolean" || str(x.arm) ? []
+      : [{ run, day, fleet, air_c, rain_mm: rain !== null && rain >= 1 ? rain : null, meets, n: charge?.n ?? null, within: charge?.within ?? null, max: charge?.max ?? null }];
+  }).sort((a, b) => a.air_c - b.air_c);
+}
+
 function readBroken(v: unknown): Capacity["broken"] {
   return list(v).flatMap((x) => {
     const what = str(x.what), days = num(x.days), sizes = list(x.rows).flatMap((r) => num(r.fleet) ?? []);
@@ -300,7 +318,7 @@ export function readCapacity(v: unknown): Capacity | null {
   return {
     read_at, days, standard_min: num(v.standard_min) ?? 30, pass_pct: num(v.pass_pct) ?? 95, riders_pct: num(v.riders_pct), drive_home: home === null ? null : Math.round(home), assumes: strs(v.assumes), bays: readBays(v.bays),
     week, edge: readEdge(v.all_weeks, week), way_back: readWayBack(v.easy, week), plan_with: readSafe(v.plan_with), promise: readSafe(v.promise), margin: readMargin(v.margin), year: readYear(v.year), range: readRange(v.range), at_once: readAtOnce(v.at_once), worst_hour: readWorstHour(v.any_hour, week),
-    outage: readOutage(v.outage, num(v.rules)),
+    outage: readOutage(v.outage, num(v.rules)), hard: readHard(v.other_air),
     broken: readBroken(v.when_broken), planning: readPlanning(v.planning),
     site: posts === null || wash_bays === null || service_bays === null ? null : { posts, wash_bays, service_bays },
     surge: list(v.surge).flatMap((x) => {
@@ -321,6 +339,8 @@ export const numText = (x: number | null | undefined, unit = ""): string =>
   typeof x !== "number" || !Number.isFinite(x) ? MISSING : `${x.toLocaleString("en-US", { maximumFractionDigits: 1 })}${unit}`;
 export const carsText = (n: number | null): string => (n === null ? MISSING : `${n.toLocaleString("en-US")} ${n === 1 ? "car" : "cars"}`);
 
+/** A share of days as a whole percent. 99.6 is not 100: some days missed. */
+export const wholePercent = (x: number): string => `${x < 100 ? Math.min(99, Math.round(x)) : 100}%`;
 /** Two misses in 5,000 are not "100%". */
 export const percentText = (x: number | null | undefined): string => (typeof x === "number" && x > 99.94 && x < 100 ? "over 99.9%" : numText(x, "%"));
 
@@ -386,10 +406,11 @@ export function weakestDay(c: ChanceSize | undefined): WeekDay | null {
   const w = (c?.week ?? []).filter((x) => x.days_pass < x.days);
   return w.length ? w.reduce((a, b) => (b.days_pass / b.days < a.days_pass / a.days ? b : a)) : null;
 }
-/** The sizes for the table of the week: the fleet that holds, the size below it, and the sizes up to 50 cars above it. */
-export const weekSizes = (d: CapacityDay): ChanceSize[] => {
+/** The sizes for the table of the week: the fleet that holds, the size below it, and the sizes up to 50 cars above it. `more`: all the weeks of the sizes at the edge. */
+export const weekSizes = (d: CapacityDay, more: { fleet: number; days: WeekDay[] }[] = []): ChanceSize[] => {
   const at = fleetOf(d) ?? d.first_that_fails;
-  return at === null ? [] : d.chance.filter((c) => c.week.length === 7 && c.fleet >= at - 25 && c.fleet <= at + 50);
+  return at === null ? [] : d.chance.filter((c) => c.week.length === 7 && c.fleet >= at - 25 && c.fleet <= at + 50)
+    .map((c) => { const all = more.find((m) => m.fleet === c.fleet && m.days[0].days > c.week[0].days); return all ? { ...c, week: all.days } : c; });
 };
 /** The largest fleet that meets the standard on at least `pct` percent of the year's days, and that percent. */
 export const yearFleet = (y: NonNullable<Capacity["year"]>, pct: number): { fleet: number; days_pct: number } | null =>

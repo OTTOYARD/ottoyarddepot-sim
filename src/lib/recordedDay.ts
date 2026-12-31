@@ -29,6 +29,8 @@ export interface DayRules {
   battery_cooled_while_charging?: boolean;
   /** the dirt on its sensors, 0 to 1, from which a car can come early for a clean before a rush; 0 when no car does */
   sensor_early?: number;
+  /** 1 on a day without the planner: each car comes home near 10% battery, and nobody looks first if a charger will be free */
+  whatif_no_planning?: number;
 }
 /** The day's own score (score_day.py), as the lab wrote it. Null where the lab has no value. */
 export interface DayScore {

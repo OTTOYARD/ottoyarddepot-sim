@@ -2,13 +2,19 @@
 // throws, and never turns a missing number into a 0. The fixture's numbers are made up.
 import { describe, expect, it } from 'vitest';
 import {
-  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes,
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes, wholePercent,
 } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
 import weekFixture from '@/components/tabs/__fixtures__/capacity.week.json';
 
 const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
+
+describe('wholePercent', () => {
+  it('never calls a share 100% when some days missed', () => {
+    expect([100, 99.96, 99.6, 99.4, 85.6, 0].map(wholePercent)).toEqual(['100%', '99%', '99%', '99%', '86%', '0%']);
+  });
+});
 
 describe('readCapacity', () => {
   it('reads the site, the standard, the days and the many cars at once', () => {
@@ -70,7 +76,10 @@ describe('a table with one fleet for the whole week', () => {
   it('reads how near the limit the size for the week is, and says nothing when no day was missed or the size was not played', () => {
     const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
     const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
-    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 } });
+    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, week: [] });
+    const by_day = { monday: 432, tuesday: 432, wednesday: 432, thursday: 432, friday: 430, saturday: 410, sunday: 431 };
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day }] })?.week.map((r) => [r.fleet, r.days.map((d) => `${d.days_pass} of ${d.days}`)[5]])).toEqual([[410, '410 of 432']]);
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day: { monday: 432 } }] })?.week).toEqual([]);
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })?.under).toBeNull();
     for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
     expect([week.edge, cap.edge]).toEqual([null, null]);

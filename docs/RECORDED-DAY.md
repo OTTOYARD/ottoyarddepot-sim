@@ -72,6 +72,16 @@ python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from
 
 `pack` takes the score of the same run whose day starts then.
 
+The days in the list are of the final rules of the lab, each with 450 cars:
+
+| name | the day | what it shows |
+|---|---|---|
+| `friday-450` | a mild Friday, run 591c3895 | the standard holds: no charge waits over 30 minutes |
+| `saturday-450` | the Saturday after it, the same run | the busiest day of the week |
+| `friday-450-no-plan` | the same Friday with the same cars, run a7b423b7, but OTTO-Q does not plan the chargers | the standard does not hold: 37 of 521 charges wait over 30 minutes |
+
+The last one is there to be played beside the first. The depot, the cars and the riders are the same. Only the call home differs.
+
 ## What it shows
 
 - **The yard.** Every car at the depot, in the stall the engine gave it. If the yard cannot draw a car, the page says how
