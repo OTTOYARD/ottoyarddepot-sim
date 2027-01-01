@@ -39,6 +39,7 @@ vi.mock('@/components/tabs/TwinPowerTab', () => ({ TwinPowerTab: () => <div /> }
 
 import fixture from './__fixtures__/capacity.twoKinds.json';
 import week from './__fixtures__/capacity.week.json';
+import allYear from './__fixtures__/capacity.allYear.json';
 import bundled from '@/data/capacity.json';
 import { BUNDLED, TwinCapacityTab } from './TwinCapacityTab';
 import { TabBar } from '@/components/layout/TabBar';
@@ -257,6 +258,51 @@ describe('a table with one fleet for the whole week', () => {
     render(<TwinCapacityTab />);
     await screen.findByText(/from the research feed/);
     expect(screen.getByTestId('capacity-promise')).toHaveTextContent('Over a whole year, 310 cars meet the standard on 91% of the days, 360 cars on 86.4%, and 410 cars on 80.4%.');
+  });
+
+  it('says on which day of the week the planner helps most, when the table counts it', async () => {
+    expect(screen.getByTestId('capacity-planning')).not.toHaveTextContent('helps most');
+    cleanup();
+    const day = (n: number) => ({ monday: 336, friday: n + 20, saturday: n, sunday: 334 }), by_day = { fleet: 410, weeks: 336, rows: [{ way: 'planner', days_pass: day(312) }, { way: 'simple', days_pass: day(170) }, { way: 'never early', days_pass: day(91) }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, planning: { ...week.planning, by_day } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-planning')).toHaveTextContent(
+      'With 410 cars, the planner helps most on a Saturday. The fast model ran the same 336 weeks for each way. With the planner, 312 of these Saturdays meet the standard. With the simple rule, 170 do. With no early call, 91 do.');
+  });
+
+  it('leads with one size for the whole year when the table has it, and says that the plan for cold days is a proposal', async () => {
+    expect(screen.queryByTestId('capacity-contract')).toBeNull();
+    expect(screen.queryByTestId('capacity-all-year')).toBeNull();
+    expect(screen.getByText('The largest fleet that one depot looks after')).toBeTruthy();
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_year: allYear.all_year } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-contract')).toHaveTextContent(
+      'One size for the whole year: 260 cars. A contract runs all year, so this is the size for a contract. With a plan for cold days, 260 cars miss the standard on about 3 days a year. Without the plan, they miss it on about 12 days. The plan is a proposal. In warm months, the depot can look after more cars.');
+    expect(screen.getByText('The most, in a mild week')).toBeTruthy();
+    const t = screen.getByTestId('capacity-all-year');
+    expect(within(within(t).getAllByRole('table')[0]).getAllByRole('row').map((r) => within(r).queryAllByRole('cell').map((c) => c.textContent))).toEqual([
+      [], ['210', '6.2', '0.4', '', ''], ['260 for a contract', '12.3', '2.9', '', ''], ['310', '26.1', '8.8', '4.2', '2.2']]);
+    expect(screen.getByTestId('capacity-cold-plan')).toHaveTextContent(
+      'The plan for cold days is a proposal. It is not agreed, and OTTO-Q does not use it. It starts when the average of a day is below 5 °C. That is about 48 days a year. OTTO-Q can then call a car early from 40% battery. A charge stops at 80%. The owner of each car must agree to that.');
+    expect(screen.getByTestId('capacity-all-year-sure')).toHaveTextContent('With many inputs wrong at the same time, 260 cars miss 6.5 days a year in the middle case of 32. In 1 case of 10, they miss more than 18.5.');
+    expect(screen.getByTestId('capacity-freezing')).toHaveTextContent(
+      'The full twin ran one freezing Saturday with 310 cars, two times. Under the rules as they are, 43.2% of the charges started within 30 minutes. The longest wait was 205 min. With the plan, 99.6% started within 30 minutes, and the longest wait was 44 min. Each car came home 2.7 times that day, not 1.8.');
+    expect(within(screen.getByTestId('capacity-personal')).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))).toEqual([['25', '2.8', '11', '99.3%', '140'], ['50', '3.1', '22', '98.7%', '165']]);
+    expect(screen.getByTestId('capacity-personal')).toHaveTextContent('The depot has 131 places, and 124 of the robotaxis already stand in another lot on an average night.');
+  });
+
+  it('says that the plan is agreed once the table says so, and keeps the page without cases, personal cars or a freezing day', async () => {
+    cleanup();
+    const { sure: _s, personal: _p, twin: _t, ...rest } = allYear.all_year;
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_year: { ...rest, plan: { ...rest.plan, agreed: true } } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-contract')).not.toHaveTextContent('proposal');
+    expect(screen.getByTestId('capacity-cold-plan')).toHaveTextContent('The plan for cold days is agreed. It starts');
+    for (const id of ['capacity-all-year-sure', 'capacity-freezing', 'capacity-personal']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('says where the service bays reach the limit on a Saturday, when the table has it', async () => {

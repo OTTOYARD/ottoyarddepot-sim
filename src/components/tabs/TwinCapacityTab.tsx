@@ -13,7 +13,7 @@
 // Two instruments: the full twin (the production engine, minute by minute, one run a day) and the lab's fast model, which runs
 // many days of a size with other chances each. A size counts only when both say so; the tab names the one each number is from.
 //
-// What it shows, top to bottom: the largest fleet for each season; how much of a year each size holds; the range when every input
+// What it shows, top to bottom: one size for the whole year, which is what a contract names, with the days a year that miss (Chase, 2026-12-31); the largest fleet for each season; how much of a year each size holds; the range when every input
 // is off; for the season picked, the wait at each fleet size against the 30-minute line, how often each day of the week holds, and
 // what the cars' hours went on, and why they came home (a charge and other work apart); what other rules give; what each way of
 // calling the cars home can hold; the service bays, from the lab's long calculation; many cars at once; a transformer that fails; every
@@ -30,7 +30,7 @@ import { useResearchFeed } from '@/hooks/useResearchFeed';
 import {
   HOUR_LABEL, availability, capacityFromFeed, carsText, chanceCurve, curvePoints, daysMet, fleetOf, headLevel, hourRows, levelKey, longestOfAll, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay,
   weekSizes, wholePercent, yearFleet,
-  type Bays, type Capacity, type CapacityDay, type CapacityLevel, type HardDay, type HourKind, type Outage, type SurgePoint,
+  type AllYear, type Bays, type Capacity, type CapacityDay, type CapacityLevel, type HardDay, type HourKind, type Outage, type SurgePoint,
 } from '@/lib/capacity';
 import { ctTime, shortRunId } from '@/lib/research';
 import bundled from '@/data/capacity.json';
@@ -213,6 +213,68 @@ function WhyHome({ level }: { level: CapacityLevel }) {
           </table>
         </div>
       ))}
+    </Panel>
+  );
+}
+
+/** Days a year in words a reader can hold: whole days, and the half where it tells. */
+const daysText = (n: number): string => (n < 0.75 ? 'less than 1 day' : n < 1.25 ? '1 day' : `${n < 3 ? numText(Math.round(n * 2) / 2) : Math.round(n)} days`);
+/** One size for the whole year, which is what a contract names: days a year that miss the standard, as the rules are and with the plan for cold days. */
+function WholeYear({ of, standard, posts }: { of: AllYear; standard: number; posts: number | null }) {
+  const p = of.plan, own = of.sizes.find((s) => s.fleet === of.size), sure = of.sure?.rows.find((r) => r.fleet === of.size), more = of.sizes.some((s) => s.plus5 !== null || s.plus10 !== null);
+  const cell = (n: number | null) => <td className={`${TD} text-right`}>{n === null ? '' : numText(n)}</td>, t = of.twin, lot = of.personal?.rows.some((r) => r.away !== null) ?? false;
+  return (
+    <Panel title="One size for the whole year" testId="capacity-all-year"
+      note={`The days in a year on which each fleet misses the standard. The fast model ran ${of.years} Nashville years, each day with its own weather.${posts === null ? '' : ` The depot has ${posts} fast chargers.`}`}>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-white/[0.06]">
+              <th className={TH}>Cars, all year</th><th className={`${TH} text-right`}>Rules as they are</th><th className={`${TH} text-right`}>With the plan for cold days</th>
+              {more && <><th className={`${TH} text-right`}>Plan, +5 chargers</th><th className={`${TH} text-right`}>Plan, +10 chargers</th></>}
+            </tr>
+          </thead>
+          <tbody>
+            {of.sizes.map((s) => (
+              <tr key={s.fleet} data-testid="capacity-all-year-row" className={`border-b border-white/[0.04] last:border-0 ${s.fleet === of.size ? 'font-semibold' : ''}`}>
+                <td className={TD}>{s.fleet}{s.fleet === of.size && <span className="block font-sans text-[10px] font-normal leading-3"> for a contract</span>}</td>{cell(s.now)}{cell(s.plan)}{more && <>{cell(s.plus5)}{cell(s.plus10)}</>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[11px] leading-4 text-ink" data-testid="capacity-cold-plan">
+        {p.agreed ? 'The plan for cold days is agreed.' : 'The plan for cold days is a proposal. It is not agreed, and OTTO-Q does not use it.'} It starts when the average of a day is below {numText(p.under_c)} °C. That is about {Math.round(p.days)} days a year.
+        {' '}OTTO-Q can then call a car early from {numText(p.early_pct)}% battery. A charge stops at {numText(p.charge_pct)}%. The owner of each car must agree to that.
+      </p>
+      {own && sure && (
+        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-all-year-sure">
+          Nobody measured a winter at a real depot yet. With many inputs wrong at the same time, {carsText(own.fleet)} miss {numText(sure.middle)} days a year in the middle case of {of.sure!.sets}. In 1 case of 10, they miss more than {numText(sure.one_in_ten)}.
+        </p>
+      )}
+      {t && (
+        <p className="text-[11px] leading-4 text-ink" data-testid="capacity-freezing">
+          The full twin ran one freezing Saturday with {carsText(t.now.fleet)}, two times. Under the rules as they are, {percentText(t.now.within)} of the charges started within {standard} minutes. The longest wait was {numText(t.now.longest, ' min')}.
+          {' '}With the plan, {percentText(t.plan.within)} started within {standard} minutes, and the longest wait was {numText(t.plan.longest, ' min')}.
+          {t.now.visits !== null && t.plan.visits !== null && ` Each car came home ${numText(t.plan.visits)} times that day, not ${numText(t.now.visits)}.`}
+        </p>
+      )}
+      {of.personal && (
+        <div className="space-y-1" data-testid="capacity-personal">
+          <p className="text-[11px] leading-4 text-ink">
+            Personal cars can live at the depot beside {of.personal.fleet} robotaxis. Each has its own parking place. It charges at night, on a charger that no robotaxi needs.
+            {of.parking && ` The chargers are enough for them. The limit is the parking. The depot has ${of.parking.places} places, and ${of.parking.away} of the robotaxis already stand in another lot on an average night.`}
+          </p>
+          <table className="w-full border-collapse">
+            <thead><tr className="border-b border-white/[0.06]"><th className={TH}>Personal cars</th><th className={`${TH} text-right`}>Days a year that miss, for the robotaxis</th><th className={`${TH} text-right`}>Charges a night</th><th className={`${TH} text-right`}>Done in the same night</th>{lot && <th className={`${TH} text-right`}>Robotaxis in another lot at night</th>}</tr></thead>
+            <tbody>
+              {of.personal.rows.map((r) => (
+                <tr key={r.cars} className="border-b border-white/[0.04] last:border-0"><td className={TD}>{r.cars}</td><td className={`${TD} text-right`}>{numText(r.missed)}</td><td className={`${TD} text-right`}>{Math.round(r.a_night)}</td><td className={`${TD} text-right`}>{percentText(r.same_night)}</td>{lot && <td className={`${TD} text-right`}>{r.away ?? ''}</td>}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -490,6 +552,12 @@ function Planning({ plan, pass }: { plan: NonNullable<Capacity['planning']>; pas
           </li>
         ))}
       </ol>
+      {plan.day && plan.day.planner > plan.day.never && (
+        <p className="mt-2 text-[11px] leading-4 text-ink">
+          With {carsText(plan.day.fleet)}, the planner helps most on a {plan.day.name}. The fast model ran the same {numText(plan.day.weeks)} weeks for each way.
+          With the planner, {numText(plan.day.planner)} of these {plan.day.name}s meet the standard. With the simple rule, {numText(plan.day.simple)} do. With no early call, {numText(plan.day.never)} do.
+        </p>
+      )}
     </Panel>
   );
 }
@@ -602,10 +670,18 @@ function View({ cap }: { cap: Capacity }) {
   const day = cap.days.find((d) => d.kind === kind) ?? cap.days[0], s = cap.site, model = cap.days.some((d) => d.chance.length);
   const allYear = cap.year?.sizes.find((x) => x.fleet === cap.promise?.fleet), planYear = cap.year?.sizes.find((x) => x.fleet === cap.plan_with?.fleet);
   const mostYear = cap.year?.sizes.find((x) => x.fleet === cap.week && x !== allYear && x !== planYear);
+  const one = cap.all_year, own = one?.sizes.find((x) => x.fleet === one.size);
   return (
     <div className="space-y-3" data-testid="capacity-view">
       <div className="space-y-1 px-0.5">
-        <h3 className="text-[13px] font-semibold text-ink">The largest fleet that one depot looks after</h3>
+        {one && own && (
+          <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-contract">
+            One size for the whole year: <span className="font-semibold">{carsText(own.fleet)}</span>. A contract runs all year, so this is the size for a contract.
+            {own.plan !== null && ` With a plan for cold days, ${carsText(own.fleet)} miss the standard on about ${daysText(own.plan)} a year.`}{own.now !== null && own.plan !== null && ` Without the plan, they miss it on about ${daysText(own.now)}.`}
+            {!one.plan.agreed && ' The plan is a proposal.'}{cap.week !== null && cap.week > own.fleet && ' In warm months, the depot can look after more cars.'}
+          </p>
+        )}
+        <h3 className="text-[13px] font-semibold text-ink">{one && own ? 'The most, in a mild week' : 'The largest fleet that one depot looks after'}</h3>
         {cap.week !== null && (
           <p className="text-[12.5px] leading-5 text-ink" data-testid="capacity-week">
             {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
@@ -626,6 +702,7 @@ function View({ cap }: { cap: Capacity }) {
           The standard: at least {cap.pass_pct} of 100 jobs start within {cap.standard_min} minutes{model && cap.week === null ? `, on at least ${cap.pass_pct} of 100 days` : ''}. The time starts when the car is at the depot and is free for the job.{cap.drive_home !== null && ` The drive home comes before that. It takes ${numText(cap.drive_home)} minutes on average.`}{cap.riders_pct !== null && ` From 8 AM to 10 PM, riders must get at least ${numText(cap.riders_pct)}% of the car-hours they ask for. No car can use up its battery.`} {model && cap.week !== null && `Each day of the week must meet it at least ${cap.pass_pct} times in 100. `}Each number is the largest fleet tested that meets it.
         </p>
       </div>
+      {one && <WholeYear of={one} standard={cap.standard_min} posts={s?.posts ?? null} />}
       <Kinds cap={cap} picked={day.kind} onPick={setKind} />
       <RecordedDays />
       {cap.year && <Year year={cap.year} fleet={cap.week} standard={cap.standard_min} pass={cap.pass_pct} />}

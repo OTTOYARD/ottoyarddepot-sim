@@ -7,6 +7,7 @@ import {
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
 import weekFixture from '@/components/tabs/__fixtures__/capacity.week.json';
+import allYear from '@/components/tabs/__fixtures__/capacity.allYear.json';
 
 const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
 
@@ -114,6 +115,17 @@ describe('a table with one fleet for the whole week', () => {
     for (const none of [{ tried: [] }, { rows: [] }, { least: [] }, { least: [{ fleet: 310, day: 'saturday', within_30: 15 }] }]) expect(worst(none)).toBeNull();
     expect([week.worst_hour, week.riders_pct, week.drive_home]).toEqual([null, null, null]);
   });
+  it('reads one size for the whole year, and drops what it cannot count', () => {
+    const y = readCapacity({ ...weekFixture, all_year: allYear.all_year })!.all_year!;
+    expect([y.size, y.mark, y.freezing, y.plan]).toEqual([260, 7, 17, { under_c: 5, early_pct: 40, charge_pct: 80, days: 48.3, agreed: false }]);
+    expect(y.sizes).toEqual([{ fleet: 210, now: 6.2, plan: 0.4, plus5: null, plus10: null }, { fleet: 260, now: 12.3, plan: 2.9, plus5: null, plus10: null }, { fleet: 310, now: 26.1, plan: 8.8, plus5: 4.2, plus10: 2.2 }]);
+    expect(y.sure).toEqual({ sets: 32, rows: [{ fleet: 260, middle: 6.5, one_in_ten: 18.5, most: 36 }, { fleet: 310, middle: 21, one_in_ten: 44, most: 80 }] });
+    expect([y.personal?.fleet, y.personal?.rows.map((r) => [r.cars, r.away]), y.parking, y.twin?.plan.within, y.twin?.now.longest]).toEqual([260, [[25, 140], [50, 165]], { places: 131, away: 124, one_in_20: 138 }, 99.6, 205]);
+    expect(readCapacity(weekFixture)!.all_year).toBeNull();
+    expect(readCapacity({ ...weekFixture, all_year: { ...allYear.all_year, rows: [] } })!.all_year).toBeNull();
+    expect(readCapacity({ ...weekFixture, all_year: { ...allYear.all_year, twin: { ...allYear.all_year.twin, with_plan: null }, sure: 'x' } })!.all_year).toMatchObject({ twin: null, sure: null });
+  });
+
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);

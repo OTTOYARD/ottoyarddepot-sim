@@ -1,0 +1,299 @@
+{
+ "what": "Made-up numbers in the shape of capacity.json's all_year block. Tests only.",
+ "all_year": {
+  "years": 3,
+  "chargers": 30,
+  "days_a_year_under": {
+   "-5": 4,
+   "0": 17,
+   "2": 26,
+   "5": 48,
+   "10": 99
+  },
+  "plan": {
+   "under_c": 5,
+   "early_from_pct": 40,
+   "charge_to_pct": 80,
+   "days_a_year": 48.3,
+   "agreed": false
+  },
+  "mark_days": 7,
+  "rows": [
+   {
+    "fleet": 310,
+    "as_it_is": {
+     "missed": 26.1,
+     "days_pct": 92.8,
+     "within": 97,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan": {
+     "missed": 8.8,
+     "days_pct": 97.6,
+     "within": 98.9,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan_35": {
+     "missed": 4.2,
+     "days_pct": 98.8,
+     "within": 99.4,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan_40": {
+     "missed": 2.2,
+     "days_pct": 99.4,
+     "within": 99.7,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "measured_heat": {
+     "as_it_is": null,
+     "with_plan": null
+    }
+   },
+   {
+    "fleet": 210,
+    "as_it_is": {
+     "missed": 6.2,
+     "days_pct": 98.3,
+     "within": 99,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan": {
+     "missed": 0.4,
+     "days_pct": 99.9,
+     "within": 99.9,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan_35": null,
+    "with_plan_40": null,
+    "measured_heat": {
+     "as_it_is": null,
+     "with_plan": null
+    }
+   },
+   {
+    "fleet": 260,
+    "as_it_is": {
+     "missed": 12.3,
+     "days_pct": 96.6,
+     "within": 98,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan": {
+     "missed": 2.9,
+     "days_pct": 99.2,
+     "within": 99.7,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     }
+    },
+    "with_plan_35": null,
+    "with_plan_40": null,
+    "measured_heat": {
+     "as_it_is": null,
+     "with_plan": null
+    }
+   }
+  ],
+  "sure": {
+   "sets": 32,
+   "rows": [
+    {
+     "way": "as the rules are",
+     "fleet": 260,
+     "least": 2,
+     "middle": 19,
+     "mean": 21.4,
+     "one_in_ten_over": 33,
+     "most": 60,
+     "at_most_the_mark": 3,
+     "moves": {
+      "heat in the cabin": 0.7
+     }
+    },
+    {
+     "way": "with the plan",
+     "fleet": 260,
+     "least": 0,
+     "middle": 6.5,
+     "mean": 9.1,
+     "one_in_ten_over": 18.5,
+     "most": 36,
+     "at_most_the_mark": 18,
+     "moves": {
+      "heat in the cabin": 0.7
+     }
+    },
+    {
+     "way": "with the plan",
+     "fleet": 310,
+     "least": 3,
+     "middle": 21,
+     "mean": 25.0,
+     "one_in_ten_over": 44,
+     "most": 80,
+     "at_most_the_mark": 4,
+     "moves": {
+      "heat in the cabin": 0.7
+     }
+    }
+   ]
+  },
+  "size": 260,
+  "personal": {
+   "fleet": 260,
+   "rows": [
+    {
+     "cars": 50,
+     "missed": 3.1,
+     "days_pct": 99.2,
+     "within": 99.7,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     },
+     "charges_a_night": 21.6,
+     "same_night_pct": 98.7,
+     "most_nights_late": 4,
+     "post_hours_a_night": 15.8,
+     "parked_away": 165
+    },
+    {
+     "cars": 25,
+     "missed": 2.8,
+     "days_pct": 99.2,
+     "within": 99.7,
+     "longest_run": 4,
+     "flat_a_year": 0,
+     "on_a_missed_day": {
+      "within": 82.1,
+      "avg": 27.0
+     },
+     "under_5": {
+      "visits": 1.6,
+      "riders": 98.1,
+      "within": 90.2
+     },
+     "charges_a_night": 10.8,
+     "same_night_pct": 99.3,
+     "most_nights_late": 4,
+     "post_hours_a_night": 7.9,
+     "parked_away": 140
+    }
+   ]
+  },
+  "twin": {
+   "as_it_is": {
+    "run": "aaaaaaaa-0000-4000-8000-000000000001",
+    "fleet": 310,
+    "air_c": 0,
+    "charges": 540,
+    "within": 43.2,
+    "avg": 55.0,
+    "longest": 205,
+    "visits": 1.8
+   },
+   "with_plan": {
+    "run": "aaaaaaaa-0000-4000-8000-000000000002",
+    "fleet": 310,
+    "air_c": 0,
+    "charges": 810,
+    "within": 99.6,
+    "avg": 3.0,
+    "longest": 44,
+    "visits": 2.7
+   }
+  },
+  "parking": {
+   "places": 131,
+   "most_a_night": 124,
+   "one_night_in_20_over": 138,
+   "most": 142
+  }
+ }
+}
