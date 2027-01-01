@@ -39,6 +39,11 @@ day. `record_day.py pack` keeps what the yard draws (state, stall and battery of
 on site, holds and faults on stalls), with the day's score from `score_day.py`. A field the recording does not carry is
 absent from the rebuilt snapshot, and is never filled in.
 
+One state is written more exactly than the snapshot has it. The engine parks a car that is ready in `staged_awaiting_service`
+when it thinks of a top-off for idle cars, and its own step for that car still says "ready". The page would count such a car
+among the cars that wait. With `--db` (the day's database) `pack` reads that step from the run's events and writes the car as
+`staged_for_departure`. The days in the list are packed this way.
+
 With `score_day.py --clock` the score also carries what the charts need, and `pack` puts it in the file:
 
 | key | what it holds |
@@ -59,7 +64,7 @@ To add one, in otto-q-core, folder `lab/research/p4_max_throughput`, on the comp
 ```bash
 /var/tmp/ottoq_lab_venv/bin/python -I record_day.py follow <database> --out day.jsonl      # while the day runs
 /var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --out clock.jsonl
-python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --out <name>.json
+/var/tmp/ottoq_lab_venv/bin/python -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --db <database> --out <name>.json
 ```
 
 `score_day.py` scores the last 24 hours of a run. For one day of a longer run (a weekend), give it the end of that day, and give
@@ -67,7 +72,7 @@ python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --out 
 
 ```bash
 /var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --until 2026-09-20T11:00:00+00:00 --out clock.jsonl
-python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from 2026-09-19T11:00:00+00:00 --hours 24 --out <name>.json
+/var/tmp/ottoq_lab_venv/bin/python -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from 2026-09-19T11:00:00+00:00 --hours 24 --db <database> --out <name>.json
 ```
 
 `pack` takes the score of the same run whose day starts then.
