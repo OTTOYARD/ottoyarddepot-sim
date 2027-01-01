@@ -72,14 +72,14 @@ python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from
 
 `pack` takes the score of the same run whose day starts then.
 
-The days in the list are of the final rules of the lab, each with 375 cars. Chase settled four of these rules (otto-q-core `CLAUDE.md`, rule 9). On 2026-12-30:
+The days in the list are of the final rules of the lab. Chase settled four of these rules (otto-q-core `CLAUDE.md`, rule 9). On 2026-12-30:
 no car works with an open fault, a scheduled wash waits for the next visit, and a car that is known to be dirty comes home. On 2026-12-31: a car that only
 needs a charge comes home between 15 and 20% battery.
 
 | name | the day | what it shows |
 |---|---|---|
-| `friday-375` | a mild Friday, run 37eb6f9b | the standard holds: no charge waits over 14 minutes |
-| `saturday-375` | the Saturday after it, the same run | the busiest day of the week: no charge waits over 16 minutes |
+| `saturday-400` | a mild Saturday with 400 cars, run d5c75533 | the busiest day of the week: no charge waits over 22 minutes |
+| `friday-400` | the Friday before it, the same run | the standard holds: no charge waits over 23 minutes |
 
 ## What it shows
 
