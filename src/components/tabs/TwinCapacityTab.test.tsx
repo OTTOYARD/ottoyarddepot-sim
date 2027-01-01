@@ -410,8 +410,22 @@ describe('a table whose sizes at the edge have more weeks than the others', () =
     expect(t).toHaveTextContent('The fast model ran at least 48 weeks for each fleet size, and 672 weeks for the sizes at the limit.');
     expect(within(t).getAllByRole('row').slice(1, 4).map((r) => r.textContent)).toEqual([
       '385100%100%100%100%100%100%100%Meets it', '410100%100%100%100%99%95%99%Meets it', '435100%100%100%100%95%85%93%Does not']);
+    expect(t).not.toHaveTextContent('too near');
     fireEvent.click(kind('July week'));       // the many weeks are weeks of the mild season only
     expect(screen.getByTestId('capacity-days')).not.toHaveTextContent('672');
+  });
+
+  it('says that a size right on the mark is too near to count, and not that it is too many', async () => {
+    const by = (friday: number, saturday: number) => ({ monday: 672, tuesday: 672, wednesday: 672, thursday: 672, friday, saturday, sunday: 672 });
+    const all_weeks = { weeks: 672, day: 'saturday', rows: [{ fleet: 410, held: 660, held_pct: 98.2, by_day: by(672, 660) }, { fleet: 435, held: 641, held_pct: 95.4, by_day: by(670, 641) }] };
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_weeks } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-week')).toHaveTextContent('410 cars is the limit: about 1 Saturday in 56 does not meet the standard. With 435 cars it is 1 in 22. That is too near the mark of 1 in 20.');
+    expect(screen.getByTestId('capacity-week')).not.toHaveTextContent('too many');
+    const t = screen.getByTestId('capacity-days');
+    expect(within(t).getAllByRole('row')[3].textContent).toBe('435100%100%100%100%99%95%100%Does not');
+    expect(t).toHaveTextContent('With 435 cars, the weakest day is too near 95 in 100 to count.');
   });
 });
 

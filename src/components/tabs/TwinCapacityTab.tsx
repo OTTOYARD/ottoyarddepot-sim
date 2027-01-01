@@ -365,8 +365,12 @@ function Range({ cap, range, kind }: { cap: Capacity; range: NonNullable<Capacit
 }
 
 /** The days of the week at the fleet sizes around the limit: how many of each meet the standard. */
+/** "95 of 100 meet it" as "1 in 20 may miss it" */
+const oneIn = (pass: number) => Math.round(100 / (100 - pass));
+
 function Week({ day, limit, edge }: { day: CapacityDay; limit: number; edge: Capacity['edge'] }) {
   const rows = weekSizes(day, day.kind === 'mild week' ? edge?.week : []), of = rows.map((r) => r.week[0].days), weeks = Math.min(...of), most = Math.max(...of);      // the sizes at the edge have more weeks than the others, so the cells are shares
+  const near = rows.filter((r) => !r.pass && r.week.every((w) => 100 * w.days_pass >= limit * w.days));      // each cell is at the mark or over it, and the size still does not count
   if (!rows.length) return null;
   return (
     <Panel title={`Each day of the week, ${day.kind}`} testId="capacity-days"
@@ -385,7 +389,7 @@ function Week({ day, limit, edge }: { day: CapacityDay; limit: number; edge: Cap
           </tbody>
         </table>
       </div>
-      <p className="text-[10.5px] leading-4 text-ink">A fleet meets the standard when each day of the week holds at least {limit} times in 100. Riders ask for the most cars on Friday and Saturday.</p>
+      <p className="text-[10.5px] leading-4 text-ink">A fleet meets the standard when each day of the week holds at least {limit} times in 100. Riders ask for the most cars on Friday and Saturday.{near.map((r) => ` With ${carsText(r.fleet)}, the weakest day is too near ${limit} in 100 to count.`)}</p>
     </Panel>
   );
 }
@@ -687,7 +691,7 @@ function View({ cap }: { cap: Capacity }) {
             {cap.edge ? 'About ' : ''}<span className="font-semibold">{carsText(cap.week)}</span> {cap.edge ? 'in' : 'on every day of'} a mild week. Riders ask for the most cars on Friday and Saturday.
             {cap.edge && ` ${carsText(cap.week)} is the limit: about 1 ${cap.edge.day} in ${cap.edge.one_in} does not meet the standard.`}
             {cap.edge?.under && ` With ${carsText(cap.edge.under.fleet)} it is 1 in ${cap.edge.under.one_in}.`}
-            {cap.edge?.over && ` With ${carsText(cap.edge.over.fleet)} it is 1 in ${cap.edge.over.one_in}, and that is too many.`}
+            {cap.edge?.over && ` With ${carsText(cap.edge.over.fleet)} it is 1 in ${cap.edge.over.one_in}${cap.edge.over.one_in < oneIn(cap.pass_pct) ? ', and that is too many' : `. That is too near the mark of 1 in ${oneIn(cap.pass_pct)}`}.`}
             {cap.way_back !== null && ` This does not count the time of the drive back to the riders. With that time, the limit is ${carsText(cap.way_back)}.`}
           </p>
         )}
