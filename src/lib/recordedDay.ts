@@ -26,6 +26,8 @@ export interface DayRules {
   charge_target_pct?: number; charge_target_lowest_pct?: number;
   /** hours the planner looks ahead, 0 when it does not; and the most battery at which it may then call a car early */
   look_ahead_h?: number; ahead_max_pct?: number;
+  /** the battery at which a car is called for a charge at once; 0 or absent in a day from before that rule, when a car worked on to about 10% */
+  return_by_pct?: number;
   battery_cooled_while_charging?: boolean;
   /** the dirt on its sensors, 0 to 1, from which a car can come early for a clean before a rush; 0 when no car does */
   sensor_early?: number;

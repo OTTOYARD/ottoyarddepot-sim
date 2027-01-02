@@ -2,17 +2,19 @@
 // throws, and never turns a missing number into a 0. The fixture's numbers are made up.
 import { describe, expect, it } from 'vitest';
 import {
-  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, usualLevels, weakestDay, weekSizes, wholePercent,
+  CAPACITY_SLUG, availability, capacityFromFeed, carsText, curvePoints, fleetOf, headDays, headLevel, hourRows, levelKey, longestOfAll, longestWait, numText, otherRules, percentText, readCapacity, strictYear, usualLevels, weakestDay, weekSizes, wholePercent,
 } from '@/lib/capacity';
 import type { ResearchFeed } from '@/lib/ottoTwin';
 import fixture from '@/components/tabs/__fixtures__/capacity.twoKinds.json';
 import weekFixture from '@/components/tabs/__fixtures__/capacity.week.json';
+import allYear from '@/components/tabs/__fixtures__/capacity.allYear.json';
 
 const cap = readCapacity(fixture)!, [mild, cold] = cap.days;
 
 describe('wholePercent', () => {
-  it('never calls a share 100% when some days missed', () => {
-    expect([100, 99.96, 99.6, 99.4, 85.6, 0].map(wholePercent)).toEqual(['100%', '99%', '99%', '99%', '86%', '0%']);
+  it('rounds down, so that no share is 100% when some days missed, and none looks as if it met a mark that it missed', () => {
+    expect([100, 99.96, 99.6, 99.4, 94.9, 85.6, 0].map(wholePercent)).toEqual(['100%', '99%', '99%', '99%', '94%', '85%', '0%']);
+    expect(wholePercent(100 * (57 / 100))).toBe('57%');      // 56.99999999999999 to a computer
   });
 });
 
@@ -78,16 +80,30 @@ describe('a table with one fleet for the whole week', () => {
   it('reads how near the limit the size for the week is, and says nothing when no day was missed or the size was not played', () => {
     const all_weeks = { weeks: 432, day: 'saturday', rows: [{ fleet: 435, held_pct: 86.8 }, { fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 97.7 }] };
     const edge = (more: object) => readCapacity({ ...weekFixture, all_weeks: { ...all_weeks, ...more } })?.edge;
-    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, week: [] });
+    expect(edge({})).toEqual({ weeks: 432, day: 'Saturday', one_in: 20, under: { fleet: 385, one_in: 43 }, over: { fleet: 435, one_in: 8 }, week: [] });
     // 5 of 432 missed is 1 in 86. The rounded percent, 98.8, would say 1 in 83
     expect(edge({ rows: [{ fleet: 410, held: 410, held_pct: 94.9 }, { fleet: 385, held: 427, held_pct: 98.8 }] })).toMatchObject({ one_in: 20, under: { fleet: 385, one_in: 86 } });
     expect(edge({ rows: [{ fleet: 410, held: 432, held_pct: 100 }] })).toBeNull();
     const by_day = { monday: 432, tuesday: 432, wednesday: 432, thursday: 432, friday: 430, saturday: 410, sunday: 431 };
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day }] })?.week.map((r) => [r.fleet, r.days.map((d) => `${d.days_pass} of ${d.days}`)[5]])).toEqual([[410, '410 of 432']]);
     expect(edge({ rows: [{ fleet: 410, held_pct: 94.9, by_day: { monday: 432 } }] })?.week).toEqual([]);
-    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })?.under).toBeNull();
+    expect(edge({ rows: [{ fleet: 410, held_pct: 94.9 }, { fleet: 385, held_pct: 100 }] })).toMatchObject({ under: null, over: null });
     for (const none of [{ rows: [] }, { rows: [{ fleet: 410, held_pct: 100 }] }, { rows: [{ fleet: 385, held_pct: 97.7 }] }, { rows: [{ fleet: 410 }] }, { day: 7 }, { weeks: null }]) expect(edge(none)).toBeNull();
     expect([week.edge, cap.edge]).toEqual([null, null]);
+  });
+  it('reads what a return percentage costs, lowest battery first, and says nothing without the rule of the table or with nothing beside it', () => {
+    const at = (largest: number | null, visits: number | null = null) => ({ largest, visits }), kinds = (a: number | null, b: number | null, v = 1) => ({ 'mild week': at(a, v), 'January week': at(b) });
+    const rows = [{ latest: 20, earliest: 25, also: '', seasons: kinds(300, 90) }, { latest: 15, earliest: 20, also: 'works on', seasons: kinds(435, 110) },
+      { latest: 15, earliest: 20, also: '', rule: true, seasons: kinds(410, 110, 1.05) }, { latest: 40, earliest: 45, also: '', seasons: kinds(210, null) }];
+    const read = (r: unknown) => readCapacity({ ...weekFixture, returns: { rows: r } })?.returns;
+    expect(read(rows)?.kinds).toEqual(['mild week', 'January week']);
+    expect(read(rows)?.rows.map((r) => [r.latest, r.earliest, r.works_on, r.rule, ...r.largest])).toEqual([
+      [15, 20, false, true, 410, 110], [15, 20, true, false, 435, 110], [20, 25, false, false, 300, 90], [40, 45, false, false, 210, null]]);
+    expect(read(rows)?.rows[0].visits).toBe(1.05);
+    // a window with no size at all is left out, and a season that a row does not have stays empty
+    expect(read([rows[2], { latest: 50, earliest: 55, seasons: kinds(null, null) }, { latest: 10, earliest: 20, seasons: { 'mild week': at(435, 1) } }])?.rows.map((r) => r.largest)).toEqual([[435, null], [410, 110]]);
+    for (const none of [undefined, null, 'x', [], [rows[2]], [rows[0], rows[1]], [{ latest: 15 }, { rule: true }]]) expect(read(none)).toBeNull();
+    expect([week.returns, cap.returns]).toEqual([null, null]);
   });
   it('reads the size with the drive back to the riders counted, and only when it is smaller', () => {
     const back = (rows: unknown) => readCapacity({ ...weekFixture, easy: { rows } })?.way_back, row = (largest: unknown) => [{ what: 'as it is', largest: 410 }, { what: 'a car drives to the riders first, 11 to 12 minutes after each visit', largest }];
@@ -100,6 +116,41 @@ describe('a table with one fleet for the whole week', () => {
     for (const none of [{ tried: [] }, { rows: [] }, { least: [] }, { least: [{ fleet: 310, day: 'saturday', within_30: 15 }] }]) expect(worst(none)).toBeNull();
     expect([week.worst_hour, week.riders_pct, week.drive_home]).toEqual([null, null, null]);
   });
+  it('reads one size for the whole year, and drops what it cannot count', () => {
+    const y = readCapacity({ ...weekFixture, all_year: allYear.all_year })!.all_year!;
+    expect([y.size, y.mark, y.freezing, y.plan]).toEqual([260, 7, 17, { under_c: 5, early_pct: 40, charge_pct: 80, days: 48.3, evening: true, agreed: false }]);
+    expect(y.sizes.map((s) => [s.fleet, s.now, s.plan, s.plus5, s.plus10])).toEqual([[210, 6.2, 0.4, null, null], [260, 12.3, 2.9, null, null], [310, 26.1, 8.8, 4.2, 2.2]]);
+    expect(y.sure).toEqual({ sets: 32, rows: [{ fleet: 260, middle: 6.5, one_in_ten: 18.5, most: 36, now: { middle: 19, one_in_ten: 33 } }, { fleet: 310, middle: 21, one_in_ten: 44, most: 80, now: null }] });
+    expect([y.personal?.fleet, y.personal?.rows.map((r) => [r.cars, r.away]), y.parking, y.twin?.plan.within, y.twin?.now.longest]).toEqual([260, [[25, 140], [50, 165]], { places: 131, away: 124, one_in_20: 138 }, 99.6, 205]);
+    expect(readCapacity(weekFixture)!.all_year).toBeNull();
+    expect(readCapacity({ ...weekFixture, all_year: { ...allYear.all_year, rows: [] } })!.all_year).toBeNull();
+    expect(readCapacity({ ...weekFixture, all_year: { ...allYear.all_year, twin: { ...allYear.all_year.twin, with_plan: null }, sure: 'x' } })!.all_year).toMatchObject({ twin: null, sure: null });
+  });
+
+  it('reads what the average of a year hides: January, and the weakest day of the week', () => {
+    const y = readCapacity({ ...weekFixture, all_year: allYear.all_year })!.all_year!;
+    expect([y.sizes[1].january, y.sizes[1].weakest]).toEqual([{ now: { pct: 79.4, missed: 6.4 }, plan: { pct: 93.6, missed: 2 } }, { now: { day: 'Saturday', pct: 93.1 }, plan: { day: 'Saturday', pct: 98.2 } }]);
+    // each day of the week by itself at least so many times in 100: a harder test than all days together
+    expect([strictYear(y, 95, 'now'), strictYear(y, 95, 'plan'), strictYear(y, 80, 'now'), strictYear(y, 99.5, 'now')]).toEqual([210, 260, 310, null]);
+    const bare = { ...allYear.all_year, plan: { ...allYear.all_year.plan, from_the_evening_before: undefined }, rows: allYear.all_year.rows.map(({ fleet, as_it_is }) => ({ fleet, as_it_is: { missed: as_it_is.missed, weekdays_pct: { monday: 99 } } })) };
+    const old = readCapacity({ ...weekFixture, all_year: bare })!.all_year!;      // a table that does not split the year
+    expect([old.plan.evening, old.sizes[0].january, old.sizes[0].weakest, strictYear(old, 95, 'now')]).toEqual([false, { now: null, plan: null }, { now: null, plan: null }, null]);
+  });
+  it('reads the most without the planner, the same weeks with other fleets, and the fleets of other kinds of car', () => {
+    const rows = ['planner', 'simple', 'never early'].map((way, i) => ({ way, days_pass: { friday: 330 - i, saturday: 320 - 50 * i } }));
+    const planning = { ...weekFixture.planning, steps: [{ ...weekFixture.planning.steps[0], way: 'never early' }, weekFixture.planning.steps[1]], by_day: { fleet: 410, weeks: 336, rows, other_fleets: [{ fleet: 385, weeks: 144, rows }, { fleet: 360, weeks: 144 }] } };
+    const c = readCapacity({ ...weekFixture, planning, kinds_of_car: { rows: [{ what: 'each car is one model', largest: 185 }, { what: 'each car is one other model', least: 310, largest: 535 }, { what: 'never held', largest: null }] } })!;
+    expect([c.planning!.never, c.planning!.others]).toEqual([110, [{ fleet: 385, weeks: 144, name: 'Saturday', planner: 320, simple: 270, never: 220 }]]);
+    expect(c.kinds_of_car).toEqual([{ what: 'each car is one model', least: null, largest: 185 }, { what: 'each car is one other model', least: 310, largest: 535 }]);
+    expect([week.planning!.never, week.planning!.others, week.kinds_of_car]).toEqual([null, [], []]);
+  });
+  it('reads that the larger fleets miss by only a little on one exact number', () => {
+    const at = { 'mild week': { largest: 235, visits: 1.1 } }, near = { kind: 'mild week', day: 'saturday', least: 260, most: 385, from_100: 91, to_100: 94 };
+    const read = (just_misses: unknown) => readCapacity({ ...weekFixture, returns: { rows: [{ latest: 15, earliest: 20, rule: true, seasons: at }, { latest: 20, earliest: 20, seasons: at, just_misses }] } })!.returns!.rows.map((r) => r.near);
+    expect(read(near)).toEqual([null, { least: 260, most: 385, day: 'Saturday', from: 91, to: 94 }]);
+    for (const none of [undefined, null, {}, { ...near, day: 3 }, { ...near, to_100: null }]) expect(read(none)).toEqual([null, null]);
+  });
+
   it('reads three years, their months, and the range when every input is off', () => {
     expect([week.year?.years, week.year?.sizes[2].within, week.year?.sizes[2].months.length]).toEqual([3, 91.6, 12]);
     expect([cap.year?.years, cap.year?.sizes[2].months]).toEqual([1, []]);
@@ -142,8 +193,14 @@ describe('what the tab works out', () => {
     expect(curvePoints({ ...mild, levels: one, sizes: [] }).map((p) => p.pass)).toEqual([true, false, false]);
   });
   it('gives each other rule its largest fleet that meets the standard, or the size that does not', () => {
-    expect(otherRules(mild)).toEqual([{ arm: 'charged to 90%', largest: 510, failed: null }, { arm: 'battery only', largest: null, failed: 310 }]);
+    expect(otherRules(mild)).toEqual([{ arm: 'charged to 90%', largest: 510, failed: null, days: 1 }, { arm: 'battery only', largest: null, failed: 310, days: 1 }]);
     expect(otherRules(cold)).toEqual([]);
+  });
+  it('takes the visits and the average wait over every day like the one that stands for the kind, each charge counted once', () => {
+    expect(headDays(mild)).toEqual({ days: 2, day: '', visits: 451, wait: 2 });
+    const more = { ...mild, levels: mild.levels.map((l) => (l.run === headLevel(mild)!.run ? { ...l, visits: 300, charge: { ...l.charge!, n: 1353 } } : l)) };
+    expect(headDays(more)).toMatchObject({ visits: 376, wait: 2.1 });      // 1.8 min for 451 charges and 2.2 min for 1,353
+    expect(headDays({ ...mild, levels: [] })).toBeNull();
   });
   it('counts a car that is out or ready as one that can take a rider, and leaves out what rounds to 0', () => {
     const l = headLevel(mild)!;
@@ -163,6 +220,11 @@ describe('what the tab works out', () => {
 describe('words', () => {
   it('writes a dash for nothing, and thousands with a comma', () => {
     expect([numText(null, ' min'), numText(1008), numText(2.04, ' min'), carsText(null), carsText(1), carsText(1200)]).toEqual(['—', '1,008', '2 min', '—', '1 car', '1,200 cars']);
+  });
+  it('writes a date of the table in words, and leaves a number that is no date', () => {
+    const t = { ...weekFixture, assumes: ['The software called them until 2027-01-01, at 40 to 45%.', 'Run 2027-13-01 is no date.'], planning: { ...weekFixture.planning, steps: [{ ...weekFixture.planning.steps[0], what: 'the rule until 2026-12-30: near 10%' }] } };
+    const c = readCapacity(t)!;
+    expect([c.assumes[0], c.assumes[1], c.planning!.steps[0].what]).toEqual(['The software called them until January 1, 2027, at 40 to 45%.', 'Run 2027-13-01 is no date.', 'the rule until December 30, 2026: near 10%']);
   });
   it('does not call a day with a miss 100%', () => {
     expect([percentText(100), percentText(99.97), percentText(99.6), percentText(null)]).toEqual(['100%', 'over 99.9%', '99.6%', '—']);

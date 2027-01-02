@@ -39,6 +39,11 @@ day. `record_day.py pack` keeps what the yard draws (state, stall and battery of
 on site, holds and faults on stalls), with the day's score from `score_day.py`. A field the recording does not carry is
 absent from the rebuilt snapshot, and is never filled in.
 
+One state is written more exactly than the snapshot has it. The engine parks a car that is ready in `staged_awaiting_service`
+when it thinks of a top-off for idle cars, and its own step for that car still says "ready". The page would count such a car
+among the cars that wait. With `--db` (the day's database) `pack` reads that step from the run's events and writes the car as
+`staged_for_departure`. The days in the list are packed this way.
+
 With `score_day.py --clock` the score also carries what the charts need, and `pack` puts it in the file:
 
 | key | what it holds |
@@ -59,7 +64,7 @@ To add one, in otto-q-core, folder `lab/research/p4_max_throughput`, on the comp
 ```bash
 /var/tmp/ottoq_lab_venv/bin/python -I record_day.py follow <database> --out day.jsonl      # while the day runs
 /var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --out clock.jsonl
-python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --out <name>.json
+/var/tmp/ottoq_lab_venv/bin/python -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --db <database> --out <name>.json
 ```
 
 `score_day.py` scores the last 24 hours of a run. For one day of a longer run (a weekend), give it the end of that day, and give
@@ -67,21 +72,19 @@ python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --out 
 
 ```bash
 /var/tmp/ottoq_lab_venv/bin/python -I score_day.py <database> --clock --until 2026-09-20T11:00:00+00:00 --out clock.jsonl
-python3 -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from 2026-09-19T11:00:00+00:00 --hours 24 --out <name>.json
+/var/tmp/ottoq_lab_venv/bin/python -I record_day.py pack day.jsonl --name <name> --score clock.jsonl --from 2026-09-19T11:00:00+00:00 --hours 24 --db <database> --out <name>.json
 ```
 
 `pack` takes the score of the same run whose day starts then.
 
-The days in the list are of the final rules of the lab, each with 450 cars. Chase settled three of these rules on 2026-12-30 (otto-q-core `CLAUDE.md`,
-rule 9): no car works with an open fault, a scheduled wash waits for the next visit, and a car that is known to be dirty comes home.
+The days in the list are of the final rules of the lab. Chase settled four of these rules (otto-q-core `CLAUDE.md`, rule 9). On 2026-12-30:
+no car works with an open fault, a scheduled wash waits for the next visit, and a car that is known to be dirty comes home. On 2026-12-31: a car that only
+needs a charge comes home between 15 and 20% battery.
 
 | name | the day | what it shows |
 |---|---|---|
-| `friday-450` | a mild Friday, run 03fa9600 | the standard holds: no charge waits over 13 minutes |
-| `saturday-450` | the Saturday after it, the same run | the busiest day of the week |
-| `friday-450-no-plan` | the same Friday with the same cars, run ab689f59, but OTTO-Q does not plan the chargers | the standard does not hold: 62 of 527 charges wait over 30 minutes, the longest 100 |
-
-The last one is there to be played beside the first. The depot, the cars and the riders are the same. Only the call home differs.
+| `saturday-400` | a mild Saturday with 400 cars, run d5c75533 | the busiest day of the week: no charge waits over 22 minutes |
+| `friday-400` | the Friday before it, the same run | the standard holds: no charge waits over 23 minutes |
 
 ## What it shows
 
