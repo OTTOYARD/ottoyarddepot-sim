@@ -195,7 +195,7 @@ function WhyHome({ level }: { level: CapacityLevel }) {
     <Panel title={`Why ${carsText(level.fleet)} come home${level.day ? ` on a ${level.day}` : ''}`} testId="capacity-why">
       {c && (
         <p className="text-[11px] leading-4 text-ink">
-          OTTO-Q called {carsText(c.n)} only to charge. Half of them had less than {numText(c.median)}% battery, and none had more than {numText(Math.ceil(c.most))}%.{c.over_20 > 0 && ` ${numText(c.over_20)} of 100 had more than 20%.`}
+          OTTO-Q called {carsText(c.n)} only to charge. Half of them had {numText(c.median)}% battery or less, and none had more than {numText(Math.ceil(c.most))}%.{c.over_20 > 0 && ` ${numText(c.over_20)} of 100 had more than 20%.`}
         </p>
       )}
       {(['charge', 'service'] as const).map((main) => why[main].length > 0 && (
@@ -350,7 +350,7 @@ function Range({ cap, range, kind }: { cap: Capacity; range: NonNullable<Capacit
       </p>
       {cap.margin && cap.margin.also_if.length > 0 && (
         <div className="text-[11px] leading-4 text-ink" data-testid="capacity-margin">
-          <p>One small error is enough to lower the most to {carsText(cap.margin.fleet)}. Each of these does it:</p>
+          <p>One small error is enough to lower the most to {carsText(cap.margin.fleet)}. {cap.margin.also_if.length === 1 ? 'This one does it:' : 'Each of these does it:'}</p>
           <ul className="list-disc pl-4">{cap.margin.also_if.map((x) => <li key={x}>{x.charAt(0).toUpperCase() + x.slice(1)}</li>)}</ul>
         </div>
       )}
@@ -733,7 +733,8 @@ export function TwinCapacityTab() {
   const { feed } = useResearchFeed();
   const fromFeed = useMemo(() => capacityFromFeed(feed), [feed]);
   const cap = fromFeed ?? BUNDLED;
-  const n = cap ? cap.days.reduce((a, d) => a + d.levels.length, cap.hard.length) : 0;
+  const froze = cap?.all_year?.twin ? [cap.all_year.twin.now, cap.all_year.twin.plan].filter((d) => !cap.hard.some((h) => h.run === d.run)).length : 0;      // the freezing days that the list of hard days does not hold
+  const n = cap ? cap.days.reduce((a, d) => a + d.levels.length, cap.hard.length) + froze : 0;
   const fast = cap?.days.reduce((a, d) => a + d.chance.reduce((b, c) => b + c.days, 0), cap.year ? cap.year.days * cap.year.sizes.length : 0) ?? 0;      // the year is played once for each fleet size
   return (
     <div data-testid="capacity-tab" className="flex min-h-0 flex-1 flex-col">

@@ -190,6 +190,11 @@ describe('words', () => {
   it('writes a dash for nothing, and thousands with a comma', () => {
     expect([numText(null, ' min'), numText(1008), numText(2.04, ' min'), carsText(null), carsText(1), carsText(1200)]).toEqual(['—', '1,008', '2 min', '—', '1 car', '1,200 cars']);
   });
+  it('writes a date of the table in words, and leaves a number that is no date', () => {
+    const t = { ...weekFixture, assumes: ['The software called them until 2027-01-01, at 40 to 45%.', 'Run 2027-13-01 is no date.'], planning: { ...weekFixture.planning, steps: [{ ...weekFixture.planning.steps[0], what: 'the rule until 2026-12-30: near 10%' }] } };
+    const c = readCapacity(t)!;
+    expect([c.assumes[0], c.assumes[1], c.planning!.steps[0].what]).toEqual(['The software called them until January 1, 2027, at 40 to 45%.', 'Run 2027-13-01 is no date.', 'the rule until December 30, 2026: near 10%']);
+  });
   it('does not call a day with a miss 100%', () => {
     expect([percentText(100), percentText(99.97), percentText(99.6), percentText(null)]).toEqual(['100%', 'over 99.9%', '99.6%', '—']);
   });

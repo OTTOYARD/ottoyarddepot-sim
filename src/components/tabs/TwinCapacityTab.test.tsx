@@ -294,6 +294,21 @@ describe('a table with one fleet for the whole week', () => {
     expect(screen.getByTestId('capacity-personal')).toHaveTextContent('The depot has 131 places, and 124 of the robotaxis already stand in another lot on an average night.');
   });
 
+  it('counts each freezing day of the full twin once in its first line, also when the list of hard days holds it', async () => {
+    cleanup();
+    const played = week.days.reduce((a, d) => a + d.levels.length, 0), { as_it_is } = allYear.all_year.twin;
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_year: allYear.all_year } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-read')).toHaveTextContent(`${played + 2} simulated days of 24 hours`);
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, all_year: allYear.all_year, other_air: [{ run: as_it_is.run, day: 'Saturday', fleet: as_it_is.fleet, air_c: as_it_is.air_c, holds: false, pass: false, arm: '' }] } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-hard')).toBeTruthy();
+    expect(screen.getByTestId('capacity-read')).toHaveTextContent(`${played + 2} simulated days of 24 hours`);
+  });
+
   it('says that the plan is agreed once the table says so, and keeps the page without cases, personal cars or a freezing day', async () => {
     cleanup();
     const { sure: _s, personal: _p, twin: _t, ...rest } = allYear.all_year;
@@ -348,7 +363,7 @@ describe('a table with one fleet for the whole week', () => {
 
   it('keeps a visit for a charge apart from a visit for other work', () => {
     const w = screen.getByTestId('capacity-why');
-    expect(w).toHaveTextContent('OTTO-Q called 350 cars only to charge. Half of them had less than 16.4% battery, and none had more than 25%. 21 of 100 had more than 20%.');
+    expect(w).toHaveTextContent('OTTO-Q called 350 cars only to charge. Half of them had 16.4% battery or less, and none had more than 25%. 21 of 100 had more than 20%.');
     expect(within(w).getAllByRole('table').map((t) => within(t).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent)))).toEqual([
       [['A rush comes, and the battery is low', '300', '17%'], ['The battery is low', '50', '10%']],
       [['A sensor is dirty', '12', '54%'], ['A fault', '7', '55%']]]);
@@ -370,6 +385,14 @@ describe('a table with one fleet for the whole week', () => {
     expect(screen.getByTestId('capacity-margin')).toHaveTextContent('One small error is enough to lower the most to 385 cars. Each of these does it:');
     expect(list('capacity-margin')).toEqual(['Every charge takes 3% longer', 'Each battery holds 4% less than a new one']);
     expect(list('capacity-inputs')).toEqual(['Minutes of a charge', 'Miles a car a day, midweek', 'Broken chargers at a time']);
+  });
+
+  it('speaks of one small error as one', async () => {
+    cleanup();
+    researchFeed.mockResolvedValue({ ...FEED, findings: [{ ...FEED.findings[0], metrics: { capacity: { ...week, margin: { ...week.margin, also_if: ['each battery holds 4% less than a new one'] } } } }] });
+    render(<TwinCapacityTab />);
+    await screen.findByText(/from the research feed/);
+    expect(screen.getByTestId('capacity-margin')).toHaveTextContent('One small error is enough to lower the most to 385 cars. This one does it:Each battery holds 4% less than a new one');
   });
 
   it('draws a season with no day in the full twin from the fast model alone', () => {

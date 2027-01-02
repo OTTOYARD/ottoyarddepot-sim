@@ -169,7 +169,10 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
-const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map(publicText) : []);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** The lab's own words as the page draws them: each product by its public name, and a date in words (the lab writes 2027-01-02, the page "January 2, 2027"). */
+const words = (text: string): string => publicText(text).replace(/\b(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, (_, y: string, m: string, d: string) => `${MONTHS[Number(m) - 1]} ${Number(d)}, ${y}`);
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map(words) : []);
 
 const HOUR_KINDS: readonly HourKind[] = ["out", "ready", "charging", "home", "work", "waiting", "towed"];
 
@@ -364,7 +367,7 @@ function readPlanning(v: unknown): Capacity["planning"] {
   if (!isObj(v)) return null;
   const kind = str(v.kind), rows = list(v.steps), steps = rows.flatMap((x) => {
     const what = str(x.what), largest = num(x.largest);
-    return !what || !largest ? [] : [{ what: publicText(what), largest }];
+    return !what || !largest ? [] : [{ what: words(what), largest }];
   });
   return !kind || !steps.length ? null : { kind: publicText(kind), days: Math.min(...rows.map((x) => num(x.days) ?? 0)), steps, day: readPlanDay(v.by_day) };
 }
